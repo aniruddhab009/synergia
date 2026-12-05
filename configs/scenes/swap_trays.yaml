@@ -1,0 +1,15 @@
+name: swap_trays
+description: "Dynamic goal nobody designed: swap the contents of two trays (needs a buffer the user never names)."
+places:
+  tray_1: {pos: [-1.0, 0.8], kind: slot, aliases: [tray 1, t1]}
+  tray_2: {pos: [1.0, 0.8], kind: slot, aliases: [tray 2, t2]}
+  buffer_1: {pos: [0.0, 1.8], kind: slot, aliases: [buffer, buffer 1]}
+  pick_3: {pos: [-1.0, 1.8], kind: slot, aliases: [pickup 3]}
+  station_3: {pos: [1.0, 1.8], kind: slot, aliases: [station 3, s3]}
+objects:
+  block_a: {kind: block, mass: 0.4, at: tray_1, aliases: [block a, a]}
+  block_b: {kind: block, mass: 0.4, at: tray_2, aliases: [block b, b]}
+  block_c: {kind: block, mass: 0.4, at: pick_3, aliases: [block c, c]}
+robots:
+  R1: {profile: light, pos: [-0.8, -0.6]}
+  R2: {profile: light, pos: [0.8, -0.6]}

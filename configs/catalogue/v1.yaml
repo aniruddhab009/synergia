@@ -1,0 +1,46 @@
+# SYNERGIA catalogue v1 (approved 5 Dec 2026: readiness review §5 defaults).
+# The planner sees the operators; robots see the requirements; the LLM sees goal predicates only.
+version: 1
+safety_factor: 1.25            # a robot is eligible if payload_kg >= mass x safety_factor
+
+energy:                        # E = c_r*[m_r*d_approach + (m_r+m_obj)*d_carry] + E_manip
+  c_r: 0.196                   # J per (kg*m): rolling resistance 0.02 x g
+  manip_J: 4.0                 # per grasp + place
+  manip_s: 3.5                 # seconds per grasp + place
+
+# Goal predicates the LLM may use. Argument types refer to scene entities.
+goal_predicates:
+  at:   {args: [object, place], text: "object ends up at place"}
+  free: {args: [place],         text: "place ends up empty (cleared)"}
+
+# STRIPS operators. Static facts slot(p) / bin(p) come from the scene's place kinds.
+# A slot holds one object; a bin holds any number.
+operators:
+  transfer_to_slot:
+    params: {o: object, src: place, dst: place}
+    pre: ["at(o,src)", "slot(dst)", "free(dst)"]
+    add: ["at(o,dst)", "free(src)"]
+    del: ["at(o,src)", "free(dst)"]
+    task: {object: o, src: src, dst: dst}
+  transfer_to_bin:
+    params: {o: object, src: place, dst: place}
+    pre: ["at(o,src)", "bin(dst)"]
+    add: ["at(o,dst)", "free(src)"]
+    del: ["at(o,src)"]
+    task: {object: o, src: src, dst: dst}
+
+grippers: [parallel, wide, cylindrical]
+
+object_kinds:
+  block:    {shape: box,      size: [0.04, 0.04, 0.04], mass: [0.2, 1.0], grippers: [parallel, wide]}
+  cylinder: {shape: cylinder, size: [0.035, 0.06],      mass: [0.3, 1.5], grippers: [cylindrical, wide]}
+  fruit:    {shape: sphere,   size: [0.04],             mass: [0.1, 0.3], grippers: [parallel, wide, cylindrical]}
+  box:      {shape: box,      size: [0.08, 0.06, 0.05], mass: [1.0, 4.0], grippers: [wide]}
+  crate:    {shape: box,      size: [0.12, 0.09, 0.07], mass: [2.0, 8.0], grippers: [wide]}
+
+robot_profiles:
+  light:    {adapter: carrier, payload_kg: 1.0, grippers: [parallel],    speed_mps: 0.6, mass_kg: 12}
+  heavy:    {adapter: carrier, payload_kg: 4.0, grippers: [wide],        speed_mps: 0.4, mass_kg: 40}
+  cylinder: {adapter: carrier, payload_kg: 1.5, grippers: [cylindrical], speed_mps: 0.5, mass_kg: 18}
+  big:      {adapter: carrier, payload_kg: 10.0, grippers: [wide, parallel], speed_mps: 0.5, mass_kg: 60}
+  small:    {adapter: carrier, payload_kg: 2.5, grippers: [wide, parallel], speed_mps: 0.4, mass_kg: 15}
