@@ -11,7 +11,8 @@ from synergia.agents import run_agent_mission
 from synergia.allocation import lexicographic_assign
 from synergia.bus import Envelope, sign
 from synergia.contracts import Bid, Eligibility, Estimate, SkillState, SkillStatus, Task, TaskGraph
-from synergia.ledger import Ledger
+from synergia.agents.agent import decide_from_bids
+from synergia.ledger import Ledger, award_hash, bids_digest
 
 
 class FakeRobot:
@@ -79,7 +80,7 @@ def test_agents_reach_the_exact_optimum_and_all_hold_the_same_ledger():
     assert log.done == ["t1", "t2", "t3"]
     assert log.rounds[0]["assignment"] == {"t1": "R1", "t2": "R2", "t3": "R3"}
     assert log.rounds[0]["decided_by"] == ["R1", "R2", "R3"]      # every robot computed it itself
-    assert log.ledgers_identical and log.ledger_check.endswith("all signatures valid")
+    assert log.ledgers_identical and "all signatures and fields valid" in log.ledger_check
 
 
 @pytest.mark.parametrize("seed", [1, 2, 3, 4, 5])
@@ -114,27 +115,88 @@ def test_task_no_robot_can_do_is_reported_not_attempted():
 
 
 def _signed_ledger():
+    """Two committed rounds exactly as the agents write them: signed bids, signed endorsements."""
     keys = {r: SigningKey.generate() for r in ("R1", "R2")}
     led = Ledger()
-    for rnd, award in ((1, {"t1": "R1"}), (2, {"t2": "R2"})):
-        ah = f"hash-of-round-{rnd}"
-        env = {r: sign(Envelope("ENDORSE", rnd, r, "g", {"award_hash": ah}), k) for r, k in keys.items()}
+    for rnd, task in ((1, "t1"), (2, "t2")):
+        bid_env = {r: sign(Envelope("BID_SET", rnd, r, "g", {"bids": [
+            {"task": task, "feasible": True, "energy_mJ": 1000 if r == "R1" else 2000, "time_ms": 10}]}), k)
+            for r, k in keys.items()}
+        award = decide_from_bids({r: e.body["bids"] for r, e in bid_env.items()}, "g").assignment
+        ah, bd = award_hash(rnd, award), bids_digest({r: e.sig for r, e in bid_env.items()})
+        env = {r: sign(Envelope("ENDORSE", rnd, r, "g", {"award_hash": ah, "bids_digest": bd}), k)
+               for r, k in keys.items()}
         led.append(round=rnd, graph_hash="g", participants=("R1", "R2"), award=award, award_hash=ah,
-                   bids_digest="d", endorsements={r: e.sig for r, e in env.items()},
-                   endorse_payloads={r: e.payload().hex() for r, e in env.items()})
+                   bids_digest=bd, endorsements={r: e.sig for r, e in env.items()},
+                   endorse_payloads={r: e.payload().hex() for r, e in env.items()},
+                   bid_sets={r: {"payload": e.payload().hex(), "sig": e.sig} for r, e in bid_env.items()})
     return led, {r: k.verify_key for r, k in keys.items()}
 
 
 def test_ledger_verifies():
     led, pub = _signed_ledger()
-    assert led.verify(pub)[0]
+    ok, msg = led.verify(pub, decide=lambda b: decide_from_bids(b, "g").assignment, graph_hash="g")
+    assert ok, msg
 
 
-def test_tampered_award_breaks_the_chain():
+def test_tampered_award_in_an_old_block_is_detected():
     led, pub = _signed_ledger()
     led.blocks[0] = replace(led.blocks[0], award={"t1": "R2"})           # rewrite history
     ok, msg = led.verify(pub)
-    assert not ok and "broken link" in msg
+    assert not ok and "award was altered" in msg
+
+
+@pytest.mark.parametrize("change", [
+    {"award": {"t2": "R2"}},                                             # the reported attack: R1 -> R2 swap
+    {"round": 7},
+    {"graph_hash": "other"},
+    {"bids_digest": "0" * 64},
+])
+def test_tampering_with_the_newest_block_is_detected(change):
+    """The last block has no successor, so its own fields must be checked against what was signed."""
+    led, pub = _signed_ledger()
+    led.blocks[-1] = replace(led.blocks[-1], **change)
+    ok, msg = led.verify(pub)
+    assert not ok, f"{change} went unnoticed: {msg}"
+
+
+def test_award_rewritten_together_with_its_hash_is_detected():
+    led, pub = _signed_ledger()
+    new = {"t2": "R2"}
+    led.blocks[-1] = replace(led.blocks[-1], award=new, award_hash=award_hash(2, new))
+    ok, msg = led.verify(pub)
+    assert not ok and "endorsed a different award" in msg
+
+
+def test_award_that_does_not_follow_from_the_bids_is_detected():
+    """Even a fully re-signed block fails if its award is not the allocator's result for its bids."""
+    keys = {r: SigningKey.generate() for r in ("R1", "R2")}
+    bid_env = {r: sign(Envelope("BID_SET", 1, r, "g", {"bids": [
+        {"task": "t1", "feasible": True, "energy_mJ": 1000 if r == "R1" else 2000, "time_ms": 10}]}), k)
+        for r, k in keys.items()}
+    award = {"t1": "R2"}                                                 # R1 was cheaper
+    ah, bd = award_hash(1, award), bids_digest({r: e.sig for r, e in bid_env.items()})
+    env = {r: sign(Envelope("ENDORSE", 1, r, "g", {"award_hash": ah, "bids_digest": bd}), k) for r, k in keys.items()}
+    led = Ledger()
+    led.append(round=1, graph_hash="g", participants=("R1", "R2"), award=award, award_hash=ah, bids_digest=bd,
+               endorsements={r: e.sig for r, e in env.items()}, endorse_payloads={r: e.payload().hex() for r, e in env.items()},
+               bid_sets={r: {"payload": e.payload().hex(), "sig": e.sig} for r, e in bid_env.items()})
+    pub = {r: k.verify_key for r, k in keys.items()}
+    assert led.verify(pub)[0]                                            # signatures alone are fine
+    ok, msg = led.verify(pub, decide=lambda b: decide_from_bids(b, "g").assignment)
+    assert not ok and "not the allocator's result" in msg
+
+
+def test_altered_bid_is_detected():
+    led, pub = _signed_ledger()
+    b = led.blocks[0]
+    import json
+    payload = json.loads(bytes.fromhex(b.bid_sets["R2"]["payload"]))
+    payload["body"]["bids"][0]["energy_mJ"] = 1
+    forged = dict(b.bid_sets, R2={"payload": json.dumps(payload).encode().hex(), "sig": b.bid_sets["R2"]["sig"]})
+    led.blocks[0] = replace(b, bid_sets=forged)
+    ok, msg = led.verify(pub)
+    assert not ok and "bad bid signature from R2" in msg
 
 
 def test_forged_endorsement_is_detected():
@@ -143,4 +205,4 @@ def test_forged_endorsement_is_detected():
     forged = dict(last.endorsements, R2="00" * 64)
     led.blocks[-1] = replace(last, endorsements=forged)
     ok, msg = led.verify(pub)
-    assert not ok and "bad signature from R2" in msg
+    assert not ok and "bad endorsement signature from R2" in msg

@@ -1,5 +1,50 @@
 # Changelog
 
+## 0.5.0: safety, verifiable runs, reproducible planning, furniture (6 Dec 2026)
+
+**Instructions.**
+- A negated instruction ("Do not move the apple to tray 1") is rejected. Before, it ran the opposite and reported SUCCESS.
+- A partly understood instruction ("Put the apple on tray 1 and dance") stops with the new status `NEEDS_CONFIRMATION` and moves nothing. To carry out only the understood part, use `--yes`, the dashboard's confirmation button, or answer `y` in `synergia session`.
+- The LLM prompt now forbids turning a prohibition into a goal.
+
+**Ledger.**
+- Verification now recomputes every block's award hash and checks every endorsement's signed fields: type, sender, round, task graph, award hash and bid digest. It also checks the signed bid sets and re-derives the award from them.
+- Changing a stored award, round, graph hash or bid digest is now caught. So is rewriting an award together with its hash.
+- Runs save full hashes, signatures and the robots' public keys.
+- The new `synergia verify <run_dir>` checks a run from its files alone.
+
+**Messages.**
+- A STATUS report is accepted only from the robot that owns the task, for the current attempt (round), and while the task is running. Replays are ignored.
+- REQUESTs are accepted only from the expected robot.
+- Unknown senders, other task graphs, bad signatures and unknown message types are rejected and logged with the reason.
+- A robot that sends two different bid sets or endorsements in one round is treated as equivocating.
+
+**Planning.**
+- The new default planner is a deterministic A*: fewest moves, then shortest carrying distance. The plan is identical for every `PYTHONHASHSEED` (before, the swap scene took 49.14 s or 71.24 s depending on the seed). pyperplan stays available as an optional engine.
+- "Empty bin" goals are handled directly: emptying an already-empty bowl plans nothing, and "apple in the bowl" together with "bowl empty" is rejected as a contradiction.
+
+**Workspaces.**
+- Places can have furniture (`look:` in the scene YAML): bookshelf, shelf, box, crate, basket, bowl, tray, rack, station, centrifuge, fridge and pallet.
+- The home bookshelf is now a bookcase with books instead of a flat pad, and the toy box, fruit bowl, lab machines, fridge and warehouse pallets are drawn too.
+- Furniture is visual only, and pads keep their height, so grasps and checks are unchanged.
+
+**Traffic.** A robot no longer drives straight through after waiting 15 s for a clear route. It tries wider detours instead. When robots wait on each other in a cycle (for a route or for a place another robot holds), the robot that stands in a waiting robot's way and is free to move steps aside, then plans again. If no route appears within 40 s, the task fails and names the robot in the way. Across 100 test missions (every workspace task, four robot teams) none failed for traffic.
+
+**Energy.**
+- New `synergia calibrate-energy`: predicted vs measured energy per robot profile, with fitted coefficients and a held-out error.
+- The catalogue accepts per-profile coefficients (`energy: profiles:`).
+- The dashboard marks predicted energy as uncalibrated.
+- `run.json` records the energy model used.
+
+**Dashboard.**
+- The confirmation box for `NEEDS_CONFIRMATION`.
+- The 3D view reloads on a new workspace, so its camera starts on the overview.
+- Shortened fingerprints in the ledger and message tables, with a pointer to `synergia verify`.
+- The planner description is updated.
+- The bid explanation table no longer mixes text and numbers in one column, which caused Arrow conversion warnings.
+
+**Fixes.** `synergia run` had a syntax error introduced with the confirmation message. A test now imports the CLI.
+
 ## 0.4.0: guided dashboard, workspace and object libraries (6 Dec 2026)
 
 **One guided flow.** The dashboard now follows the system step by step: ① set-up, ② instruction, ③ understanding, ④ decomposition, ⑤ bidding, ⑥ allocation, ⑦ execution, ⑧ check. A step bar shows the current stage, and the 3D view comes after the decision layers.

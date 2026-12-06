@@ -11,8 +11,8 @@ places:
   floor_1: {pos: [-1.6, 0.8], kind: slot, aliases: [spot 1, floor spot 1]}
   floor_2: {pos: [0.0, 0.8], kind: slot, aliases: [spot 2, floor spot 2]}
   floor_3: {pos: [1.6, 0.8], kind: slot, aliases: [spot 3, floor spot 3]}
-  toy_box: {pos: [-1.2, 2.4], kind: bin, radius: 0.3, aliases: [toy box, the toy box]}
-  bookshelf: {pos: [1.2, 2.3], kind: slot, aliases: [bookshelf, the bookshelf, shelf]}
+  toy_box: {pos: [-1.2, 2.4], kind: bin, radius: 0.3, look: box, aliases: [toy box, the toy box]}
+  bookshelf: {pos: [1.2, 2.3], kind: slot, look: bookshelf, aliases: [bookshelf, the bookshelf, shelf]}
 objects:
   toy_block: {kind: block, mass: 0.3, at: floor_1, label: "Toy block", color: [0.9, 0.2, 0.2, 1], aliases: [toy block, block]}
   ball: {kind: fruit, mass: 0.15, at: floor_2, label: "Ball", color: [0.2, 0.45, 0.9, 1], aliases: [ball, the ball]}

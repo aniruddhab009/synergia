@@ -1,4 +1,5 @@
-"""Command line: `synergia run`, `plan`, `ui`, `llm-models`, `check-env`."""
+"""Command line: `synergia run`, `session`, `plan`, `verify`, `calibrate-energy`, `ui`, `llm-models`,
+`check-env`."""
 from __future__ import annotations
 
 import argparse
@@ -22,6 +23,8 @@ def main(argv: list[str] | None = None) -> int:
                    help="show the MuJoCo web viewer (localhost:8765); it stays open after the run until Ctrl+C")
     r.add_argument("--close", action="store_true", help="with --view: close the viewer when the run ends")
     r.add_argument("--quiet", action="store_true", help="print only the result, not every stage")
+    r.add_argument("--yes", action="store_true",
+                   help="carry out a partly understood or negated instruction without asking (only the understood part)")
 
     s = sub.add_parser("session", help="interactive: one live world, type one instruction after another")
     s.add_argument("--scene", default="uc2_ex2")
@@ -41,6 +44,13 @@ def main(argv: list[str] | None = None) -> int:
     m = sub.add_parser("llm-models", help="list the models a provider serves to your key")
     m.add_argument("--provider", required=True)
 
+    v = sub.add_parser("verify", help="independently re-check a saved run's ledger and signed messages")
+    v.add_argument("run_dir")
+
+    ce = sub.add_parser("calibrate-energy", help="compare predicted and measured energy over saved runs and "
+                                                 "suggest fitted coefficients per robot profile")
+    ce.add_argument("--runs", default="runs", help="directory of saved runs (default: runs)")
+
     sub.add_parser("check-env", help="verify the installation")
     u = sub.add_parser("ui", help="open the dashboard (every stage of a run, live 3D view)")
     u.add_argument("--port", type=int, default=8501)
@@ -50,7 +60,11 @@ def main(argv: list[str] | None = None) -> int:
         from synergia.pipeline import run
         say = None if a.quiet else (lambda line: print(line, flush=True))
         s = run(a.text, a.scene, a.provider, a.model, view=a.view, say=say, team=_team(a.robots),
-                keep_open=a.view and not a.close)
+                keep_open=a.view and not a.close, confirm=a.yes)
+        if s.status == "NEEDS_CONFIRMATION":
+            print(f"\nNEEDS CONFIRMATION: {s.message}\nNothing was moved. Rephrase the instruction, "
+                  "or add --yes to carry out only the understood part.")
+            return 1
         print()
         print(f"{s.status}: {s.message}")
         if s.details.get("assignment"):
@@ -71,6 +85,8 @@ def main(argv: list[str] | None = None) -> int:
             print("REJECTED:", "; ".join(c.errors))
             return 1
         print("goal:", ", ".join(map(str, c.goal.atoms)), "| unparsed:", list(c.goal.unparsed))
+        for why in c.confirm:
+            print("  needs confirmation:", why)
         steps = solve(scene, cat, c.goal)
         g = build_task_graph(steps, scene, cat)
         for t in g.tasks:
@@ -93,6 +109,21 @@ def main(argv: list[str] | None = None) -> int:
         app = Path(__file__).resolve().parent / "ui" / "app.py"
         return subprocess.call([sys.executable, "-m", "streamlit", "run", str(app), "--server.port", str(a.port),
                                 "--browser.gatherUsageStats", "false", "--theme.base", "light"])
+
+    if a.cmd == "verify":
+        from synergia.runs import verify_run
+        ok, lines = verify_run(a.run_dir)
+        for line in lines:
+            print(line)
+        return 0 if ok else 1
+
+    if a.cmd == "calibrate-energy":
+        from synergia.catalogue import load_catalogue
+        from synergia.runs import energy_report
+        _, lines = energy_report(a.runs, load_catalogue().energy)
+        for line in lines:
+            print(line)
+        return 0
 
     if a.cmd == "check-env":
         import mujoco
@@ -135,17 +166,26 @@ def _session(a) -> int:
                 break
             if not text or text.lower() in ("quit", "exit", "q"):
                 break
-            sess.submit(text, a.provider, a.model)
-            shown = 0
+            confirm = False
             while True:
-                done = not sess.busy
-                m = sess.snapshot()["mission"] or {"lines": []}
-                for line in m["lines"][shown:]:
-                    print(line, flush=True)
-                shown = len(m["lines"])
-                if done:
-                    break
-                time.sleep(0.2)
+                sess.submit(text, a.provider, a.model, confirm=confirm)
+                shown = 0
+                while True:
+                    done = not sess.busy
+                    m = sess.snapshot()["mission"] or {"lines": []}
+                    for line in m["lines"][shown:]:
+                        print(line, flush=True)
+                    shown = len(m["lines"])
+                    if done:
+                        break
+                    time.sleep(0.2)
+                h = sess.snapshot()["history"]
+                if h and h[-1]["status"] == "NEEDS_CONFIRMATION" and not confirm:
+                    ans = input("carry out only the understood part? [y/N] ").strip().lower()
+                    if ans in ("y", "yes"):
+                        confirm = True
+                        continue
+                break
             h = sess.snapshot()["history"]
             if h:
                 print(f"\n{h[-1]['status']}: {h[-1]['message']}\nrun directory: {h[-1]['run_dir']}")

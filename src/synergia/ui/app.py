@@ -45,7 +45,12 @@ OWN = "✏️  Write my own task"
 STEPS = [("setup", "Set-up"), ("instruction", "Instruction"), ("understood", "Understanding"),
          ("plan", "Decomposition"), ("bidding", "Bidding"), ("allocation", "Allocation"),
          ("executing", "Execution"), ("result", "Check")]
-STATUS_ICON = {"SUCCESS": "✅", "REJECTED": "⛔", "PARTIAL": "⚠️", "FAILED": "❌", "UNPLANNABLE": "⛔", "ERROR": "❗"}
+ENERGY_NOTE = ("⚠️ Predicted energy is an **uncalibrated** model estimate (rolling resistance plus a fixed cost per "
+               "grasp). It ranks bids consistently, but its joules differ from the motor work measured in the "
+               "simulation; do not read energy savings from it. `synergia calibrate-energy` compares the two over "
+               "saved runs and suggests fitted coefficients per robot type.")
+STATUS_ICON = {"SUCCESS": "✅", "REJECTED": "⛔", "PARTIAL": "⚠️", "FAILED": "❌", "UNPLANNABLE": "⛔", "ERROR": "❗",
+               "NEEDS_CONFIRMATION": "❓"}
 
 st.set_page_config(page_title="SYNERGIA", page_icon="🤖", layout="wide")
 st.markdown("""
@@ -353,6 +358,8 @@ def progress(m: dict) -> tuple[str, set, str | None]:
         return "understood", done, None
     if not u.get("ok"):
         return "understood", done, "understood"
+    if res.get("status") == "NEEDS_CONFIRMATION":
+        return "understood", done, "understood"          # stopped here: waiting for the user's confirmation
     done.add("understood")
     if p is None:
         return "plan", done, None
@@ -650,7 +657,8 @@ def layer_decomposition(m: dict, snap: dict | None) -> None:
     p = m.get("plan")
     state = "wait" if p is None else ("done" if p.get("ok") else "bad")
     n = len(p["graph"]["tasks"]) if p and p.get("ok") else 0
-    section(4, "Task decomposition", "A classical planner (Unified Planning + pyperplan) works out the moves, "
+    section(4, "Task decomposition", "A deterministic A* planner over the catalogue's move operators works out the fewest moves "
+            "(shortest carrying as tie-break, the same plan on every run), "
             "then turns them into a dependency graph (DAG). An arrow means “must finish before”; subtasks with "
             "no path between them can run at the same time on different robots.", state,
             {"wait": "planning…", "done": f"{n} subtask(s)", "bad": "no plan"}[state])
@@ -828,13 +836,14 @@ def why_table(bids: list[dict], award: dict, tasks: dict, team: dict, places: di
             continue
         ok, why = capability_text(t, rb)
         row = {"robot": x["robot"], "subtask": x["task"], "able?": "yes" if ok else "no", "capability check": why,
-               "drive to object (m)": "—", "carry (m)": "—", "predicted energy": "— (cannot bid)"}
+               "drive to object (m)": None, "carry (m)": None, "predicted energy": "— (cannot bid)"}
         if x["feasible"] and x.get("at"):
             c = cost_breakdown(t, rb, x["at"], places, energy)
             row |= {"drive to object (m)": round(c["d_app"], 2), "carry (m)": round(c["d_carry"], 2),
                     "predicted energy": c["formula"]}
         rows.append(row)
     if rows:
+        st.caption(ENERGY_NOTE)
         st.markdown("**1 · Who is able.** A robot may bid only if it can lift the subtask's required weight and one "
                     "of its grippers fits the object. **2 · What it would cost.** Energy = c_r × (robot mass × drive "
                     f"distance + (robot + object mass) × carry distance) + {energy['manip_J']:g} J for grasp and place "
@@ -1015,7 +1024,9 @@ def layer_check(m: dict) -> None:
             c[1].metric("understand + plan", f"{met['compile_plan_s']} s")
             c[2].metric("bidding rounds", met["rounds"])
             c[3].metric("signed messages", met["messages"])
-            c[4].metric("motor work (all robots)", f"{sum((met.get('measured_energy_J') or {}).values()):.0f} J")
+            c[4].metric("motor work (all robots)", f"{sum((met.get('measured_energy_J') or {}).values()):.0f} J",
+                        help="Measured in the simulation. The energy the robots predict when bidding is a model "
+                             "estimate; see the note under the energy charts.")
             if met.get("measured_energy_J"):
                 with st.expander("Energy per robot: measured in the simulation vs predicted when bidding"):
                     energy_charts(m, met)
@@ -1049,6 +1060,12 @@ def energy_charts(m: dict, met: dict) -> None:
             x=alt.X("task:N", title=None), y=alt.Y("J:Q", title="predicted energy (J)"),
             color=alt.Color("robot:N", scale=cs, legend=None), tooltip=["task", "robot", alt.Tooltip("J:Q", format=".1f")])
             .properties(height=220)), width="stretch")
+    st.caption(ENERGY_NOTE)
+
+
+def short(h: str | None, n: int = 12) -> str:
+    h = h or ""
+    return h if len(h) <= n else h[:n] + "…"
 
 
 def ledger_view(m: dict, res: dict) -> None:
@@ -1062,8 +1079,10 @@ def ledger_view(m: dict, res: dict) -> None:
         st.dataframe(pd.DataFrame([{"block": b.get("index"), "round": b.get("round"),
                                     "award": ", ".join(f"{t}→{x}" for t, x in (b.get("award") or {}).items()) or "—",
                                     "participants": ", ".join(b.get("participants", [])),
-                                    "hash": b.get("hash"), "previous": b.get("prev", "")} for b in blocks]),
+                                    "hash": short(b.get("hash")), "previous": short(b.get("prev"))} for b in blocks]),
                      hide_index=True, width="stretch")
+        st.caption("Fingerprints are shortened here; the full hashes, signatures and public keys are in the run's "
+                   "ledger.json, and `synergia verify runs/<run>` re-checks them from the files alone.")
 
 
 def messages_table(msgs: list[dict]) -> None:
@@ -1080,7 +1099,7 @@ def messages_table(msgs: list[dict]) -> None:
         else:
             what = f"{b.get('task')} {b.get('state')}" + (f" ({b['reason']})" if b.get("reason") else "")
         rows.append({"time (s)": m["t"], "round": m["round"], "from": m["sender"], "to": "all", "type": m["type"],
-                     "content": what, "signature": m.get("sig", "")})
+                     "content": what, "signature": short(m.get("sig"), 16)})
     st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch", height=300)
 
 
@@ -1221,6 +1240,22 @@ with st.container(border=True):
         st.markdown(" ".join(f"<span class='syn-chip'>{dg.place_name(pl, n)}</span>" for n in pl),
                     unsafe_allow_html=True)
         st.caption(f"Understood by: {prov}")
+    last = (snap0 or {}).get("history") or []
+    last = last[-1] if last else None
+    if (not busy and last and last["status"] == "NEEDS_CONFIRMATION"
+            and ss.get("confirmed_no") != (key_now[0], last["no"])):
+        with st.container(border=True):
+            reasons = last.get("confirm") or [last["message"]]
+            st.warning("❓ **Nothing was moved yet.** " + " ".join(f"{r[0].upper()}{r[1:]}." if r else ""
+                                                                  for r in reasons))
+            b1, b2 = st.columns(2)
+            if b1.button("✅ Do only the understood part", type="primary", width="stretch"):
+                ss["confirmed_no"] = (key_now[0], last["no"])
+                if sess.submit(last["text"], last.get("provider"), last.get("model"), confirm=True):
+                    st.rerun()
+            if b2.button("✏️ I will rephrase it", width="stretch"):
+                ss["confirmed_no"] = (key_now[0], last["no"])
+                st.rerun()
     if send:
         text = ss.get("instr", "").strip()
         if "(not set up)" in prov:
@@ -1334,7 +1369,7 @@ else:
     layer_execution_header(m1, snap1)
     with st.container(border=True):
         if mgr.viewer is not None and view:
-            st.iframe(VIEWER_URL, height=540)
+            st.iframe(f"{VIEWER_URL}?v={mgr.viewer_generation}", height=540)
             st.caption(f"MuJoCo 3D view, live for the whole session: drag to rotate, scroll inside it to zoom, "
                        f"double-click to focus. Scrolling the page over the view zooms it too: scroll beside it. "
                        f"For a full-screen view open {VIEWER_URL} in a new tab.")

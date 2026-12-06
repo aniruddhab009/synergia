@@ -10,7 +10,7 @@ from nacl.signing import SigningKey
 from synergia.bus import Bus
 from synergia.contracts import TaskGraph
 
-from .agent import RobotAgent
+from .agent import RobotAgent, decide_from_bids
 
 
 @dataclass
@@ -21,6 +21,7 @@ class AgentMissionLog:
     trace: list[dict] = field(default_factory=list)
     ledger: list[dict] = field(default_factory=list)
     ledger_check: str = ""
+    public_keys: dict[str, str] = field(default_factory=dict)   # robot -> Ed25519 public key (hex)
     ledgers_identical: bool = False
     done: list[str] = field(default_factory=list)
     failed: dict[str, str] = field(default_factory=dict)
@@ -85,10 +86,10 @@ def run_agent_mission(world, graph: TaskGraph, max_sim_s: float = 900.0, shuffle
     log.done, log.failed, log.unassignable = sorted(ref.done), dict(ref.failed), dict(ref.unassignable)
     log.sim_time = world.time - t_start
     log.t_start = t_start
-    log.ledger = [{"index": b.index, "round": b.round, "award": b.award, "participants": list(b.participants),
-                   "award_hash": b.award_hash[:12], "prev": b.prev[:12], "hash": b.hash[:12],
-                   "endorsements": len(b.endorsements)} for b in ref.ledger.blocks]
-    ok, msg = ref.ledger.verify(pubkeys)
+    log.ledger = [b.to_dict() for b in ref.ledger.blocks]           # full length: verifiable from the files
+    log.public_keys = {r: k.encode().hex() for r, k in pubkeys.items()}
+    ok, msg = ref.ledger.verify(pubkeys, decide=lambda bids: decide_from_bids(bids, graph.hash).assignment,
+                                graph_hash=graph.hash)
     log.ledger_check = msg if ok else "INVALID: " + msg
     log.ledgers_identical = len({a.ledger.head for a in agents.values()}) == 1
     # one record per round: every participant's bids and the committed award
@@ -105,5 +106,5 @@ def run_agent_mission(world, graph: TaskGraph, max_sim_s: float = 900.0, shuffle
                                          "time_ms": sum(x["time_ms"] for x in chosen)},
                            "decided_by": sorted(t["agent"] for t in trace
                                                 if t.get("event") == "decided" and t["round"] == b.round),
-                           "block": b.hash[:12]})
+                           "block": b.hash})
     return log
