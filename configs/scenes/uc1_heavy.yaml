@@ -1,0 +1,9 @@
+name: uc1_heavy
+description: "UC1 Ex4: a 3 kg box and only a ViperX 300 S (0.75 kg payload): refused with a reason, not attempted."
+places:
+  pick_1: {pos: [-0.8, 0.6], kind: slot, aliases: [pickup 1]}
+  station_1: {pos: [0.8, 0.6], kind: slot, aliases: [station 1]}
+objects:
+  box_1: {kind: box, mass: 3.0, at: pick_1, aliases: [box 1, box]}
+robots:
+  R1: {profile: vx300s, pos: [0.0, -0.6]}

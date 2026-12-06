@@ -1,0 +1,17 @@
+name: carrier_uc2_ex2
+description: "UC2 Ex2: heterogeneous team. Light robot, heavy robot, cylinder robot; block, box, cylinder."
+places:
+  pick_a: {pos: [-1.5, 0.8], kind: slot, aliases: [pickup a]}
+  pick_b: {pos: [0.0, 0.8], kind: slot, aliases: [pickup b]}
+  pick_c: {pos: [1.5, 0.8], kind: slot, aliases: [pickup c]}
+  station_1: {pos: [-1.5, 2.0], kind: slot, aliases: [station 1, s1]}
+  station_2: {pos: [0.0, 2.0], kind: slot, aliases: [station 2, s2]}
+  station_3: {pos: [1.5, 2.0], kind: slot, aliases: [station 3, s3]}
+objects:
+  block_a: {kind: block, mass: 0.6, at: pick_a, aliases: [block a, block]}
+  box_b: {kind: box, mass: 2.5, at: pick_b, aliases: [box b, box]}
+  cyl_c: {kind: cylinder, mass: 1.0, at: pick_c, aliases: [cylinder c, cylinder]}
+robots:
+  R1: {profile: light, pos: [-1.5, -0.6]}
+  R2: {profile: heavy, pos: [0.0, -0.6]}
+  R3: {profile: cylinder, pos: [1.5, -0.6]}

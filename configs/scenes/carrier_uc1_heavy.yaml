@@ -1,0 +1,9 @@
+name: carrier_uc1_heavy
+description: "UC1 Ex4: a 3 kg box and only a 1 kg robot -> must be refused with a reason, not attempted."
+places:
+  pick_1: {pos: [-1.0, 0.6], kind: slot, aliases: [pickup 1]}
+  station_1: {pos: [1.0, 0.6], kind: slot, aliases: [station 1]}
+objects:
+  box_1: {kind: box, mass: 3.0, at: pick_1, aliases: [box 1, box]}
+robots:
+  R1: {profile: light, pos: [0.0, -0.8]}

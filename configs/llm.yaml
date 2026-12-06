@@ -1,0 +1,33 @@
+# LLM provider presets. All are OpenAI-compatible chat-completions endpoints.
+# Keys are read from the environment variable named in `key_env` (or from a local .env file).
+# Free-tier model lists change often: run `synergia llm-models --provider <name>` to see what is live,
+# then set `model` here or pass --model.
+default_dev: openrouter
+default_demo: deepseek
+
+providers:
+  openrouter:
+    base_url: https://openrouter.ai/api/v1
+    key_env: OPENROUTER_API_KEY
+    model: nvidia/nemotron-3.5-super-vl:free     # free, supports structured output (listed 5 Dec 2026)
+    json_mode: true
+  xai:                                            # Grok (xAI)
+    base_url: https://api.x.ai/v1
+    key_env: XAI_API_KEY
+    model: ""                                     # set after `synergia llm-models --provider xai`
+    json_mode: true
+  groq:                                           # Groq Cloud (if "Grok" meant Groq)
+    base_url: https://api.groq.com/openai/v1
+    key_env: GROQ_API_KEY
+    model: ""
+    json_mode: true
+  deepseek:                                       # paid key for the demo
+    base_url: https://api.deepseek.com
+    key_env: DEEPSEEK_API_KEY
+    model: deepseek-chat
+    json_mode: true
+  gemini:
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai/
+    key_env: GEMINI_API_KEY
+    model: ""
+    json_mode: true

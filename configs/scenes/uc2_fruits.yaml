@@ -1,0 +1,17 @@
+name: uc2_fruits
+description: "UC2: four fruits, three different robots, one basket (a bin holds many). Rolling bidding rounds."
+places:
+  pick_1: {pos: [-2.1, 0.9], kind: slot, aliases: [pickup 1]}
+  pick_2: {pos: [-0.7, 0.9], kind: slot, aliases: [pickup 2]}
+  pick_3: {pos: [0.7, 0.9], kind: slot, aliases: [pickup 3]}
+  pick_4: {pos: [2.1, 0.9], kind: slot, aliases: [pickup 4]}
+  basket: {pos: [0.0, 2.5], kind: bin, radius: 0.3, aliases: [the basket, basket 1]}
+objects:
+  fruit_1: {kind: fruit, mass: 0.2, at: pick_1, aliases: [fruit 1, apple]}
+  fruit_2: {kind: fruit, mass: 0.15, at: pick_2, aliases: [fruit 2, orange]}
+  fruit_3: {kind: fruit, mass: 0.25, at: pick_3, aliases: [fruit 3, mango]}
+  fruit_4: {kind: fruit, mass: 0.1, at: pick_4, aliases: [fruit 4, plum]}
+robots:
+  R1: {profile: vx300s, pos: [-1.4, -0.8]}
+  R2: {profile: panda, pos: [0.0, -0.8]}
+  R3: {profile: gen3, pos: [1.4, -0.8]}
