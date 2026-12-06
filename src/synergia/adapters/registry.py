@@ -10,4 +10,7 @@ def make_adapter(robot_name: str, scene: Scene, cat: Catalogue):
     if profile.adapter == "carrier":
         from .carrier import CarrierAdapter
         return CarrierAdapter(robot_name, profile, scene, cat)
+    if profile.adapter == "mobile_manipulator":
+        from .mobile_manip import MobileManipulatorAdapter
+        return MobileManipulatorAdapter(robot_name, profile, scene, cat)
     raise KeyError(f"no adapter registered for {profile.adapter!r}")

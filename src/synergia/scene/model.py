@@ -1,7 +1,7 @@
 """Scene description: places, objects and robots. Loaded from YAML, checked against the catalogue."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import yaml
@@ -90,3 +90,37 @@ def check_scene(scene: Scene, cat: Catalogue) -> None:
             errors.append(f"robot {r.name}: unknown profile {r.profile!r}")
     if errors:
         raise ValueError("invalid scene:\n  " + "\n  ".join(errors))
+
+
+TEAM_SPACING = 1.3        # minimum distance between neighbouring robot docks (m)
+DOCK_CLEARANCE = 1.5      # docks sit this far in front of the nearest place (m)
+MAX_TEAM = 6
+
+
+def team_layout(scene: Scene, n: int) -> list[tuple[float, float]]:
+    """Dock positions for n robots: one row in front of the work area, spread across its width."""
+    xs = [p.pos[0] for p in scene.places.values()]
+    y = round(min(p.pos[1] for p in scene.places.values()) - DOCK_CLEARANCE, 3)
+    lo, hi = min(xs), max(xs)
+    if n == 1:
+        return [(round((lo + hi) / 2, 3), y)]
+    span = max(hi - lo, TEAM_SPACING * (n - 1))
+    x0 = (lo + hi) / 2 - span / 2
+    return [(round(x0 + i * span / (n - 1), 3), y) for i in range(n)]
+
+
+def with_team(scene: Scene, profiles: list[str], cat: Catalogue) -> Scene:
+    """The same workspace with a team chosen by the user: robots R1..Rn, in the given order,
+    docked in a row in front of the work area."""
+    if not profiles:
+        raise ValueError("choose at least one robot")
+    if len(profiles) > MAX_TEAM:
+        raise ValueError(f"at most {MAX_TEAM} robots")
+    unknown = [p for p in profiles if p not in cat.robot_profiles]
+    if unknown:
+        raise ValueError(f"unknown robot profile(s): {unknown}")
+    docks = team_layout(scene, len(profiles))
+    robots = {f"R{i + 1}": Robot(f"R{i + 1}", prof, docks[i]) for i, prof in enumerate(profiles)}
+    out = replace(scene, robots=robots)
+    check_scene(out, cat)
+    return out

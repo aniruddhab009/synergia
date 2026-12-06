@@ -1,9 +1,9 @@
 name: uc1_ex1
-description: "UC1 Ex1: one carrier moves one fruit from a pickup point to a tray."
+description: "UC1 Ex1: one Franka Panda mobile manipulator moves one fruit from a pickup point to a tray."
 places:
-  pick_1: {pos: [-1.0, 0.6], kind: slot, aliases: [pickup 1, pickup point 1]}
-  tray_1: {pos: [1.0, 0.6], kind: slot, aliases: [tray 1, tray one]}
+  pick_1: {pos: [-0.8, 0.6], kind: slot, aliases: [pickup 1, pickup point 1]}
+  tray_1: {pos: [0.8, 0.6], kind: slot, aliases: [tray 1, tray one]}
 objects:
   fruit_1: {kind: fruit, mass: 0.2, at: pick_1, aliases: [fruit 1, apple]}
 robots:
-  R1: {profile: light, pos: [0.0, -0.8]}
+  R1: {profile: panda, pos: [0.0, -0.6]}

@@ -5,3 +5,5 @@ __pycache__/
 runs/
 .env
 *.mjb
+third_party/
+MUJOCO_LOG.TXT

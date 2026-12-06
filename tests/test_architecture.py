@@ -26,3 +26,17 @@ def test_core_does_not_import_adapters():
 def test_contracts_import_nothing_from_synergia():
     for f in (SRC / "contracts").rglob("*.py"):
         assert not [m for m in _imports(f) if m.startswith("synergia")], f
+
+
+def test_only_robot_agents_decide_allocations():
+    """No central allocator: outside the allocation package, only the robot agent computes an award.
+    The dashboard may recompute one from the logged bids, but only to audit the ledger."""
+    allowed = {"agents/agent.py", "ui/app.py"}
+    callers = set()
+    for f in SRC.rglob("*.py"):
+        rel = f.relative_to(SRC).as_posix()
+        if rel.startswith("allocation/"):
+            continue
+        if "lexicographic_assign" in f.read_text(encoding="utf-8"):
+            callers.add(rel)
+    assert callers <= allowed, callers - allowed

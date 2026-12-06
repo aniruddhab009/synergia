@@ -61,6 +61,8 @@ class RobotProfile:
     grippers: tuple[str, ...]
     speed_mps: float
     mass_kg: float
+    model: str = ""                 # adapter-specific robot model key (e.g. "panda")
+    label: str = ""                 # human-readable robot name
 
 
 @dataclass(frozen=True)
@@ -104,7 +106,8 @@ def load_catalogue(path: str | Path | None = None) -> Catalogue:
         if bad:
             raise ValueError(f"robot profile {name}: unknown grippers {bad}")
         profiles[name] = RobotProfile(name, p["adapter"], float(p["payload_kg"]), tuple(p["grippers"]),
-                                      float(p["speed_mps"]), float(p["mass_kg"]))
+                                      float(p["speed_mps"]), float(p["mass_kg"]), p.get("model", ""),
+                                      p.get("label", name))
 
     preds = {n: tuple(v["args"]) for n, v in raw["goal_predicates"].items()}
     return Catalogue(int(raw["version"]), float(raw["safety_factor"]), dict(raw["energy"]), preds,

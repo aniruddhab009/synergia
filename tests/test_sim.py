@@ -11,22 +11,26 @@ pytestmark = pytest.mark.sim
 
 
 def test_weld_grasp_does_not_jump(cat, scene):
+    """The grasp weld switches on where the object already is: it must not pull the object."""
     sc = scene("uc1_ex1")
     ad = {"R1": make_adapter("R1", sc, cat)}
     w = World(sc, cat, ad)
     task = Task("t1", "transfer_to_slot", ("fruit_1", "pick_1", "tray_1"), "fruit_1", "pick_1", "tray_1",
                 0.2, ("parallel",), 0.25)
+    eq = w.model.eq("R1__fruit_1").id
     ad["R1"].start(task, w)
-    before = None
+    welded, z0, ztop = False, float(w.body_xyz("fruit_1")[2]), 0.0
     while ad["R1"].status().state == SkillState.RUNNING:
-        phase = ad["R1"].status().phase
-        if phase == "grasp" and before is None:
-            before = w.body_xyz("fruit_1")
-            w.step_control()
-            assert np.linalg.norm(w.body_xyz("fruit_1") - before) < 0.002
+        before = w.body_xyz("fruit_1").copy()
+        was = bool(w.data.eq_active[eq])
         w.step_control()
+        if not was and w.data.eq_active[eq]:
+            welded = True
+            assert np.linalg.norm(w.body_xyz("fruit_1") - before) < 0.002
+        ztop = max(ztop, float(w.body_xyz("fruit_1")[2]))
         assert w.time < 60
-    assert ad["R1"].status().state == SkillState.DONE
+    assert welded and ad["R1"].status().state == SkillState.DONE
+    assert ztop > z0 + 0.05                       # it was really carried, not pushed
 
 
 @pytest.mark.parametrize("text,scene_name,expected", [
@@ -49,3 +53,10 @@ def test_uc2_parallel_heterogeneous_team():
 def test_too_heavy_is_refused_not_attempted():
     s = run("put box 1 on station 1", "uc1_heavy", write=False)
     assert s.status == "REJECTED" and "payload" in s.message
+
+
+def test_shared_basket_four_fruits_three_robots():
+    """Rolling rounds, a shared drop zone (one arm at the basket at a time), three different arms."""
+    s = run("put the apple, the orange, the mango and the plum in the basket", "uc2_fruits", write=False)
+    assert s.status == "SUCCESS", s.message
+    assert set(s.details["assignment"].values()) == {"R1", "R2", "R3"}

@@ -14,6 +14,7 @@ import numpy as np
 
 from synergia.allocation.costs import eligibility, estimate
 from synergia.catalogue import Catalogue, RobotProfile
+from synergia.colors import robot_rgba
 from synergia.contracts import Eligibility, Estimate, RobotManifest, SkillState, SkillStatus, Task
 from synergia.scene import Scene
 from synergia.scene.builder import PAD_TOP
@@ -25,7 +26,6 @@ Z_SPEED = 0.25             # m/s
 XY_TOL, Z_TOL = 0.01, 0.004
 PHASE_TIMEOUT = 60.0       # s
 
-_COLORS = [[0.2, 0.6, 0.3, 1], [0.6, 0.2, 0.6, 1], [0.9, 0.75, 0.1, 1], [0.1, 0.6, 0.7, 1], [0.8, 0.3, 0.2, 1]]
 
 
 def _rel_pose(d, b1, b2):
@@ -40,13 +40,11 @@ def _rel_pose(d, b1, b2):
 
 
 class CarrierAdapter:
-    _count = 0
 
     def __init__(self, name: str, profile: RobotProfile, scene: Scene, cat: Catalogue):
         self.name, self.profile, self.scene, self.cat = name, profile, scene, cat
         self.origin = tuple(scene.robots[name].pos)
-        self.color = _COLORS[CarrierAdapter._count % len(_COLORS)]
-        CarrierAdapter._count += 1
+        self.color = robot_rgba(name, scene.robots)
         self._task: Task | None = None
         self._phases: list[str] = []
         self._phase_t0 = 0.0
@@ -139,9 +137,9 @@ class CarrierAdapter:
     def step(self, world) -> None:
         d = world.data
         dt = world.control_dt
-        # energy: mechanical work done by this robot's actuators
+        # energy: positive mechanical work done by this robot's actuators
         for ax in "xyz":
-            self.energy_J += abs(float(d.actuator_force[self._act[ax]] * d.qvel[self._vadr[ax]])) * dt
+            self.energy_J += max(0.0, float(d.actuator_force[self._act[ax]] * d.qvel[self._vadr[ax]])) * dt
         if self._state != SkillState.RUNNING:
             self._drive(world)
             return
@@ -167,6 +165,15 @@ class CarrierAdapter:
         """Acknowledge a DONE/FAILED result so the robot can take the next task."""
         if self._state != SkillState.RUNNING:
             self._state, self._task = SkillState.IDLE, None
+
+    def go_home(self, world) -> None:
+        """Drive back to the dock (start pose), lift raised, ready for the next mission."""
+        if self._state == SkillState.RUNNING:
+            return
+        self._set_goal(x=0.0, y=0.0, z=TRAVEL_Q)
+
+    def at_home(self, world) -> bool:
+        return self._goal["x"] == 0.0 and self._goal["y"] == 0.0 and self._arrived(world)
 
     def drop_point(self, place: str, obj: str) -> tuple[float, float]:
         """Slots: the centre. Bins: a fixed spot per object on a ring, so objects (and robots
