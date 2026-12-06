@@ -1,5 +1,10 @@
 name: swap_trays
 description: "Dynamic goal nobody designed: swap the contents of two trays (needs a buffer the user never names)."
+title: "Swap two trays (planner finds a buffer)"
+category: Demo scenarios
+tasks:
+  - {title: "Swap the trays and deliver block c", text: "swap tray 1 and tray 2, and put block c on station 3"}
+  - {title: "Clear tray 1", text: "clear tray 1"}
 places:
   tray_1: {pos: [-1.0, 0.8], kind: slot, aliases: [tray 1, t1]}
   tray_2: {pos: [1.0, 0.8], kind: slot, aliases: [tray 2, t2]}

@@ -1,0 +1,33 @@
+# Object library: things a user can add to any workspace from the dashboard.
+# kind = the physical class in configs/catalogue/v1.yaml (shape, size, which grippers fit, mass range);
+# label = what people call it; aliases = extra words the instruction parser accepts.
+objects:
+  # Food
+  apple:          {label: Apple, category: Food, kind: fruit, mass: 0.2, color: [0.8, 0.1, 0.1, 1]}
+  orange:         {label: Orange, category: Food, kind: fruit, mass: 0.15, color: [1.0, 0.55, 0.0, 1]}
+  lemon:          {label: Lemon, category: Food, kind: fruit, mass: 0.12, color: [0.95, 0.9, 0.2, 1]}
+  tomato:         {label: Tomato, category: Food, kind: fruit, mass: 0.15, color: [0.9, 0.2, 0.15, 1]}
+  # Kitchen and home
+  mug:            {label: Mug, category: Kitchen and home, kind: cylinder, mass: 0.35, color: [0.95, 0.95, 0.9, 1], aliases: [cup]}
+  tin_can:        {label: Tin can, category: Kitchen and home, kind: cylinder, mass: 0.4, color: [0.75, 0.75, 0.78, 1], aliases: [can]}
+  water_bottle:   {label: Water bottle, category: Kitchen and home, kind: cylinder, mass: 0.8, color: [0.4, 0.7, 0.95, 1], aliases: [bottle]}
+  spice_jar:      {label: Spice jar, category: Kitchen and home, kind: cylinder, mass: 0.3, color: [0.6, 0.3, 0.1, 1], aliases: [jar]}
+  toy_block:      {label: Toy block, category: Kitchen and home, kind: block, mass: 0.3, color: [0.9, 0.2, 0.2, 1]}
+  ball:           {label: Ball, category: Kitchen and home, kind: fruit, mass: 0.15, color: [0.2, 0.45, 0.9, 1]}
+  # Laboratory
+  sample_vial:    {label: Sample vial, category: Laboratory, kind: cylinder, mass: 0.35, color: [0.55, 0.8, 0.95, 1], aliases: [vial]}
+  reagent_bottle: {label: Reagent bottle, category: Laboratory, kind: cylinder, mass: 1.2, color: [0.75, 0.45, 0.1, 1], aliases: [reagent]}
+  test_kit:       {label: Test kit, category: Laboratory, kind: block, mass: 0.5, color: [0.3, 0.75, 0.55, 1], aliases: [kit]}
+  sample_box:     {label: Sample box, category: Laboratory, kind: box, mass: 1.5, color: [0.95, 0.95, 0.95, 1]}
+  # Warehouse
+  small_part:     {label: Small part, category: Warehouse, kind: block, mass: 0.3, color: [0.4, 0.5, 0.65, 1], aliases: [part]}
+  small_parcel:   {label: Small parcel, category: Warehouse, kind: box, mass: 1.0, color: [0.8, 0.65, 0.45, 1]}
+  parcel:         {label: Parcel, category: Warehouse, kind: box, mass: 1.8, color: [0.7, 0.52, 0.3, 1]}
+  toolbox:        {label: Toolbox, category: Warehouse, kind: box, mass: 3.0, color: [0.8, 0.15, 0.15, 1]}
+  light_crate:    {label: Light crate, category: Warehouse, kind: crate, mass: 2.5, color: [0.55, 0.45, 0.3, 1]}
+  heavy_crate:    {label: Heavy crate, category: Warehouse, kind: crate, mass: 5.0, color: [0.35, 0.3, 0.25, 1], aliases: [crate]}
+  # Basic shapes
+  red_cube:       {label: Red cube, category: Basic shapes, kind: block, mass: 0.4, color: [0.85, 0.2, 0.2, 1]}
+  blue_cube:      {label: Blue cube, category: Basic shapes, kind: block, mass: 0.4, color: [0.2, 0.4, 0.85, 1]}
+  green_cube:     {label: Green cube, category: Basic shapes, kind: block, mass: 0.6, color: [0.2, 0.7, 0.3, 1]}
+  yellow_cylinder: {label: Yellow cylinder, category: Basic shapes, kind: cylinder, mass: 0.5, color: [0.95, 0.8, 0.1, 1]}

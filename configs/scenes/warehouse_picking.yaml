@@ -1,0 +1,30 @@
+name: warehouse_picking
+description: "Warehouse: three shelf slots, a packing station, an inspection table and an outbound bin. The 5 kg crate needs the heavy-duty robot."
+title: "Warehouse: order picking"
+category: Warehouse
+theme: warehouse
+tasks:
+  - {title: "Crate to inspection, parcel to packing", text: "move the crate to inspection and the parcel to the packing station"}
+  - {title: "Ship everything", text: "put the parcel, the crate and the small part in the outbound bin"}
+  - {title: "Small part to packing", text: "put the small part on the packing station"}
+places:
+  shelf_a: {pos: [-1.6, 0.8], kind: slot, aliases: [shelf a]}
+  shelf_b: {pos: [0.0, 0.8], kind: slot, aliases: [shelf b]}
+  shelf_c: {pos: [1.6, 0.8], kind: slot, aliases: [shelf c]}
+  packing: {pos: [-1.6, 2.3], kind: slot, aliases: [packing station, packing]}
+  inspection: {pos: [0.0, 2.3], kind: slot, aliases: [inspection, inspection table]}
+  outbound: {pos: [1.6, 2.4], kind: bin, radius: 0.35, aliases: [outbound bin, outbound, shipping bin]}
+objects:
+  parcel: {kind: box, mass: 1.8, at: shelf_a, label: "Parcel", color: [0.7, 0.52, 0.3, 1], aliases: [parcel, the parcel]}
+  crate: {kind: crate, mass: 5.0, at: shelf_b, label: "Heavy crate", color: [0.35, 0.3, 0.25, 1], aliases: [crate, heavy crate, the crate]}
+  part: {kind: block, mass: 0.3, at: shelf_c, label: "Small part", color: [0.4, 0.5, 0.65, 1], aliases: [small part, part]}
+robots:
+  R1: {profile: ur10e, pos: [-1.3, -0.7]}
+  R2: {profile: ur5e, pos: [0.0, -0.7]}
+  R3: {profile: vx300s, pos: [1.3, -0.7]}
+decor:
+  - {pos: [-2.0, 3.45, 0.9], size: [0.9, 0.25, 0.9], rgba: [0.85, 0.45, 0.1, 1]}
+  - {pos: [0.0, 3.45, 0.9], size: [0.9, 0.25, 0.9], rgba: [0.85, 0.45, 0.1, 1]}
+  - {pos: [2.0, 3.45, 0.9], size: [0.9, 0.25, 0.9], rgba: [0.85, 0.45, 0.1, 1]}
+  - {pos: [0.0, 0.05, 0.002], size: [3.6, 0.04, 0.002], rgba: [0.95, 0.8, 0.1, 1]}
+  - {pos: [-4.0, 1.5, 0.6], size: [0.25, 1.6, 0.6], rgba: [0.5, 0.55, 0.6, 1]}

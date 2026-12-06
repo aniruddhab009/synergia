@@ -1,0 +1,29 @@
+name: lab_samples
+description: "Laboratory: sample racks, an analyser, a centrifuge and a sample fridge. Cans/bottles need an adaptive gripper."
+title: "Laboratory: sample handling"
+category: Laboratory
+theme: lab
+tasks:
+  - {title: "Load the analyser and the centrifuge", text: "put the sample vial in the analyser and the reagent bottle in the centrifuge"}
+  - {title: "Store everything in the fridge", text: "put the sample vial, the reagent bottle and the sample box in the fridge"}
+  - {title: "Return the samples to the racks", text: "put the sample vial on rack 1, the reagent bottle on rack 2 and the sample box on rack 3"}
+places:
+  rack_1: {pos: [-1.6, 0.8], kind: slot, aliases: [rack 1, sample rack 1]}
+  rack_2: {pos: [0.0, 0.8], kind: slot, aliases: [rack 2, sample rack 2]}
+  rack_3: {pos: [1.6, 0.8], kind: slot, aliases: [rack 3, sample rack 3]}
+  analyser: {pos: [-1.6, 2.3], kind: slot, aliases: [analyser, analyzer, the analyser]}
+  centrifuge: {pos: [0.0, 2.3], kind: slot, aliases: [centrifuge, the centrifuge]}
+  fridge: {pos: [1.6, 2.4], kind: bin, radius: 0.3, aliases: [fridge, sample fridge, the fridge]}
+objects:
+  vial: {kind: cylinder, mass: 0.35, at: rack_1, label: "Sample vial", color: [0.55, 0.8, 0.95, 1], aliases: [sample vial, vial]}
+  reagent: {kind: cylinder, mass: 1.2, at: rack_2, label: "Reagent bottle", color: [0.75, 0.45, 0.1, 1], aliases: [reagent bottle, reagent, bottle]}
+  sample_box: {kind: box, mass: 1.5, at: rack_3, label: "Sample box", color: [0.95, 0.95, 0.95, 1], aliases: [sample box, cool box]}
+robots:
+  R1: {profile: gen3, pos: [-0.8, -0.7]}
+  R2: {profile: ur5e, pos: [0.8, -0.7]}
+decor:
+  - {pos: [0.0, 3.35, 0.45], size: [3.0, 0.35, 0.45], rgba: [0.92, 0.93, 0.95, 1]}
+  - {pos: [-1.6, 3.35, 1.2], size: [0.7, 0.3, 0.3], rgba: [0.75, 0.85, 0.9, 0.6]}
+  - {pos: [1.6, 3.35, 1.05], size: [0.4, 0.3, 0.15], rgba: [0.3, 0.35, 0.4, 1]}
+  - {pos: [-3.9, 1.5, 0.45], size: [0.3, 1.4, 0.45], rgba: [0.92, 0.93, 0.95, 1]}
+  - {pos: [3.9, 1.5, 0.45], size: [0.3, 1.4, 0.45], rgba: [0.92, 0.93, 0.95, 1]}

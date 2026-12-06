@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.4.0: guided dashboard, workspace and object libraries (6 Dec 2026)
+
+**One guided flow.** The dashboard now follows the system step by step: ① set-up, ② instruction, ③ understanding, ④ decomposition, ⑤ bidding, ⑥ allocation, ⑦ execution, ⑧ check. A step bar shows the current stage, and the 3D view comes after the decision layers.
+
+**Instruction.** A single input: free text, or a ready-made task from a dropdown that fills the box. Ready-made tasks come with each workspace (⭐) or are generated for the objects in it (✨). All of them parse offline, and a task that is already done is not offered.
+
+**Workspace library.** Four new workspaces with their own look, objects and tasks:
+- Laboratory (`lab_samples`)
+- Kitchen (`kitchen_counter`)
+- Warehouse (`warehouse_picking`)
+- Home (`home_tidy`)
+
+The demo scenes gained titles and tasks. You can also import a workspace from YAML; it is validated, and a default robot is added when it names none.
+
+**Object library.** 24 objects in five categories (`configs/library/objects.yaml`). Add them to any free place or remove objects before starting. Objects carry a colour and a readable label into the simulation and the reports.
+
+**Plain robot names.** Each catalogue profile has a role and a one-line summary ("Light pick-and-place robot", "Heavy-duty handling robot", ...), shown with the arm model underneath.
+
+**Diagrams.**
+- Decomposition: a DAG from Start to Goal, with the reason on every dependency arrow and parallel waves.
+- Bidding: a message sequence chart per round.
+- Allocation: a robot-to-subtask graph next to the existing cost and ranking tables.
+
+**Fixes.**
+- `test_swap_discovers_buffer_and_parallel_task` no longer depends on `PYTHONHASHSEED`. The planner may park a block in either free slot.
+- Runs now save `scene.json` (the workspace as used) and `narration.txt`.
+
 ## 0.3.0: live session, robot picker, transparent allocation (6 Dec 2026)
 
 **Live session.** The simulation no longer ends with the mission.

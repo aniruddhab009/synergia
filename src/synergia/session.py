@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import copy
 import queue
+from pathlib import Path
 import threading
 import time
 import traceback
@@ -30,10 +31,11 @@ class Cancelled(Exception):
 
 
 class LiveSession:
-    def __init__(self, scene_name: str, team: list[str] | None = None, viewer=None, speed: float = 1.0,
-                 write: bool = True, realtime: bool = True, stage_pause_s: float = 0.0):
+    def __init__(self, workspace, team: list[str] | None = None, viewer=None, speed: float = 1.0,
+                 write: bool = True, realtime: bool = True, stage_pause_s: float = 0.0, title: str = ""):
+        """workspace: a name in configs/scenes, or a workspace dict (edited or imported in the dashboard)."""
         self.cat = load_catalogue()
-        self.scene = make_scene(scene_name, self.cat, team)
+        self.scene = make_scene(workspace, self.cat, team)
         self.world = build_world(self.scene, self.cat)
         self.viewer = viewer
         if viewer is not None:
@@ -47,11 +49,13 @@ class LiveSession:
         self._busy = threading.Event()
         self._ticks = 0
         self._live: dict = {
-            "scene": self.scene.name, "description": self.scene.description,
+            "scene": self.scene.name, "title": title or self.scene.name, "description": self.scene.description,
             "team": team_info(self.world, self.cat),
             "places": {p.name: {"pos": list(p.pos), "kind": p.kind, "radius": p.radius, "aliases": list(p.aliases)}
                        for p in self.scene.places.values()},
-            "object_info": {o.name: {"kind": o.kind, "mass_kg": o.mass_kg, "aliases": list(o.aliases)}
+            "object_info": {o.name: {"kind": o.kind, "mass_kg": o.mass_kg, "aliases": list(o.aliases),
+                                     "label": o.label or (o.aliases[0] if o.aliases else o.name.replace("_", " ")),
+                                     "color": list(o.color) if o.color else None}
                             for o in self.scene.objects.values()},
             "status": "idle", "sim_time": 0.0, "speed": speed, "stage_pause_s": stage_pause_s, "robots": {}, "objects": {},
             "mission": None, "history": [], "error": None,
@@ -186,6 +190,12 @@ class LiveSession:
         with self._lock:
             self._live["history"].append({"no": no, "text": text, "status": s.status, "message": s.message,
                                           "run_dir": s.run_dir})
+            lines = list(self._live["mission"]["lines"])
+        if s.run_dir:
+            try:
+                (Path(s.run_dir) / "narration.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+            except OSError:
+                pass
         if s.details.get("assignment") or s.details.get("failed"):
             self._go_home()
         self._refresh_positions()
@@ -221,6 +231,8 @@ class LiveSession:
                 return
             if name in ("team", "understood", "plan", "result"):
                 m[name] = data
+            if name == "bidding":
+                m["t0_world"] = round(self.world.time, 3)      # message/event times count from here
             if name == "start":
                 m["run_dir"], m["objects_before"], m["lost"] = data["run_dir"], data["objects"], data["lost"]
                 m["compiler"] = data["compiler"]
@@ -279,15 +291,18 @@ class SessionManager:
             self.viewer, self.viewer_error = None, f"{type(ex).__name__}: {ex}"
         return self.viewer
 
-    def start(self, scene_name: str, team: list[str] | None, speed: float = 1.0, view: bool = True,
-              stage_pause_s: float = 0.0) -> LiveSession:
+    def start(self, workspace, team: list[str] | None, speed: float = 1.0, view: bool = True,
+              stage_pause_s: float = 0.0, key=None, title: str = "") -> LiveSession:
+        """workspace: a scene name or a workspace dict; key: what identifies this configuration
+        (defaults to the scene name)."""
         with self._lock:
             if self.session is not None:
                 self.session.close()
                 self.session = None
             viewer = self.ensure_viewer() if view else None
-            self.session = LiveSession(scene_name, team, viewer=viewer, speed=speed, stage_pause_s=stage_pause_s)
-            self.config = (scene_name, tuple(team or ()))
+            self.session = LiveSession(workspace, team, viewer=viewer, speed=speed, stage_pause_s=stage_pause_s,
+                                       title=title)
+            self.config = (key if key is not None else workspace, tuple(team or ()))
             return self.session
 
     def stop(self) -> None:
