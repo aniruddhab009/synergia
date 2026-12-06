@@ -1,0 +1,28 @@
+name: kitchen_counter
+description: "Kitchen: three counter spots, a fruit bowl, a serving tray and a shelf. Fruit fits any gripper; the mug needs an adaptive one."
+title: "Kitchen: counter clean-up"
+category: Kitchen and home
+theme: kitchen
+tasks:
+  - {title: "Fruit into the bowl", text: "put the apple and the orange in the fruit bowl"}
+  - {title: "Mug onto the shelf", text: "put the mug on the shelf"}
+  - {title: "Serve: mug on the tray, apple in the bowl", text: "put the mug on the tray and the apple in the fruit bowl"}
+places:
+  counter_1: {pos: [-1.6, 0.8], kind: slot, aliases: [counter 1, counter spot 1]}
+  counter_2: {pos: [0.0, 0.8], kind: slot, aliases: [counter 2, counter spot 2]}
+  counter_3: {pos: [1.6, 0.8], kind: slot, aliases: [counter 3, counter spot 3]}
+  fruit_bowl: {pos: [-1.6, 2.4], kind: bin, radius: 0.3, aliases: [fruit bowl, bowl, the bowl]}
+  tray: {pos: [0.0, 2.3], kind: slot, aliases: [tray, serving tray]}
+  shelf: {pos: [1.6, 2.3], kind: slot, aliases: [shelf, the shelf]}
+objects:
+  apple: {kind: fruit, mass: 0.2, at: counter_1, label: "Apple", color: [0.8, 0.1, 0.1, 1], aliases: [apple, the apple]}
+  orange: {kind: fruit, mass: 0.15, at: counter_2, label: "Orange", color: [1.0, 0.55, 0.0, 1], aliases: [orange, the orange]}
+  mug: {kind: cylinder, mass: 0.35, at: counter_3, label: "Mug", color: [0.95, 0.95, 0.9, 1], aliases: [mug, cup, the mug]}
+robots:
+  R1: {profile: panda, pos: [-0.8, -0.7]}
+  R2: {profile: gen3, pos: [0.8, -0.7]}
+decor:
+  - {pos: [0.0, 3.35, 0.45], size: [3.2, 0.35, 0.45], rgba: [0.55, 0.38, 0.22, 1]}
+  - {pos: [0.0, 3.35, 0.92], size: [3.2, 0.37, 0.02], rgba: [0.85, 0.85, 0.82, 1]}
+  - {pos: [-3.9, 3.0, 0.9], size: [0.4, 0.4, 0.9], rgba: [0.9, 0.9, 0.92, 1]}
+  - {pos: [3.9, 3.0, 0.45], size: [0.4, 0.4, 0.45], rgba: [0.55, 0.38, 0.22, 1]}

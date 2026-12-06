@@ -1,5 +1,10 @@
 name: energy_2kg
 description: "Team's optimality example: the 2 kg parcel goes to the Kinova Gen3 (4 kg), not the UR10e (12.5 kg)."
+title: "Energy-aware choice: parcel and crate"
+category: Demo scenarios
+tasks:
+  - {title: "Deliver the parcel and the crate", text: "put the parcel on station 1 and the crate on station 2"}
+  - {title: "Return both", text: "put the parcel on pickup 1 and the crate on pickup 2"}
 places:
   pick_1: {pos: [-1.2, 0.8], kind: slot, aliases: [pickup 1]}
   pick_2: {pos: [0.2, 0.8], kind: slot, aliases: [pickup 2]}

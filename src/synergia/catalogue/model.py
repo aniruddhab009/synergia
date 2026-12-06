@@ -43,6 +43,7 @@ class ObjectKind:
     size: tuple[float, ...]
     mass_range: tuple[float, float]
     grippers: tuple[str, ...]
+    label: str = ""                 # how people call it ("can / bottle")
 
     @property
     def half_height(self) -> float:
@@ -63,6 +64,8 @@ class RobotProfile:
     mass_kg: float
     model: str = ""                 # adapter-specific robot model key (e.g. "panda")
     label: str = ""                 # human-readable robot name
+    role: str = ""                  # what it is for, in plain words ("Heavy-duty handling robot")
+    summary: str = ""               # what it can handle, in plain words
 
 
 @dataclass(frozen=True)
@@ -98,7 +101,8 @@ def load_catalogue(path: str | Path | None = None) -> Catalogue:
         bad = set(k["grippers"]) - set(grippers)
         if bad:
             raise ValueError(f"object kind {name}: unknown grippers {bad}")
-        kinds[name] = ObjectKind(name, k["shape"], tuple(k["size"]), tuple(k["mass"]), tuple(k["grippers"]))
+        kinds[name] = ObjectKind(name, k["shape"], tuple(k["size"]), tuple(k["mass"]), tuple(k["grippers"]),
+                                 k.get("label", name))
 
     profiles = {}
     for name, p in raw["robot_profiles"].items():
@@ -107,7 +111,7 @@ def load_catalogue(path: str | Path | None = None) -> Catalogue:
             raise ValueError(f"robot profile {name}: unknown grippers {bad}")
         profiles[name] = RobotProfile(name, p["adapter"], float(p["payload_kg"]), tuple(p["grippers"]),
                                       float(p["speed_mps"]), float(p["mass_kg"]), p.get("model", ""),
-                                      p.get("label", name))
+                                      p.get("label", name), p.get("role", ""), p.get("summary", ""))
 
     preds = {n: tuple(v["args"]) for n, v in raw["goal_predicates"].items()}
     return Catalogue(int(raw["version"]), float(raw["safety_factor"]), dict(raw["energy"]), preds,

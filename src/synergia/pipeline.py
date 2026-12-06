@@ -19,7 +19,7 @@ from synergia.catalogue import Catalogue, load_catalogue
 from synergia.compiler import LLMClient, compile_goal, load_provider
 from synergia.planner import PlanningError, build_task_graph, solve
 from synergia.runs import RunDir
-from synergia.scene import Scene, load_scene, with_team
+from synergia.scene import Scene, load_scene, scene_from_dict, scene_to_dict, with_team
 from synergia import narrate
 from synergia.agents import run_agent_mission
 from synergia.sim import World
@@ -39,9 +39,15 @@ class RunSummary:
     details: dict
 
 
-def make_scene(scene_name: str, cat: Catalogue, team: list[str] | None = None) -> Scene:
-    """A workspace from configs/scenes, optionally with a robot team chosen by the user."""
-    scene = load_scene(scene_name, cat)
+def make_scene(workspace: "str | dict | Scene", cat: Catalogue, team: list[str] | None = None) -> Scene:
+    """A workspace (a name in configs/scenes, a workspace dict the user edited or imported, or a
+    Scene), optionally with a robot team chosen by the user."""
+    if isinstance(workspace, Scene):
+        scene = workspace
+    elif isinstance(workspace, dict):
+        scene = scene_from_dict(workspace, cat)
+    else:
+        scene = load_scene(workspace, cat)
     return with_team(scene, list(team), cat) if team else scene
 
 
@@ -56,7 +62,8 @@ def team_info(world: World, cat: Catalogue) -> dict:
         p = cat.robot_profiles[world.scene.robots[r].profile]
         ad = world.adapters[r]
         now = ad.position(world) if hasattr(ad, "position") else world.scene.robots[r].pos
-        out[r] = {"profile": p.name, "model": getattr(ad, "label", p.label), "payload_kg": p.payload_kg,
+        out[r] = {"profile": p.name, "model": getattr(ad, "label", p.label), "role": p.role or p.label, "arm": p.label,
+                  "summary": p.summary, "payload_kg": p.payload_kg,
                   "grippers": list(p.grippers), "speed_mps": p.speed_mps, "mass_kg": p.mass_kg,
                   "start": list(world.scene.robots[r].pos), "now": [round(float(v), 3) for v in now]}
     return out
@@ -112,6 +119,7 @@ def run_mission(text: str, world: World, cat: Catalogue, provider: str | None = 
                    "objects": {o.name: o.at for o in scene.objects.values()}, "unavailable_objects": lost,
                    "versions": {"synergia": synergia.__version__, "mujoco": mujoco.__version__,
                                 "python": platform.python_version()}})
+    w("scene.json", scene_to_dict(scene))         # the workspace as planned against (also for custom ones)
     stage("start", {"text": text, "compiler": compiler, "run_dir": str(rd.path) if rd else "",
                     "objects": {o.name: o.at for o in scene.objects.values()}, "lost": lost})
 

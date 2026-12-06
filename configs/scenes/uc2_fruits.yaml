@@ -1,5 +1,10 @@
 name: uc2_fruits
 description: "UC2: four fruits, three different robots, one basket (a bin holds many). Rolling bidding rounds."
+title: "Four fruits, one basket"
+category: Demo scenarios
+tasks:
+  - {title: "All fruit into the basket", text: "put the apple, the orange, the mango and the plum in the basket"}
+  - {title: "Just the apple and the mango", text: "put the apple and the mango in the basket"}
 places:
   pick_1: {pos: [-2.1, 0.9], kind: slot, aliases: [pickup 1]}
   pick_2: {pos: [-0.7, 0.9], kind: slot, aliases: [pickup 2]}

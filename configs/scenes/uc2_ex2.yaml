@@ -1,5 +1,11 @@
 name: uc2_ex2
 description: "UC2 Ex2: heterogeneous team (ViperX 300 S, UR5e, Kinova Gen3); block, box, cylinder."
+title: "Mixed team: block, box and cylinder"
+category: Demo scenarios
+tasks:
+  - {title: "Deliver all three objects to the stations", text: "move block a to station 1, box b to station 2 and cylinder c to station 3"}
+  - {title: "Return all three objects", text: "put block a on pickup a, box b on pickup b and cylinder c on pickup c"}
+  - {title: "Only the heavy box", text: "put box b on station 3"}
 places:
   pick_a: {pos: [-1.6, 0.8], kind: slot, aliases: [pickup a]}
   pick_b: {pos: [0.0, 0.8], kind: slot, aliases: [pickup b]}

@@ -31,26 +31,31 @@ operators:
 
 grippers: [parallel, wide, cylindrical, adaptive]
 
-# Sizes are half-extents (m); all fit a real parallel or Robotiq 2F-85 gripper (<= 85 mm).
+# label = how the dashboard names the kind. Sizes are half-extents (m); all fit a real parallel or Robotiq 2F-85 gripper (<= 85 mm).
 object_kinds:
-  block:    {shape: box,      size: [0.025, 0.025, 0.025], mass: [0.2, 1.0], grippers: [parallel, wide, adaptive]}
-  cylinder: {shape: cylinder, size: [0.025, 0.045],        mass: [0.3, 1.5], grippers: [cylindrical, wide, adaptive]}
-  fruit:    {shape: sphere,   size: [0.03],                mass: [0.1, 0.3], grippers: [parallel, wide, cylindrical, adaptive]}
-  box:      {shape: box,      size: [0.035, 0.035, 0.045], mass: [1.0, 4.0], grippers: [wide, adaptive]}
-  crate:    {shape: box,      size: [0.038, 0.038, 0.06],  mass: [2.0, 8.0], grippers: [wide, adaptive]}
+  block:    {label: small block, shape: box,      size: [0.025, 0.025, 0.025], mass: [0.2, 1.0], grippers: [parallel, wide, adaptive]}
+  cylinder: {label: can / bottle, shape: cylinder, size: [0.025, 0.045],        mass: [0.3, 1.5], grippers: [cylindrical, wide, adaptive]}
+  fruit:    {label: round item, shape: sphere,   size: [0.03],                mass: [0.1, 0.3], grippers: [parallel, wide, cylindrical, adaptive]}
+  box:      {label: box, shape: box,      size: [0.035, 0.035, 0.045], mass: [1.0, 4.0], grippers: [wide, adaptive]}
+  crate:    {label: crate, shape: box,      size: [0.038, 0.038, 0.06],  mass: [2.0, 8.0], grippers: [wide, adaptive]}
 
 robot_profiles:
   # Real robots (MuJoCo Menagerie models on a Stanford TidyBot base; see configs/robots.yaml).
   # payload_kg = manufacturer's rated arm payload; mass_kg = base (60 kg) + arm + gripper.
   vx300s: {adapter: mobile_manipulator, model: vx300s, label: "ViperX 300 S",
+           role: "Light pick-and-place robot", summary: "small, light items such as blocks and fruit; two-finger gripper",
            payload_kg: 0.75, grippers: [parallel], speed_mps: 0.5, mass_kg: 66}
   panda:  {adapter: mobile_manipulator, model: panda, label: "Franka Panda",
+           role: "Precision pick-and-place robot", summary: "blocks and fruit, precise placing; two-finger gripper",
            payload_kg: 3.0, grippers: [parallel], speed_mps: 0.5, mass_kg: 78}
   gen3:   {adapter: mobile_manipulator, model: gen3, label: "Kinova Gen3 + 2F-85",
+           role: "Adaptive-grip handling robot", summary: "almost any shape: cans, bottles, boxes, blocks; adaptive gripper",
            payload_kg: 4.0, grippers: [adaptive], speed_mps: 0.5, mass_kg: 69}
   ur5e:   {adapter: mobile_manipulator, model: ur5e, label: "UR5e + 2F-85",
+           role: "Medium-duty handling robot", summary: "any shape, heavier parcels and boxes; adaptive gripper",
            payload_kg: 5.0, grippers: [adaptive], speed_mps: 0.45, mass_kg: 81}
   ur10e:  {adapter: mobile_manipulator, model: ur10e, label: "UR10e + 2F-85",
+           role: "Heavy-duty handling robot", summary: "heavy loads such as crates and toolboxes; adaptive gripper",
            payload_kg: 12.5, grippers: [adaptive], speed_mps: 0.4, mass_kg: 94}
   # Abstract carriers: fast stand-ins for tests and large batch experiments.
   light:    {adapter: carrier, label: "Carrier (light)", payload_kg: 1.0, grippers: [parallel], speed_mps: 0.6, mass_kg: 12}
