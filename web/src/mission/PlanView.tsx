@@ -71,8 +71,7 @@ export function PlanView({ width, height }: { width: number; height: number }) {
   const f = run.frames;
   const v = run.view;
   // with no recorded motion, the set-up is what is known: the objects on their starting places, the robots
-  // at their starts. Said on the HUD.
-  const moving = !!f;
+  // at their starts. Said in the stage bar.
   const robotAt = (id: string, t = now): { x: number; y: number; yaw: number } | null => {
     const p = f ? poseAt(f, run.body(`${id}/base_link`), t) : null;
     if (p) return p;
@@ -163,11 +162,7 @@ export function PlanView({ width, height }: { width: number; height: number }) {
   ].join(" ");
 
   return (
-    <section
-      aria-label="Stage"
-      className="relative overflow-hidden bg-page ring-1 ring-rule ring-inset"
-      style={{ width, height }}
-    >
+    <div className="relative overflow-hidden bg-page" style={{ width, height }}>
       <p className="sr-only">{describe}</p>
       <svg aria-hidden="true" width={width} height={height} className="absolute inset-0">
         <defs>
@@ -472,18 +467,12 @@ export function PlanView({ width, height }: { width: number; height: number }) {
         );
       })}
 
-      <div
-        data-avoid
-        className="absolute top-3.5 left-4 rounded-md bg-panel px-2 py-1 text-xs text-muted tnum"
-      >
-        {moving ? `Plan view at ${seconds(now)}` : "Set-up positions: motion was not recorded"}
-      </div>
       <div data-avoid className="absolute bottom-3 left-4 flex items-end gap-2 text-xs text-faint">
         <svg width={s} height={8} aria-hidden="true" className="overflow-visible">
           <path d={`M0.5 0V7.5H${s - 0.5}V0`} fill="none" stroke="var(--ink-faint)" />
         </svg>
         <span className="bg-page leading-none">1 m</span>
       </div>
-    </section>
+    </div>
   );
 }

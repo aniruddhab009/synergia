@@ -192,6 +192,13 @@ describe("URL state", () => {
       rec: 54,
     });
   });
+  it("keeps the stage view, and leaves the default out", () => {
+    expect(parseView("?view=bids&task=t2")).toEqual({ view: "bids", task: "t2" });
+    expect(parseView("?view=plan")).toEqual({});
+    expect(parseView("?view=dance")).toEqual({});
+    expect(formatView({ seq: 3, view: "check" })).toBe("?seq=3&view=check");
+    expect(formatView({ seq: 3, view: "plan" })).toBe("?seq=3");
+  });
   it("writes keys in one order", () => {
     expect(formatView({ rec: 3, task: "t2", seq: 9 })).toBe("?seq=9&task=t2&rec=3");
     expect(formatView({})).toBe("");

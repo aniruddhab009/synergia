@@ -50,8 +50,8 @@ Then open http://127.0.0.1:5173/runs. `pnpm e2e` starts both by itself; set `SYN
 ## The replay
 
 - `src/replay/`: the event log and the state derived from it at a cursor (`log.ts`), the pose frames (`frames.ts`), URL state (`url.ts`), loading (`load.ts`) and the run's lookups (`run.ts`). `replay.test.ts` holds the property test of plan §6.2: forward play, backward seek and a reload give the same derived state at every `seq` of every fixture.
-- `src/mission/`: the mission view (top bar, pipeline, plan view, inspector, record peek, timeline) and its store. Selection and time are independent (§6.3).
-- URL: `/runs/<id>?seq=<n>&t=<s>&task=<id>&q=why|signed|outcome&rec=<n>`. `t` places the playhead between records, and `rec` is the record open in the peek.
+- `src/mission/`: the mission view (top bar, pipeline, stage, inspector, record peek, timeline) and its store. Selection and time are independent (§6.3). The stage shows one of five views: the plan (`PlanView`), the task graph (`TasksView`, Graphviz through `@viz-js/viz`, lazy-loaded), the messages (`MessagesView`), the bids (`BidsView`) and the check (`CheckView`).
+- URL: `/runs/<id>?seq=<n>&t=<s>&task=<id>&q=why|signed|outcome&rec=<n>&view=tasks|messages|bids|check`. `t` places the playhead between records, `rec` is the record open in the peek, and `view` is the stage view (the plan when absent).
 
 ## Design gallery
 

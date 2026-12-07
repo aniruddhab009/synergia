@@ -3,7 +3,7 @@ import { useStore } from "zustand";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { type Derived, Replayer } from "@/replay/log";
 import type { Run } from "@/replay/run";
-import type { Question, ViewState } from "@/replay/url";
+import type { Question, StageView, ViewState } from "@/replay/url";
 
 export type Mode = "explain" | "expert";
 
@@ -19,6 +19,8 @@ export interface MissionState {
   q?: Question;
   rec?: number;
   mode: Mode;
+  /** what the stage shows: the plan, the task graph, the messages, the bids or the check */
+  view: StageView;
   /** a seek the user asked for, as opposed to time passing during play: the URL is written on these */
   stamp: number;
 
@@ -31,6 +33,7 @@ export interface MissionState {
   ask(q?: Question): void;
   openRecord(seq?: number): void;
   setMode(m: Mode): void;
+  setView(v: StageView): void;
   /** advance by `dt` seconds of mission time during play */
   tick(dt: number): void;
 }
@@ -58,6 +61,7 @@ export function createMission(run: Run, initial: ViewState): StoreApi<MissionSta
     q: initial.q,
     rec: initial.rec !== undefined && run.record(initial.rec) ? initial.rec : undefined,
     mode: "explain",
+    view: initial.view ?? "plan",
     stamp: 0,
 
     seekTime(t) {
@@ -94,6 +98,9 @@ export function createMission(run: Run, initial: ViewState): StoreApi<MissionSta
     },
     setMode(mode) {
       set({ mode });
+    },
+    setView(view) {
+      set((s) => ({ view, stamp: s.stamp + 1 }));
     },
     tick(dt) {
       const s = get();

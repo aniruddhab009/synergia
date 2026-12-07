@@ -144,3 +144,127 @@
     }
   }
 }
+
+/* The task graph (plan §7.4, §8.2): Graphviz lays it out once; these rules give it the theme and show each
+   task's state, set as attributes on the same SVG as the cursor moves. Dimming fades graphics, never text. */
+.dag {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.dag text {
+  fill: var(--ink);
+  font-family: var(--font-sans);
+}
+.dag .edge text {
+  fill: var(--ink-muted);
+}
+.dag .task {
+  cursor: pointer;
+  outline: none;
+}
+.dag .task .dag-robot {
+  fill: var(--robot);
+  stroke: var(--surface-page);
+  stroke-width: 2;
+  paint-order: stroke;
+}
+.dag .task .dag-status[data-on="false"] {
+  display: none;
+}
+.dag .task .dag-ring {
+  fill: var(--surface-page);
+  stroke: var(--robot);
+  stroke-width: 1.25;
+}
+.dag .task[data-state="failed"] .dag-ring {
+  stroke: var(--outcome-failed);
+}
+.dag .task .dag-check {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.dag .node > path,
+.dag .node > ellipse,
+.dag .node > polygon {
+  fill: var(--surface-panel);
+  stroke: var(--line-rule);
+  stroke-width: 1;
+  transition:
+    stroke 120ms,
+    fill 120ms,
+    opacity 120ms;
+}
+.dag .edge > path {
+  stroke: var(--ink-faint);
+  transition: opacity 120ms;
+}
+.dag .edge > polygon {
+  fill: var(--ink-faint);
+  stroke: var(--ink-faint);
+}
+.dag .task[data-state="waiting"] > path {
+  stroke: var(--ink-faint);
+  stroke-dasharray: 4 3;
+}
+.dag .task[data-state="allocated"] > path {
+  stroke: var(--robot);
+  stroke-width: 1.5;
+}
+.dag .task[data-state="active"] > path {
+  stroke: var(--robot);
+  stroke-width: 2;
+  fill: color-mix(in oklch, var(--robot) 16%, var(--surface-panel));
+}
+.dag .task[data-state="done"] > path {
+  stroke: var(--robot);
+  stroke-width: 1.5;
+  fill: color-mix(in oklch, var(--robot) 7%, var(--surface-panel));
+}
+.dag .task[data-state="failed"] > path {
+  stroke: var(--outcome-failed);
+  stroke-width: 2;
+}
+.dag .task[data-state="unassignable"] > path {
+  stroke: var(--outcome-infeasible);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+.dag .goal[data-met="true"] > ellipse {
+  stroke: var(--outcome-success);
+  stroke-width: 1.5;
+}
+.dag .goal[data-met="false"] > ellipse {
+  stroke: var(--outcome-failed);
+  stroke-width: 1.5;
+}
+.dag .edge[data-linked] > path {
+  stroke: var(--ink);
+  stroke-width: 1.75;
+}
+.dag .edge[data-linked] > polygon {
+  fill: var(--ink);
+  stroke: var(--ink);
+}
+.dag .task:hover > path {
+  stroke-width: 2.5;
+}
+.dag .task[data-linked] > path {
+  stroke-width: 3;
+}
+.dag .task:focus-visible > path {
+  stroke: var(--ring);
+  stroke-width: 3;
+}
+.dag .node[data-quiet] > path,
+.dag .node[data-quiet] > polygon,
+.dag .node[data-quiet] > ellipse,
+.dag .edge[data-quiet] > path,
+.dag .edge[data-quiet] > polygon,
+.dag .task[data-quiet] .dag-robot,
+.dag .task[data-quiet] > .dag-status {
+  opacity: 0.4;
+}

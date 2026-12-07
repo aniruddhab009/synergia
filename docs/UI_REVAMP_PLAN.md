@@ -863,10 +863,10 @@ Estimates are developer-days [proposal]. With three people working in parallel a
 
 - [x] `ReplaySource`, the event store, selectors, the `selection`/`cursor` model, URL state. *(1B. The URL adds `t`, the playhead between records, and `rec`, the record open in the peek: `seq` alone cannot place a playhead at 10.42 s when the records around it are at 0 and 13.36 s.)*
 - [x] Mission view shell (§5.3), timeline (lanes, markers, count ticks, ◀ ▶, typed time). *(1B)*
-- [ ] Panels ③ to ⑧ from `api/views.py`:
-  - DAG via viz-js (class mode); *(1C)*
+- [x] Panels ③ to ⑧ from `api/views.py`, as views in the stage (a switch at its top-left; the inspector and timeline never move):
+  - DAG via viz-js (class mode); *(1C. States are set as attributes on the laid-out SVG; the DOT has no status line, so the robot marker and a done/failed badge sit on the node's corners.)*
   - sequence chart; *(1C)*
-  - bid matrix; *(1C)*
+  - bid matrix; *(1C. Energy in J, as the API gives it, not mJ.)*
   - [x] **the award inspector** (§7.6); *(1B)*
   - check panel. *(1C)*
 - [x] 2D plan view (§7.9). *(1B)*

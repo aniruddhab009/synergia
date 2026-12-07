@@ -4,10 +4,14 @@ import type { Run } from "@/replay/run";
 import { formatView, parseView } from "@/replay/url";
 import { replaceSearch } from "@/router";
 import { AppBar, Pipeline } from "./AppBar";
+import { BidsView } from "./BidsView";
 import { Kbd } from "./bits";
+import { CheckView } from "./CheckView";
 import { Inspector } from "./Inspector";
+import { MessagesView } from "./MessagesView";
 import { PlanView } from "./PlanView";
 import { PEEK_W, placePeek, RecordPeek } from "./RecordPeek";
+import { BAR, StageBar, VIEWS } from "./StageBar";
 import {
   createMission,
   MissionContext,
@@ -16,6 +20,7 @@ import {
   useMissionStore,
   useRun,
 } from "./store";
+import { TasksView } from "./TasksView";
 import { Timeline, timelineHeight } from "./Timeline";
 
 const TOP = 88; // top bar 48 + pipeline bar 40
@@ -48,6 +53,12 @@ function useShortcuts(run: Run, onHelp: (open?: boolean) => void, helpOpen: bool
       if (editable(e.target)) return;
       if (e.key === "?") {
         onHelp(true);
+        e.preventDefault();
+        return;
+      }
+      const view = VIEWS.find((v) => v.key === e.key.toLowerCase());
+      if (view && !e.shiftKey) {
+        s.setView(view.id);
         e.preventDefault();
         return;
       }
@@ -101,7 +112,7 @@ function useUrlSync() {
     () =>
       store.subscribe((s, prev) => {
         if (s.stamp === prev.stamp || s.playing) return;
-        replaceSearch(formatView({ seq: s.seq, t: s.t, task: s.task, q: s.q, rec: s.rec }));
+        replaceSearch(formatView({ seq: s.seq, t: s.t, task: s.task, q: s.q, rec: s.rec, view: s.view }));
       }),
     [store],
   );
@@ -133,6 +144,12 @@ function ShortcutHelp({ onClose }: { onClose: () => void }) {
         <Kbd>1</Kbd> – <Kbd>8</Kbd>
       </>,
       "Go to a pipeline stage",
+    ],
+    [
+      <>
+        <Kbd>P</Kbd> <Kbd>T</Kbd> <Kbd>M</Kbd> <Kbd>B</Kbd> <Kbd>C</Kbd>
+      </>,
+      "Plan, Tasks, Messages, Bids or Check on the stage",
     ],
     [<Kbd key="e">Esc</Kbd>, "Close the record, then release the task"],
     [<Kbd key="q">?</Kbd>, "This list"],
@@ -171,6 +188,7 @@ function Frame() {
   const mode = useMission((s) => s.mode);
   const task = useMission((s) => s.task);
   const derivedSeq = useMission((s) => s.derived.seq);
+  const view = useMission((s) => s.view);
   const [help, setHelp] = useState(false);
   const onHelp = useCallback((open = true) => setHelp(open), []);
   useShortcuts(run, onHelp, help);
@@ -233,8 +251,9 @@ function Frame() {
     void mode;
     void task;
     void derivedSeq;
+    void view;
     layout();
-  }, [layout, mode, task, derivedSeq]);
+  }, [layout, mode, task, derivedSeq, view]);
 
   const TL = timelineHeight(run.view.team.length);
   return (
@@ -246,9 +265,26 @@ function Frame() {
     >
       <AppBar />
       <Pipeline />
-      <div ref={stageCell} className="min-h-0 min-w-0">
-        <PlanView width={size.w} height={size.h} />
-      </div>
+      <section
+        ref={stageCell}
+        aria-label="Stage"
+        className="relative flex min-h-0 min-w-0 flex-col overflow-hidden bg-page ring-1 ring-rule ring-inset"
+      >
+        <StageBar floating={view === "plan"} />
+        <div className="flex min-h-0 flex-1 flex-col">
+          {view === "tasks" ? (
+            <TasksView width={size.w} height={size.h - BAR} />
+          ) : view === "messages" ? (
+            <MessagesView width={size.w} />
+          ) : view === "bids" ? (
+            <BidsView />
+          ) : view === "check" ? (
+            <CheckView />
+          ) : (
+            <PlanView width={size.w} height={size.h} />
+          )}
+        </div>
+      </section>
       <Inspector onScroll={layout} />
       <Timeline width={size.w} />
 
