@@ -19,7 +19,7 @@ from synergia.catalogue import Catalogue, load_catalogue
 from synergia.compiler import LLMClient, compile_goal, load_provider
 from synergia.planner import PlanningError, build_task_graph, solve
 from synergia.runs import RunDir
-from synergia.scene import Scene, load_scene, with_team
+from synergia.scene import Scene, load_scene, scene_from_dict, scene_to_dict, with_team
 from synergia import narrate
 from synergia.agents import run_agent_mission
 from synergia.sim import World
@@ -39,9 +39,15 @@ class RunSummary:
     details: dict
 
 
-def make_scene(scene_name: str, cat: Catalogue, team: list[str] | None = None) -> Scene:
-    """A workspace from configs/scenes, optionally with a robot team chosen by the user."""
-    scene = load_scene(scene_name, cat)
+def make_scene(workspace: "str | dict | Scene", cat: Catalogue, team: list[str] | None = None) -> Scene:
+    """A workspace (a name in configs/scenes, a workspace dict the user edited or imported, or a
+    Scene), optionally with a robot team chosen by the user."""
+    if isinstance(workspace, Scene):
+        scene = workspace
+    elif isinstance(workspace, dict):
+        scene = scene_from_dict(workspace, cat)
+    else:
+        scene = load_scene(workspace, cat)
     return with_team(scene, list(team), cat) if team else scene
 
 
@@ -56,7 +62,8 @@ def team_info(world: World, cat: Catalogue) -> dict:
         p = cat.robot_profiles[world.scene.robots[r].profile]
         ad = world.adapters[r]
         now = ad.position(world) if hasattr(ad, "position") else world.scene.robots[r].pos
-        out[r] = {"profile": p.name, "model": getattr(ad, "label", p.label), "payload_kg": p.payload_kg,
+        out[r] = {"profile": p.name, "model": getattr(ad, "label", p.label), "role": p.role or p.label, "arm": p.label,
+                  "summary": p.summary, "payload_kg": p.payload_kg,
                   "grippers": list(p.grippers), "speed_mps": p.speed_mps, "mass_kg": p.mass_kg,
                   "start": list(world.scene.robots[r].pos), "now": [round(float(v), 3) for v in now]}
     return out
@@ -65,20 +72,20 @@ def team_info(world: World, cat: Catalogue) -> dict:
 def run(text: str, scene_name: str, provider: str | None = None, model: str | None = None,
         view: bool = False, write: bool = True, max_sim_s: float = 900.0, say=None,
         shuffle_seed: int | None = None, team: list[str] | None = None,
-        keep_open: bool = False) -> RunSummary:
+        keep_open: bool = False, confirm: bool = False) -> RunSummary:
     """One mission in a fresh world. With `view`, the MuJoCo web viewer shows it in real time; with
     `keep_open` the viewer stays up after the mission (until Ctrl+C) instead of closing."""
     cat = load_catalogue()
     world = build_world(make_scene(scene_name, cat, team), cat)
     if not view:
         return run_mission(text, world, cat, provider=provider, model=model, say=say, write=write,
-                           max_sim_s=max_sim_s, shuffle_seed=shuffle_seed)
+                           max_sim_s=max_sim_s, shuffle_seed=shuffle_seed, confirm=confirm)
     h = open_viewer(world)
     try:
         print(f"viewer: {VIEWER_URL}  (open it now; the run starts in 5 s)", flush=True)
         time.sleep(5)
         s = run_mission(text, world, cat, provider=provider, model=model, say=say, write=write,
-                        max_sim_s=max_sim_s, shuffle_seed=shuffle_seed, on_tick=RealTime(h))
+                        max_sim_s=max_sim_s, shuffle_seed=shuffle_seed, on_tick=RealTime(h), confirm=confirm)
         if keep_open:
             print(f"\n{s.status}: {s.message}", flush=True)
             print(f"viewer still open at {VIEWER_URL} (final state); press Ctrl+C to close", flush=True)
@@ -98,8 +105,10 @@ def run(text: str, scene_name: str, provider: str | None = None, model: str | No
 def run_mission(text: str, world: World, cat: Catalogue, provider: str | None = None, model: str | None = None,
                 say=None, stage: Stage | None = None, on_tick=None, write: bool = True,
                 max_sim_s: float = 900.0, shuffle_seed: int | None = None,
-                mission_no: int | None = None) -> RunSummary:
-    """One mission in an existing world, planned against where objects are now (read from physics)."""
+                mission_no: int | None = None, confirm: bool = False) -> RunSummary:
+    """One mission in an existing world, planned against where objects are now (read from physics).
+    confirm: the user has confirmed a partly understood or negated instruction; without it such an
+    instruction stops with status NEEDS_CONFIRMATION before anything is planned or moved."""
     say = say or (lambda _s: None)
     stage = stage or (lambda _n, _d: None)
     scene, lost = world.observed_scene()
@@ -108,10 +117,12 @@ def run_mission(text: str, world: World, cat: Catalogue, provider: str | None = 
     llm = LLMClient(load_provider(provider, model)) if provider else None
     compiler = "keyword" if llm is None else f"{llm.provider.name}:{llm.provider.model}"
     w("run.json", {"text": text, "scene": scene.name, "catalogue_version": cat.version, "compiler": compiler,
+                   "energy_model": cat.energy,
                    "mission": mission_no, "world_time_s": round(world.time, 3),
                    "objects": {o.name: o.at for o in scene.objects.values()}, "unavailable_objects": lost,
                    "versions": {"synergia": synergia.__version__, "mujoco": mujoco.__version__,
                                 "python": platform.python_version()}})
+    w("scene.json", scene_to_dict(scene))         # the workspace as planned against (also for custom ones)
     stage("start", {"text": text, "compiler": compiler, "run_dir": str(rd.path) if rd else "",
                     "objects": {o.name: o.at for o in scene.objects.values()}, "lost": lost})
 
@@ -136,11 +147,16 @@ def run_mission(text: str, world: World, cat: Catalogue, provider: str | None = 
     for i, rec in enumerate(comp.records):
         w(f"llm/{i:02d}.json", rec)
     stage("understood", {"ok": comp.ok, "errors": comp.errors, "compiler": comp.source,
-                         "goal": comp.goal.to_dict() if comp.ok else None})
+                         "goal": comp.goal.to_dict() if comp.ok else None,
+                         "negated": comp.negated, "confirm": comp.confirm, "confirmed": bool(confirm)})
     if not comp.ok:
         return _finish(rd, w, stage, "REJECTED", "goal not understood: " + "; ".join(comp.errors),
-                       {"errors": comp.errors})
+                       {"errors": comp.errors, "negated": comp.negated})
     w("goal.json", comp.goal.to_dict())
+    if comp.needs_confirmation and not confirm:
+        say("  WAITING FOR CONFIRMATION: " + " | ".join(comp.confirm))
+        return _finish(rd, w, stage, "NEEDS_CONFIRMATION", "; ".join(comp.confirm),
+                       {"goal": comp.goal.to_dict(), "confirm": comp.confirm, "negated": comp.negated})
 
     try:
         steps = solve(scene, cat, comp.goal)
@@ -192,7 +208,7 @@ def run_mission(text: str, world: World, cat: Catalogue, provider: str | None = 
         for m in log.messages:
             rd.append("messages.jsonl", m)
     w("ledger.json", {"check": log.ledger_check, "identical_on_all_robots": log.ledgers_identical,
-                      "blocks": log.ledger})
+                      "graph_hash": graph.hash, "public_keys": log.public_keys, "blocks": log.ledger})
     if log.unassignable and not log.done:
         status = "REJECTED"
         msg = "no robot can do it: " + "; ".join(f"{t}: {why}" for t, why in log.unassignable.items())

@@ -30,7 +30,7 @@ def test_validator_rejects_contradictions(cat, scene):
     assert "cannot hold both" in errs[0]
     _, errs = validate({"goal": [{"pred": "at", "args": ["block_a", "station_1"]},
                                  {"pred": "free", "args": ["station_1"]}]}, sc, cat)
-    assert "both free" in errs[0]
+    assert "both empty" in errs[0]
 
 
 def test_keyword_parser(cat, scene):

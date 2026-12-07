@@ -27,6 +27,10 @@ class World:
         self.control_dt = self.substeps * self.model.opt.timestep
         self.zones: dict[str, str] = {}             # place -> robot currently working there
         self.paths: dict[str, list] = {}            # robot -> waypoints (world x, y) it is driving through
+        self.blocked: dict[str, list] = {}          # robot -> robots that block every route it could take
+        self.wants: dict[str, tuple] = {}           # robot -> where a waiting robot wants to go
+        self.retreats: set[str] = set()             # robots whose current route only makes room (then re-plan)
+        self.zone_wait: dict[str, str] = {}         # robot -> robot holding the place it waits to work at
         for name in sorted(adapters):
             adapters[name].bind(self)
 
@@ -52,7 +56,9 @@ class World:
         holder = self.zones.get(place)
         if holder in (None, robot):
             self.zones[place] = robot
+            self.zone_wait.pop(robot, None)
             return True
+        self.zone_wait[robot] = holder
         return False
 
     def release(self, place: str, robot: str) -> None:
@@ -60,17 +66,23 @@ class World:
             del self.zones[place]
 
     # ------------------------------------------------------------------ traffic between mobile bases
-    def route(self, robot: str, goal, force: bool = False) -> list | None:
+    def route(self, robot: str, goal, patient: bool = False) -> list | None:
         """Waypoints (world x, y) for `robot` to drive to `goal` without passing within CLEAR of another
         robot or of another robot's current drive, or None to wait. An idle robot standing in the way is
-        asked to step back to its dock. `force` takes the straight line (used after a long wait, so two
-        robots can never wait for each other forever)."""
+        asked to step back to its dock. A robot that has waited long (`patient`) also tries wider detours,
+        and if robots wait on each other in a cycle, the one with the last name first moves aside (a short
+        "make room" route; see World.retreats), then plans again.
+        There is no "drive straight through anyway": a robot that never gets a clear route keeps waiting
+        and its task fails on the phase timeout, with the blocking robots named in `self.blocked`."""
         start = tuple(self.adapters[robot].position(self))
         goal = (float(goal[0]), float(goal[1]))
-        if force or not self._blockers(robot, [start, goal]):
+        blockers = self._blockers(robot, [start, goal])
+        self.retreats.discard(robot)
+        if not blockers:
+            self.blocked.pop(robot, None)
+            self.wants.pop(robot, None)
             self.paths[robot] = [goal]
             return [goal]
-        blockers = self._blockers(robot, [start, goal])
         for other, _ in blockers:
             ad = self.adapters[other]
             if hasattr(ad, "yield_to") and other not in self.paths:
@@ -78,21 +90,95 @@ class World:
         dx, dy = goal[0] - start[0], goal[1] - start[1]
         n = math.hypot(dx, dy) or 1.0
         perp = (-dy / n, dx / n)
+        offsets = (CLEAR + 0.25, CLEAR + 0.6) + ((CLEAR + 1.0, CLEAR + 1.5) if patient else ())
         options = []
         for _, c in blockers:
-            for off in (CLEAR + 0.25, CLEAR + 0.6):
+            for off in offsets:
                 for side in (1, -1):
                     w = (c[0] + side * perp[0] * off, c[1] + side * perp[1] * off)
                     if not self._blockers(robot, [start, w, goal]):
                         options.append((math.dist(start, w) + math.dist(w, goal), w))
         if options:
             w = min(options)[1]
+            self.blocked.pop(robot, None)
+            self.wants.pop(robot, None)
             self.paths[robot] = [w, goal]
             return [w, goal]
+        self.blocked[robot] = sorted(o for o, _ in blockers)
+        self.wants[robot] = goal
+        if patient:
+            helped = self._deadlock_role(robot)
+            if helped:
+                w = self._make_room(robot, start, helped)
+                if w is not None:
+                    self.blocked.pop(robot, None)
+                    self.retreats.add(robot)
+                    self.paths[robot] = [w]
+                    return [w]
         return None
+
+    def _waits_on(self, robot: str) -> list:
+        return list(self.blocked.get(robot, [])) + ([self.zone_wait[robot]] if robot in self.zone_wait else [])
+
+    def _wait_cycle(self, robot: str) -> list | None:
+        """Robots in a waiting cycle through `robot` (A waits for B's route or B's place, B waits for
+        A, ...), in waiting order starting at `robot`; None if there is no such cycle."""
+        stack, seen = [(robot, [robot])], set()
+        while stack:
+            cur, path = stack.pop()
+            for nxt in sorted(self._waits_on(cur)):
+                if nxt == robot:
+                    return path
+                if nxt not in seen and self._waits_on(nxt):
+                    seen.add(nxt)
+                    stack.append((nxt, path + [nxt]))
+        return None
+
+    def _deadlock_role(self, robot: str) -> list:
+        """In a waiting cycle, the robots that `robot` should make room for (empty: not its turn).
+        Only a robot that is itself waiting for a route is free to move (it is not working at a place);
+        among those that stand in another waiting robot's way, the last name moves."""
+        cycle = self._wait_cycle(robot)
+        if not cycle:
+            return []
+        movers = {}
+        for i, x in enumerate(cycle):
+            y = cycle[(i + 1) % len(cycle)]
+            if y in self.blocked and y in self.blocked.get(x, []):
+                movers.setdefault(y, []).append(x)
+        if not movers or max(movers) != robot:
+            return []
+        return movers[robot]
+
+    def _make_room(self, robot: str, start, others: list):
+        """A nearby point `robot` can reach safely that clears the straight drives the others are waiting
+        for (or, failing that, the clear point farthest from them)."""
+        cx = sum(self.adapters[o].position(self)[0] for o in others) / len(others)
+        cy = sum(self.adapters[o].position(self)[1] for o in others) / len(others)
+        ux, uy = start[0] - cx, start[1] - cy
+        n = math.hypot(ux, uy) or 1.0
+        ux, uy = ux / n, uy / n
+        best_clear, best_far = None, None
+        for dist in (0.6, 0.9, 1.2):
+            for deg in (0, 45, -45, 90, -90, 135, -135):
+                a = math.radians(deg)
+                w = (start[0] + dist * (ux * math.cos(a) - uy * math.sin(a)),
+                     start[1] + dist * (ux * math.sin(a) + uy * math.cos(a)))
+                if max(abs(w[0]), abs(w[1])) > 7.0 or self._blockers(robot, [start, w]):
+                    continue
+                gap = min(_seg_point(self.adapters[o].position(self), self.wants.get(o, self.adapters[o].position(self)), w)
+                          for o in others)
+                if gap >= CLEAR and best_clear is None:
+                    best_clear = w
+                if best_far is None or gap > best_far[0]:
+                    best_far = (gap, w)
+            if best_clear is not None:
+                return best_clear
+        return best_far[1] if best_far else None
 
     def drive_done(self, robot: str) -> None:
         self.paths.pop(robot, None)
+        self.retreats.discard(robot)
 
     def _blockers(self, robot: str, poly: list) -> list:
         """Other robots (and the closest point of theirs) that the polyline would come too close to.
@@ -149,7 +235,7 @@ class World:
                 lost[o.name] = f"shares slot {place} with {taken[place]}"
                 continue
             taken[place] = o.name
-            objects[o.name] = SceneObject(o.name, o.kind, o.mass_kg, place, o.aliases)
+            objects[o.name] = replace(o, at=place)
         return replace(self.scene, objects=objects), lost
 
 

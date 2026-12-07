@@ -85,7 +85,9 @@ def _contradictions(atoms: set[Atom], scene: Scene) -> list[str]:
             if p in holders and holders[p] != o:
                 errs.append(f"slot {p} cannot hold both {holders[p]} and {o}")
             holders[p] = o
-    for a in atoms:
-        if a.pred == "free" and a.args[0] in holders:
-            errs.append(f"{a.args[0]} cannot be both free and hold {holders[a.args[0]]}")
+    for a in atoms:                              # "empty p" contradicts anything that must end up at p
+        if a.pred == "free":
+            inside = sorted(o for o, p in where.items() if p == a.args[0])
+            if inside:
+                errs.append(f"{a.args[0]} cannot be both empty and hold {', '.join(inside)}")
     return errs

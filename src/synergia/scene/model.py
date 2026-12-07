@@ -17,6 +17,7 @@ class Place:
     kind: str                       # "slot" (holds one object) or "bin" (holds many)
     radius: float = 0.12
     aliases: tuple[str, ...] = ()
+    look: str | tuple = ""          # furniture around the pad: "bookshelf" or ("shelf", rgba); visual only
 
 
 @dataclass(frozen=True)
@@ -26,6 +27,8 @@ class SceneObject:
     mass_kg: float
     at: str
     aliases: tuple[str, ...] = ()
+    color: tuple[float, ...] | None = None      # RGBA; None = the kind's default colour
+    label: str = ""                             # display name ("Apple"); empty = the name
 
 
 @dataclass(frozen=True)
@@ -42,25 +45,65 @@ class Scene:
     objects: dict[str, SceneObject]
     robots: dict[str, Robot]
     description: str = ""
+    theme: str = ""                             # look of the floor and pads (see scene.builder.THEMES)
+    decor: tuple[dict, ...] = ()                # visual-only furniture: {pos, size, rgba}; no collisions
 
     def entity_names(self) -> set[str]:
         return set(self.places) | set(self.objects)
 
 
-def load_scene(path_or_name: str | Path, catalogue: Catalogue) -> Scene:
+def scene_path(name: str) -> Path:
+    return CONFIG_DIR / "scenes" / f"{name}.yaml"
+
+
+def read_scene_dict(path_or_name: str | Path) -> dict:
     p = Path(path_or_name)
     if not p.exists():
-        p = CONFIG_DIR / "scenes" / f"{path_or_name}.yaml"
-    raw = yaml.safe_load(p.read_text(encoding="utf-8"))
-    places = {n: Place(n, tuple(v["pos"]), v.get("kind", "slot"), float(v.get("radius", 0.12)),
-                       tuple(v.get("aliases", ())))
-              for n, v in raw["places"].items()}
-    objects = {n: SceneObject(n, v["kind"], float(v["mass"]), v["at"], tuple(v.get("aliases", ())))
-               for n, v in raw["objects"].items()}
-    robots = {n: Robot(n, v["profile"], tuple(v["pos"])) for n, v in raw["robots"].items()}
-    scene = Scene(raw["name"], places, objects, robots, raw.get("description", ""))
+        p = scene_path(str(path_or_name))
+    return yaml.safe_load(p.read_text(encoding="utf-8-sig"))
+
+
+def scene_from_dict(raw: dict, catalogue: Catalogue) -> Scene:
+    """A scene from its YAML/dict form (configs/scenes/*.yaml, an imported file, or a workspace the
+    user edited in the dashboard). Extra keys such as title, category and tasks are for people."""
+    try:
+        places = {n: Place(n, tuple(float(x) for x in v["pos"]), v.get("kind", "slot"),
+                           float(v.get("radius", 0.12)), tuple(v.get("aliases", ())), _look_in(v.get("look")))
+                  for n, v in raw["places"].items()}
+        objects = {n: SceneObject(n, v["kind"], float(v["mass"]), v["at"], tuple(v.get("aliases", ())),
+                                  tuple(float(c) for c in v["color"]) if v.get("color") else None,
+                                  v.get("label", ""))
+                   for n, v in (raw.get("objects") or {}).items()}
+        robots = {n: Robot(n, v["profile"], tuple(float(x) for x in v["pos"]))
+                  for n, v in (raw.get("robots") or {}).items()}
+        scene = Scene(str(raw["name"]), places, objects, robots, raw.get("description", ""),
+                      raw.get("theme", ""), tuple(raw.get("decor") or ()))
+    except (KeyError, TypeError, ValueError, AttributeError) as ex:
+        raise ValueError(f"invalid scene: missing or malformed field ({type(ex).__name__}: {ex})") from ex
     check_scene(scene, catalogue)
     return scene
+
+
+def scene_to_dict(scene: Scene) -> dict:
+    """Inverse of scene_from_dict (people-only keys excluded)."""
+    def obj(o: SceneObject) -> dict:
+        d = {"kind": o.kind, "mass": o.mass_kg, "at": o.at, "aliases": list(o.aliases)}
+        if o.color:
+            d["color"] = list(o.color)
+        if o.label:
+            d["label"] = o.label
+        return d
+    return {"name": scene.name, "description": scene.description, "theme": scene.theme,
+            "decor": [dict(d) for d in scene.decor],
+            "places": {p.name: {"pos": list(p.pos), "kind": p.kind, "radius": p.radius, "aliases": list(p.aliases),
+                                **_look_out(p.look)}
+                       for p in scene.places.values()},
+            "objects": {o.name: obj(o) for o in scene.objects.values()},
+            "robots": {r.name: {"profile": r.profile, "pos": list(r.pos)} for r in scene.robots.values()}}
+
+
+def load_scene(path_or_name: str | Path, catalogue: Catalogue) -> Scene:
+    return scene_from_dict(read_scene_dict(path_or_name), catalogue)
 
 
 def check_scene(scene: Scene, cat: Catalogue) -> None:
@@ -124,3 +167,19 @@ def with_team(scene: Scene, profiles: list[str], cat: Catalogue) -> Scene:
     out = replace(scene, robots=robots)
     check_scene(out, cat)
     return out
+
+
+def _look_in(raw):
+    """YAML look -> hashable value: a name, or (name, rgba) when a colour is given."""
+    if isinstance(raw, dict):
+        rgba = raw.get("rgba")
+        return (str(raw.get("type", "")), tuple(float(c) for c in rgba)) if rgba else str(raw.get("type", ""))
+    return str(raw) if raw else ""
+
+
+def _look_out(look) -> dict:
+    if not look:
+        return {}
+    if isinstance(look, tuple):
+        return {"look": {"type": look[0], "rgba": list(look[1])}}
+    return {"look": look}

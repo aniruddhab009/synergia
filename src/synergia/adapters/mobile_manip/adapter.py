@@ -28,7 +28,7 @@ YAW_SPEED = 1.2            # rad/s for the base
 HOVER = 0.14               # m above the grasp / place point
 PHASE_TIMEOUT = 40.0
 BACKOFF = 0.6              # m the base reverses after placing, to free the place
-WAIT_MAX = 15.0            # s a drive waits for a clear route before taking the straight line anyway
+WAIT_MAX = 15.0            # s a drive waits for a clear route before it also tries wider detours
 
 
 def _wrap(a: float) -> float:
@@ -61,6 +61,7 @@ class MobileManipulatorAdapter:
         self._drive_target = None          # ((x, y) world, yaw) of the drive in progress
         self._route: list | None = None    # remaining waypoints once the traffic check cleared the drive
         self._wait_t0 = 0.0
+        self._retreat = False              # the current route only makes room for another robot
         self._homing = False
 
     # ------------------------------------------------------------------ contract: static
@@ -151,7 +152,12 @@ class MobileManipulatorAdapter:
             if self._phase_done(world):
                 self._advance(world)
             elif world.time - self._t0 > PHASE_TIMEOUT and self._phases[0][0] != "reserve":
-                self._fail(world, f"timeout in phase {self._phases[0]}")
+                if self._phases[0][0] == "drive" and self._route is None:
+                    who = ", ".join(world.blocked.get(self.name, [])) or "another robot"
+                    self._fail(world, f"no collision-free route for {PHASE_TIMEOUT:.0f} s (blocked by {who}); "
+                                      "it did not drive through")
+                else:
+                    self._fail(world, f"timeout in phase {self._phases[0]}")
         elif self._homing:
             self._try_route(world)
             if self._route_step(world):
@@ -164,7 +170,12 @@ class MobileManipulatorAdapter:
         phase = "_".join(map(str, self._phases[0])) if running else ""
         return SkillStatus(self._state, self._task.id if self._task else None, phase, self._reason)
 
-    def stop(self) -> None:
+    def stop(self, world=None, reason: str = "") -> None:
+        """Cancel the current skill. With the world, also drop any held object and release the
+        robot's place reservations and route, and report the task as failed with `reason`."""
+        if world is not None and self._state == SkillState.RUNNING:
+            self._fail(world, reason or "stopped")
+            return
         self._state, self._phases = SkillState.IDLE, []
 
     def reset_status(self) -> None:
@@ -339,9 +350,10 @@ class MobileManipulatorAdapter:
         if self._drive_target is None or self._route is not None:
             return
         xy, _ = self._drive_target
-        r = world.route(self.name, xy, force=world.time - self._wait_t0 > WAIT_MAX)
+        r = world.route(self.name, xy, patient=world.time - self._wait_t0 > WAIT_MAX)
         if r:
             self._route = list(r)
+            self._retreat = self.name in world.retreats  # only making room: plan again once there
             self._t0 = world.time                       # the phase timeout counts driving, not waiting
             self._aim(self._route[0])
 
@@ -361,6 +373,11 @@ class MobileManipulatorAdapter:
                 self._route.pop(0)
                 world.paths[self.name] = list(self._route)
                 self._aim(self._route[0])
+            return False
+        if self._retreat and err < 0.05:
+            self._retreat, self._route = False, None    # made room: keep the drive target, ask for a route again
+            world.drive_done(self.name)
+            self._wait_t0 = world.time
             return False
         yaw = abs(_wrap(q[self._base_q[2]] - self._base_goal[2]))
         if self._base_target == self._base_goal and err < 0.01 and yaw < 0.02:

@@ -1,5 +1,10 @@
 name: uc1_heavy
 description: "UC1 Ex4: a 3 kg box and only a ViperX 300 S (0.75 kg payload): refused with a reason, not attempted."
+title: "Heavy box: who is able to lift it?"
+category: Demo scenarios
+tasks:
+  - {title: "Move the 3 kg box to the station", text: "put box 1 on station 1"}
+  - {title: "Put the box back", text: "put box 1 back on pickup 1"}
 places:
   pick_1: {pos: [-0.8, 0.6], kind: slot, aliases: [pickup 1]}
   station_1: {pos: [0.8, 0.6], kind: slot, aliases: [station 1]}

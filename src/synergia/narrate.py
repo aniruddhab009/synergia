@@ -19,7 +19,7 @@ def header(say: Say, n: int, title: str) -> None:
 
 def team(say: Say, scene, cat, adapters) -> None:
     header(say, 1, "THE ROBOT TEAM")
-    say(f"  {'robot':6} {"model":34} {'payload':>8} {'gripper':12} {'speed':>8}  start")
+    say(f"  {'robot':6} {'model':34} {'payload':>8} {'gripper':12} {'speed':>8}  start")
     for r in sorted(scene.robots):
         p = cat.robot_profiles[scene.robots[r].profile]
         label = (p.label or p.name) + (" on TidyBot base" if p.adapter == "mobile_manipulator" else "")

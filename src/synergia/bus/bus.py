@@ -35,7 +35,7 @@ class Envelope:
 
     def to_dict(self) -> dict:
         return {"type": self.type, "round": self.round, "sender": self.sender,
-                "graph_hash": self.graph_hash[:12], "body": self.body, "sig": self.sig[:16]}
+                "graph_hash": self.graph_hash, "body": self.body, "sig": self.sig}
 
 
 def sign(env: Envelope, key: SigningKey) -> Envelope:

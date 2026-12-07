@@ -23,6 +23,8 @@ Rules:
 - A "slot" place holds one object; a "bin" holds many.
 - If part of the instruction cannot be expressed with these predicates (e.g. speed, colour,
   a robot preference, an unknown object), copy that phrase into "unparsed" instead of guessing.
+- Never turn a prohibition ("do not move X", "never touch Y", "leave Z where it is") into a goal:
+  copy that phrase into "unparsed". The goal only lists where things must end up.
 - If nothing can be expressed, return an empty "goal" list."""
 
 EXAMPLE_USER = 'Scene example: objects cup_1 at shelf_1; places shelf_1 (slot), table_1 (slot), bin_1 (bin).\nInstruction: "move the cup to the table and empty the shelf quickly"'
