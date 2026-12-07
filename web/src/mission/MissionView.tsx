@@ -1,0 +1,297 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { STAGES } from "@/replay/log";
+import type { Run } from "@/replay/run";
+import { formatView, parseView } from "@/replay/url";
+import { replaceSearch } from "@/router";
+import { AppBar, Pipeline } from "./AppBar";
+import { Kbd } from "./bits";
+import { Inspector } from "./Inspector";
+import { PlanView } from "./PlanView";
+import { PEEK_W, placePeek, RecordPeek } from "./RecordPeek";
+import {
+  createMission,
+  MissionContext,
+  type MissionState,
+  useMission,
+  useMissionStore,
+  useRun,
+} from "./store";
+import { Timeline, timelineHeight } from "./Timeline";
+
+const TOP = 88; // top bar 48 + pipeline bar 40
+
+type Box = { l: number; t: number; r: number; b: number };
+
+const editable = (el: EventTarget | null) =>
+  el instanceof HTMLElement && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
+const pressable = (el: EventTarget | null) =>
+  el instanceof HTMLElement && ["BUTTON", "A", "SUMMARY"].includes(el.tagName);
+
+/** The keyboard map (plan §5.5). Single keys act only when focus is not in an editable field. */
+function useShortcuts(run: Run, onHelp: (open?: boolean) => void, helpOpen: boolean) {
+  const store = useMissionStore();
+  useEffect(() => {
+    const markers = run.log.markers().map((r) => r.seq);
+    const commits = run.log.records.filter((r) => r.kind === "commit").map((r) => r.seq);
+    const starts = run.log.stageStarts();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+      const s: MissionState = store.getState();
+      if (e.key === "Escape") {
+        if (helpOpen) onHelp(false);
+        else if (s.rec !== undefined) s.openRecord(undefined);
+        else if (s.task && !editable(e.target)) s.select(undefined);
+        else return;
+        e.preventDefault();
+        return;
+      }
+      if (editable(e.target)) return;
+      if (e.key === "?") {
+        onHelp(true);
+        e.preventDefault();
+        return;
+      }
+      if (run.legacy) return;
+      if (e.key === " " && !pressable(e.target)) {
+        if (s.playing) s.pause();
+        else s.play();
+        e.preventDefault();
+      } else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        const list = e.shiftKey ? commits : markers;
+        const target = e.key === "ArrowRight" ? list.find((q) => q > s.seq) : list.findLast((q) => q < s.seq);
+        if (target !== undefined) {
+          s.pause();
+          s.seekSeq(target);
+        }
+        e.preventDefault();
+      } else if (/^[1-8]$/.test(e.key)) {
+        const seq = starts[STAGES[Number(e.key) - 1] as (typeof STAGES)[number]];
+        if (seq !== undefined) {
+          s.pause();
+          s.seekSeq(seq);
+        }
+        e.preventDefault();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [run, store, onHelp, helpOpen]);
+}
+
+/** Mission time advances with the display clock while playing. */
+function usePlayLoop() {
+  const store = useMissionStore();
+  const playing = useMission((s) => s.playing);
+  useEffect(() => {
+    if (!playing) return;
+    let last = performance.now();
+    let id = requestAnimationFrame(function frame(now) {
+      store.getState().tick(Math.min(0.1, (now - last) / 1000));
+      last = now;
+      id = requestAnimationFrame(frame);
+    });
+    return () => cancelAnimationFrame(id);
+  }, [playing, store]);
+}
+
+/** The URL follows the view: written after every seek or selection, not on every frame of play (§5.5). */
+function useUrlSync() {
+  const store = useMissionStore();
+  useEffect(
+    () =>
+      store.subscribe((s, prev) => {
+        if (s.stamp === prev.stamp || s.playing) return;
+        replaceSearch(formatView({ seq: s.seq, t: s.t, task: s.task, q: s.q, rec: s.rec }));
+      }),
+    [store],
+  );
+}
+
+function ShortcutHelp({ onClose }: { onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    d?.showModal();
+    return () => d?.close();
+  }, []);
+  const rows: [React.ReactNode, string][] = [
+    [<Kbd key="s">Space</Kbd>, "Play or pause"],
+    [
+      <>
+        <Kbd>←</Kbd> <Kbd>→</Kbd>
+      </>,
+      "Previous or next event",
+    ],
+    [
+      <>
+        <Kbd>⇧</Kbd> <Kbd>←</Kbd> <Kbd>→</Kbd>
+      </>,
+      "Previous or next round",
+    ],
+    [
+      <>
+        <Kbd>1</Kbd> – <Kbd>8</Kbd>
+      </>,
+      "Go to a pipeline stage",
+    ],
+    [<Kbd key="e">Esc</Kbd>, "Close the record, then release the task"],
+    [<Kbd key="q">?</Kbd>, "This list"],
+  ];
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby="shortcut-title"
+      onClose={onClose}
+      className="m-auto w-[380px] rounded-[10px] border border-rule bg-raised p-5 text-sm text-ink backdrop:bg-black/50"
+    >
+      <h2 id="shortcut-title" className="text-md font-semibold">
+        Keyboard shortcuts
+      </h2>
+      <p className="mt-1 text-xs text-muted">Single keys work whenever you are not typing in a field.</p>
+      <dl className="mt-3 grid grid-cols-[110px_1fr] gap-y-2">
+        {rows.map(([k, v]) => (
+          <div key={v} className="contents">
+            <dt className="flex items-center gap-1">{k}</dt>
+            <dd className="text-muted">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <form method="dialog" className="mt-4 text-right">
+        <button type="submit" className="rounded-[6px] border border-rule px-3 py-1 text-xs hover:bg-panel">
+          Close
+        </button>
+      </form>
+    </dialog>
+  );
+}
+
+function Frame() {
+  const run = useRun();
+  const rec = useMission((s) => s.rec);
+  const mode = useMission((s) => s.mode);
+  const task = useMission((s) => s.task);
+  const derivedSeq = useMission((s) => s.derived.seq);
+  const [help, setHelp] = useState(false);
+  const onHelp = useCallback((open = true) => setHelp(open), []);
+  useShortcuts(run, onHelp, help);
+  usePlayLoop();
+  useUrlSync();
+
+  const root = useRef<HTMLDivElement>(null);
+  const stageCell = useRef<HTMLDivElement>(null);
+  const peekEl = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 960, h: 560 });
+  const [place, setPlace] = useState<{ box: Box; path: string | null } | null>(null);
+
+  useLayoutEffect(() => {
+    const el = stageCell.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => {
+      if (e) setSize({ w: Math.floor(e.contentRect.width), h: Math.floor(e.contentRect.height) });
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const layout = useCallback(() => {
+    const el = root.current;
+    const pk = peekEl.current;
+    if (!el || !pk || rec == null) return;
+    const F = el.getBoundingClientRect();
+    const rel = (r: DOMRect): Box => ({
+      l: r.left - F.left,
+      t: r.top - F.top,
+      r: r.right - F.left,
+      b: r.bottom - F.top,
+    });
+    const link = el.querySelector(`[aria-label="Inspector"] [data-ref="${rec}"][aria-expanded="true"]`);
+    const avoid = [...el.querySelectorAll('[aria-label="Stage"] [data-avoid]')].map((a) =>
+      rel(a.getBoundingClientRect()),
+    );
+    const box = placePeek({
+      stage: { w: size.w, h: size.h },
+      link: link ? rel(link.getBoundingClientRect()) : { t: TOP },
+      height: pk.offsetHeight,
+      avoid,
+      top: TOP,
+    });
+    // connector: from the peek's right edge to the step's dot, with an elbow; it never crosses heading text,
+    // and it is hidden when the dot is scrolled out of the inspector or the record has no link there
+    const dotEl = link?.closest("li")?.querySelector("[data-dot]");
+    const dot = dotEl ? rel(dotEl.getBoundingClientRect()) : null;
+    let path: string | null = null;
+    if (dot && dot.t >= TOP && dot.b <= TOP + size.h) {
+      const y1 = (dot.t + dot.b) / 2;
+      const y0 = Math.min(Math.max(y1, box.t + 18), box.b - 18);
+      path = `M${box.r} ${y0} H${size.w + 10} V${y1} H${dot.l - 3}`;
+    }
+    setPlace({ box, path });
+  }, [rec, size]);
+
+  // the peek moves with what it may not cover: the inspector's content, and the scene at the playhead
+  useLayoutEffect(() => {
+    void mode;
+    void task;
+    void derivedSeq;
+    layout();
+  }, [layout, mode, task, derivedSeq]);
+
+  const TL = timelineHeight(run.view.team.length);
+  return (
+    <div
+      ref={root}
+      data-mode={mode}
+      className="relative grid h-screen min-h-[800px] min-w-[1280px] grid-cols-[minmax(0,1fr)_400px] overflow-hidden bg-page font-sans text-ink min-[1366px]:grid-cols-[minmax(0,1fr)_440px]"
+      style={{ gridTemplateRows: `48px 40px minmax(0,1fr) ${TL}px` }}
+    >
+      <AppBar />
+      <Pipeline />
+      <div ref={stageCell} className="min-h-0 min-w-0">
+        <PlanView width={size.w} height={size.h} />
+      </div>
+      <Inspector onScroll={layout} />
+      <Timeline width={size.w} />
+
+      {rec != null && run.record(rec) ? (
+        <>
+          <div
+            ref={peekEl}
+            role="dialog"
+            aria-label={`Record ${rec}`}
+            className="absolute z-[2] rounded-[10px] border border-rule bg-raised px-4 py-3.5 text-sm"
+            style={{
+              width: PEEK_W,
+              left: place?.box.l ?? size.w - PEEK_W - 14,
+              top: place?.box.t ?? TOP + 12,
+              visibility: place ? "visible" : "hidden",
+            }}
+          >
+            <RecordPeek key={rec} seq={rec} />
+          </div>
+          {place?.path ? (
+            <svg aria-hidden="true" className="pointer-events-none absolute inset-0 z-[3] size-full">
+              <path
+                d={place.path}
+                fill="none"
+                stroke="var(--ink)"
+                strokeOpacity="0.55"
+                strokeDasharray="2 3"
+              />
+            </svg>
+          ) : null}
+        </>
+      ) : null}
+      {help ? <ShortcutHelp onClose={() => setHelp(false)} /> : null}
+    </div>
+  );
+}
+
+/** The mission view on a recorded run (plan §5.3, direction C). */
+export function MissionView({ run, search }: { run: Run; search: string }) {
+  const [store] = useState(() => createMission(run, parseView(search)));
+  return (
+    <MissionContext.Provider value={{ run, store }}>
+      <Frame />
+    </MissionContext.Provider>
+  );
+}

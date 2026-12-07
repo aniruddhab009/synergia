@@ -1,0 +1,237 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page, test } from "@playwright/test";
+import index from "../../tests/fixtures/runs/index.json" with { type: "json" };
+
+// The replay of recorded runs (plan v2.1, Phase 1) on the committed fixtures, through the real API.
+// Phase 1 exit: from a committed task, the deciding criterion and the outcome evidence are each one explicit
+// action away; forward = seek = reload; keyboard-only inspection works.
+
+const inspector = (page: Page) => page.getByRole("complementary", { name: "Inspector" });
+
+async function openRun(page: Page, path: string) {
+  await page.goto(path);
+  await expect(inspector(page)).toBeVisible();
+}
+
+async function axe(page: Page) {
+  const r = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual(
+    [],
+  );
+}
+
+test("the runs list shows every fixture with its outcome, and axe passes", async ({ page }) => {
+  await page.goto("/runs");
+  const rows = page.getByRole("table").locator("tbody tr");
+  await expect(rows).toHaveCount(Object.keys(index).length);
+  const row = (id: string) => rows.filter({ has: page.getByRole("link", { name: id, exact: true }) });
+  await expect(row("uc2_ex2_success")).toContainText("Goal reached");
+  await expect(row("interrupted")).toContainText("Outcome unknown");
+  await expect(row("interrupted")).toContainText("Recording interrupted");
+  await expect(row("legacy_rejected_instruction")).toContainText("Rejected: cause not recorded");
+  await expect(row("provider_failure")).toContainText("The language model could not be reached");
+  await axe(page);
+  await row("uc2_ex2_success").getByRole("link").click();
+  await expect(page).toHaveURL(/\/runs\/uc2_ex2_success$/);
+  await expect(inspector(page).getByRole("heading", { name: "Goal reached" })).toBeVisible();
+});
+
+test("exit: from a committed task, the deciding criterion and the outcome evidence are one action each", async ({
+  page,
+}) => {
+  await openRun(page, "/runs/uc2_ex2_success?seq=58&t=10.42");
+  // one action: select the task
+  await inspector(page)
+    .getByRole("button", { name: /Move box b from pickup b to station 2/ })
+    .click();
+  await expect(page).toHaveURL(/task=t1/);
+  await expect(inspector(page).getByRole("heading", { name: /Awarded to .*R2/ })).toBeVisible();
+  await expect(inspector(page).getByText(/total predicted energy decides/)).toBeVisible();
+  await expect(
+    inspector(page).getByText(/R1 could not bid: carries 0\.75\s?kg, needs 3\.125\s?kg/),
+  ).toBeVisible();
+  await expect(inspector(page).getByRole("heading", { name: /Signed by all 3 robots/ })).toBeVisible();
+  await expect(inspector(page).getByRole("heading", { name: "Goal check, ahead" })).toBeVisible();
+
+  // one action: jump to the outcome event; the label says where it goes
+  await inspector(page)
+    .getByRole("button", { name: /Jump to 18\.58\s?s/ })
+    .click();
+  await expect(page).toHaveURL(/seq=66&t=18\.58&task=t1/);
+  await expect(inspector(page).getByRole("heading", { name: /t1 done/ })).toBeVisible();
+  await inspector(page)
+    .getByRole("button", { name: /Jump to 46\.16\s?s/ })
+    .click();
+  await expect(inspector(page).getByRole("heading", { name: /Goal met/ })).toBeVisible();
+  await expect(inspector(page).getByText(/box b 1\.5 cm from the centre of station 2/)).toBeVisible();
+});
+
+test("forward play, backward seek and a reload give the same inspector at the same seq", async ({ page }) => {
+  const text = () => inspector(page).textContent();
+  await openRun(page, "/runs/uc2_ex2_success?seq=54&t=0&task=t1");
+  const reload = await text();
+
+  // forward from the start, event by event
+  await openRun(page, "/runs/uc2_ex2_success?seq=0&t=0&task=t1");
+  await expect(inspector(page).getByRole("heading", { name: "Allocation, ahead" })).toBeVisible();
+  for (let i = 0; i < 10 && !page.url().includes("seq=54&"); i++) await page.keyboard.press("ArrowRight");
+  await expect(page).toHaveURL(/seq=54&/);
+  expect(await text()).toBe(reload);
+
+  // backward from the end
+  await openRun(page, "/runs/uc2_ex2_success?task=t1");
+  for (let i = 0; i < 20 && !page.url().includes("seq=54&"); i++) await page.keyboard.press("ArrowLeft");
+  await expect(page).toHaveURL(/seq=54&/);
+  expect(await text()).toBe(reload);
+});
+
+test("keyboard only: choose a task, open its record, close it, and jump to the outcome", async ({ page }) => {
+  await openRun(page, "/runs/uc2_ex2_success?seq=58&t=10.42");
+  // the focused control's text (the scrollable inspector itself is focusable too, and holds every word)
+  const focused = () =>
+    page.evaluate(() => {
+      const el = document.activeElement;
+      return el && ["BUTTON", "A", "INPUT"].includes(el.tagName) ? (el.textContent ?? "") : "";
+    });
+  for (let i = 0; i < 60 && !(await focused()).includes("Move box b"); i++) await page.keyboard.press("Tab");
+  expect(await focused()).toContain("Move box b");
+  await page.keyboard.press("Enter");
+  await expect(inspector(page).getByRole("heading", { name: /Awarded to .*R2/ })).toBeVisible();
+
+  for (let i = 0; i < 30 && (await focused()) !== "#54"; i++) await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog", { name: "Record 54" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Record 54" })).toContainText("Ledger commit");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  for (let i = 0; i < 30 && !/Jump to/.test(await focused()); i++) await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/seq=66/);
+
+  // stage keys and the typed time
+  await page.locator("body").focus();
+  await page.keyboard.press("5");
+  await expect(
+    page.getByRole("navigation", { name: "Pipeline stages" }).locator('[aria-current="step"]'),
+  ).toHaveText(/Bidding/);
+  const time = page.getByRole("textbox", { name: "Playhead time, in seconds" });
+  await time.fill("13.36");
+  await time.press("Enter");
+  await expect(page).toHaveURL(/t=13\.36/);
+});
+
+test("the mission view: peek placement, message counts, Expert, and axe", async ({ page }) => {
+  await openRun(page, "/runs/uc2_ex2_success?seq=58&t=10.42&task=t1&rec=54");
+  const peek = page.getByRole("dialog", { name: "Record 54" });
+  await expect(peek).toBeVisible();
+  const overlaps = await page.evaluate(() => {
+    const M = 12;
+    const box = document.querySelector('[role="dialog"]')?.getBoundingClientRect();
+    if (!box) return ["no peek"];
+    return [...document.querySelectorAll('[aria-label="Stage"] [data-avoid]')]
+      .filter((el) => {
+        const a = el.getBoundingClientRect();
+        return !(
+          box.right + M <= a.left ||
+          box.left - M >= a.right ||
+          box.bottom + M <= a.top ||
+          box.top - M >= a.bottom
+        );
+      })
+      .map((el) => el.textContent);
+  });
+  expect(overlaps).toEqual([]);
+
+  // no future leak: t3 is allocated at 18.60 s, so at 10.42 s it has no route
+  const stage = page.getByRole("region", { name: "Stage" });
+  await expect(stage.locator('[data-route="t3"]')).toHaveCount(0);
+  await expect(stage.locator('[data-route="t1"]')).toHaveCount(1);
+  await expect(stage.getByText(/On t1, 10\.42 of 18\.58/)).toBeVisible();
+  await expect(stage.getByText(/1\.50 m, carry/)).toBeVisible();
+
+  const counts = await page
+    .getByRole("region", { name: "Timeline" })
+    .locator("[data-messages]")
+    .evaluateAll((els) => els.map((e) => e.getAttribute("data-messages") ?? ""));
+  expect(counts.flatMap((c) => c.split("+").map(Number)).reduce((a, b) => a + b, 0)).toBe(17);
+
+  await axe(page);
+  await page.getByRole("button", { name: "Expert" }).click();
+  await expect(inspector(page).getByText("Margin")).toBeVisible();
+  await expect(inspector(page).getByText(/payload 0\.75 kg < required 3\.125 kg/)).toBeVisible();
+  await axe(page);
+});
+
+test("dimmed text keeps 4.5:1 in the mission view (computed; axe cannot read OKLCH)", async ({ page }) => {
+  await openRun(page, "/runs/uc2_ex2_success?seq=58&t=10.42&task=t1");
+  const pairs = await page.evaluate(() => {
+    const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+    if (!ctx) throw new Error("no canvas");
+    const lum = (css: string) => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = "#000";
+      ctx.fillStyle = css;
+      ctx.fillRect(0, 0, 1, 1);
+      const [r = 0, g = 0, b = 0] = [...ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)].map((v) => {
+        const c = v / 255;
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const ratio = (fg: string, bg: string) => {
+      const [hi, lo] = [lum(fg), lum(bg)].sort((x, y) => y - x) as [number, number];
+      return (hi + 0.05) / (lo + 0.05);
+    };
+    const out: { what: string; ratio: number }[] = [];
+    for (const el of document.querySelectorAll('[aria-label="Stage"] [data-avoid]:not([data-linked])')) {
+      const s = getComputedStyle(el);
+      if (s.backgroundColor !== "rgba(0, 0, 0, 0)")
+        out.push({ what: el.textContent ?? "", ratio: ratio(s.color, s.backgroundColor) });
+    }
+    for (const g of document.querySelectorAll('[aria-label="Timeline"] [data-span]:not([data-linked])')) {
+      const rect = g.querySelector("rect");
+      const text = g.querySelector("text");
+      if (rect && text)
+        out.push({
+          what: g.getAttribute("data-span") ?? "",
+          ratio: ratio(getComputedStyle(text).fill, getComputedStyle(rect).fill),
+        });
+    }
+    return out;
+  });
+  expect(pairs.length).toBeGreaterThan(6);
+  for (const p of pairs) expect(p.ratio, p.what).toBeGreaterThanOrEqual(4.5);
+});
+
+test("the edge cases say what they are", async ({ page }) => {
+  // legacy: the record is shown, without seek and without record links
+  await openRun(page, "/runs/legacy_success?task=t1");
+  await expect(page.getByText("Legacy recording (v0.5)")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Play" })).toBeDisabled();
+  await expect(inspector(page).getByRole("heading", { name: /Goal met/ })).toBeVisible();
+  await expect(inspector(page).getByRole("link", { name: /^Record / })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Stage" })).toContainText("motion was not recorded");
+
+  // interrupted: shown through the last intact record; its round rebuilt from the log
+  await openRun(page, "/runs/interrupted?task=t1");
+  await expect(page.getByText("Recording interrupted")).toBeVisible();
+  await expect(inspector(page).getByRole("heading", { name: /Awarded to .*R2/ })).toBeVisible();
+  await expect(inspector(page).getByText(/The recording stops before R2 finishes t1/)).toBeVisible();
+
+  // a run that never started
+  await openRun(page, "/runs/instruction_rejected");
+  await expect(inspector(page).getByRole("heading", { name: "Instruction not accepted" })).toBeVisible();
+  await expect(inspector(page).getByText("Nothing moved.")).toBeVisible();
+  await axe(page);
+
+  // failed execution
+  await openRun(page, "/runs/failed_timeout");
+  await expect(inspector(page).getByRole("heading", { name: "Execution failed" })).toBeVisible();
+
+  // a run that is not there
+  await page.goto("/runs/no_such_run");
+  await expect(page.getByRole("heading", { name: "This run is not here" })).toBeVisible();
+});

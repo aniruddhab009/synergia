@@ -22,6 +22,15 @@
 - `/events?since=`, `/verify`, `/manifest` and `/frames` serve the event log, a pass through the ledger verifier, and the recorded poses as stored. The event log can be read in pages and up to a torn last line.
 - `synergia serve --runs <folder>` serves another folder of runs (default `runs/`). Run ids are checked, and nothing outside the folder is served.
 
+**Replay in the browser** (UI revamp plan v2.1, Phase 1). `synergia ui` (Streamlit) is unchanged and still the default.
+- `/runs` lists every recorded run with its outcome. `/runs/<id>` replays one in the mission view of direction C. The view has a top bar with the instruction's goal phrases linked to their tasks, the pipeline as a progress bar, a 2D plan view, the inspector, and the timeline.
+- The 2D plan view draws places, objects and robots at their recorded poses, in metres, with a scale bar. The selected task's planned route is dashed, its observed path solid, and its carry distance measured ("1.50 m, carry"). Routes of tasks not yet allocated at the playhead are never drawn.
+- The inspector answers three questions for the selected task: who got it and why (the deciding criterion against the runner-up), what the robots signed, and whether it reached the goal. Each step is settled or ahead of the playhead. Every claim links to its record, which opens beside the inspector. With no task selected, the inspector shows the outcome and the task list. Explain and Expert switch in place.
+- The timeline scrubs, plays at 0.25× to 4×, and accepts a typed time. The keyboard steps between events (←/→), between rounds (Shift+←/→) and between stages (1 to 8). The URL keeps the cursor, the task, the question and the open record, so a reload or a shared link reopens the same view.
+- Legacy v0.5 runs open without seek or record links, under their label. An interrupted recording is shown up to its last intact record, with its rounds rebuilt from the event log. A missing run, an empty folder and an unreachable server each say what happened and how to fix it.
+- `synergia serve` also serves a checkout's own `web/dist` build, so `pnpm --dir web build` then `synergia serve` runs the whole app on http://127.0.0.1:8600. The single-page fallback no longer serves a file outside the build for a crafted path.
+- The run view adds each place's radius and each object's shape and size (from the catalogue) for the plan view.
+
 ## 0.5.0: safety, verifiable runs, reproducible planning, furniture (6 Dec 2026)
 
 **Instructions.**

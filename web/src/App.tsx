@@ -1,21 +1,37 @@
-import { Gallery } from "./dev/Gallery";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { navigate, useLocation } from "./router";
+import { RunPage } from "./runs/RunPage";
+import { RunsPage } from "./runs/RunsPage";
 
-/** Phase 0 has one route. Phase 1 adds the router (/mission, /runs/<id>) and the query client. */
+// the design gallery is a development page: kept out of the main bundle
+const Gallery = lazy(() => import("./dev/Gallery").then((m) => ({ default: m.Gallery })));
+
+function Routes() {
+  const { path, search } = useLocation();
+  // / opens the runs until live missions arrive (plan Phase 3: /mission)
+  useEffect(() => {
+    if (path === "/") navigate("/runs", { replace: true });
+  }, [path]);
+  if (path === "/dev/gallery")
+    return (
+      <Suspense fallback={null}>
+        <Gallery />
+      </Suspense>
+    );
+  const run = /^\/runs\/([^/]+)$/.exec(path);
+  if (run) return <RunPage id={decodeURIComponent(run[1] as string)} search={search} />;
+  return <RunsPage />;
+}
+
 export function App() {
-  const path = window.location.pathname.replace(/\/+$/, "");
-  if (path === "/dev/gallery") return <Gallery />;
+  const [client] = useState(
+    () =>
+      new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, refetchOnWindowFocus: false } } }),
+  );
   return (
-    <main className="grid min-h-screen place-items-center p-8">
-      <div className="max-w-[60ch]">
-        <h1 className="text-xl font-semibold">SYNERGIA</h1>
-        <p className="mt-2 text-muted">
-          The new interface is being built. Use <code>synergia ui</code> for the current one, or open the{" "}
-          <a className="text-ink underline" href="/dev/gallery">
-            design gallery
-          </a>
-          .
-        </p>
-      </div>
-    </main>
+    <QueryClientProvider client={client}>
+      <Routes />
+    </QueryClientProvider>
   );
 }

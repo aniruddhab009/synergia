@@ -1,0 +1,178 @@
+import type { components } from "@/api/schema";
+import type { Frames } from "./frames";
+import type { RunView, Verification } from "./load";
+import { type Derived, EventLog, type LogRecord, type TaskPhase } from "./log";
+
+type S = components["schemas"];
+export type Robot = S["Robot"];
+export type Task = S["Task"];
+export type Round = S["Round"];
+export type Ranked = S["Ranked"];
+export type Bid = S["Bid"];
+export type TaskEvent = S["TaskEvent"];
+export type Outcome = S["Outcome"];
+
+/** The criteria the robots rank whole-round assignments by, in order (synergia.ui.explain.rank_assignments). */
+export const CRITERIA = [
+  { key: "tasks", label: "Tasks started" },
+  { key: "energy", label: "Total predicted energy" },
+  { key: "time", label: "Total predicted time" },
+  { key: "robot order", label: "Robot order" },
+] as const;
+
+const byTask = (a: string, b: string) => a.localeCompare(b, "en", { numeric: true });
+
+/** One recorded run, ready to replay: the cursor-free view from the API, the event log, the poses, and the
+ *  lookups every panel shares. Nothing here depends on the cursor; `Derived` does. */
+export class Run {
+  readonly log: EventLog;
+  readonly duration: number;
+  /** a v0.5 run: no event log, so nothing to seek through (plan §6.1) */
+  readonly legacy: boolean;
+  private readonly bodyIndex = new Map<string, number>();
+
+  constructor(
+    readonly view: RunView,
+    records: LogRecord[],
+    readonly frames: Frames | null,
+    readonly verification: Verification | null = null,
+    readonly damaged = false,
+  ) {
+    this.log = new EventLog(records);
+    this.legacy = records.length === 0;
+    const ends = [
+      view.duration_s ?? 0,
+      this.log.records.at(-1)?.t ?? 0,
+      frames?.t.at(-1) ?? 0,
+      ...view.task_events.map((e) => e.t ?? 0),
+    ];
+    this.duration = Math.max(...ends);
+    frames?.bodies.forEach((b, i) => {
+      this.bodyIndex.set(b, i);
+    });
+  }
+
+  get id() {
+    return this.view.id;
+  }
+
+  robot(id: string): Robot | undefined {
+    return this.view.team.find((r) => r.id === id);
+  }
+
+  /** The robot's colour and shape index (1-based); robots outside the team fall back on their number. */
+  n(id: string): number {
+    return this.robot(id)?.n ?? (Number(id.slice(1)) || 1);
+  }
+
+  task(id: string): Task | undefined {
+    return this.view.tasks[id];
+  }
+
+  tasks(): Task[] {
+    return Object.values(this.view.tasks).sort((a, b) => byTask(a.id, b.id));
+  }
+
+  placeLabel = (id: string) => this.view.places[id]?.label ?? id;
+  objectLabel = (id: string) => this.view.objects[id]?.label ?? id;
+
+  /** The round that committed this task, and the robot it went to. */
+  awardOf(taskId: string): { round: Round; robot: string } | null {
+    for (const round of this.view.rounds) {
+      const robot = round.assignment[taskId];
+      if (robot) return { round, robot };
+    }
+    return null;
+  }
+
+  outcomeEvent(taskId: string): TaskEvent | undefined {
+    return this.view.task_events.find(
+      (e) => e.task === taskId && (e.event === "done" || e.event === "failed"),
+    );
+  }
+
+  startEvent(taskId: string): TaskEvent | undefined {
+    return this.view.task_events.find((e) => e.task === taskId && e.event === "start");
+  }
+
+  /** One span per started task, from its start to its done or failed event, or to the end of the run. */
+  spans() {
+    return this.view.task_events
+      .filter((e) => e.event === "start" && e.task && e.robot)
+      .map((s) => {
+        const end = this.outcomeEvent(s.task as string);
+        return {
+          robot: s.robot as string,
+          task: s.task as string,
+          t0: s.t ?? 0,
+          t1: end?.t ?? this.duration,
+          failed: end?.event === "failed",
+        };
+      });
+  }
+
+  /** Message counts per recorded instant, in time order (plan §5.4: equal-t bursts read as counts). */
+  messageInstants() {
+    return Object.entries(this.view.message_ticks)
+      .map(([t, byType]) => ({ t: Number(t), byType, n: Object.values(byType).reduce((a, b) => a + b, 0) }))
+      .sort((a, b) => a.t - b.t);
+  }
+
+  /** The record behind a seq, from the event log. */
+  record(seq: number): LogRecord | undefined {
+    return this.log.get(seq);
+  }
+
+  body(name: string): number {
+    return this.bodyIndex.get(name) ?? -1;
+  }
+
+  /** The goal atom a task's object answers to, and what the evaluator recorded for it. */
+  verdictFor(taskId: string) {
+    const t = this.task(taskId);
+    const v = this.view.verdict;
+    if (!t || !v) return null;
+    const atom = v.goal_of[t.object];
+    if (!atom) return null;
+    return {
+      atom,
+      met: v.atoms[atom] ?? false,
+      detail: v.details[atom] ?? "",
+      cm: v.distance_cm[atom] ?? null,
+    };
+  }
+
+  /** The state a legacy run shows: everything it recorded has happened (no cursor to move). */
+  settled(): Derived {
+    const tasks: Derived["tasks"] = {};
+    for (const r of this.view.rounds)
+      for (const [task, robot] of Object.entries(r.assignment))
+        tasks[task] = { robot, phase: "allocated", round: r.round };
+    for (const e of this.view.task_events) {
+      const prev = e.task ? tasks[e.task] : undefined;
+      const phase: TaskPhase | null =
+        e.event === "start" ? "active" : e.event === "done" ? "done" : e.event === "failed" ? "failed" : null;
+      if (e.task && phase)
+        tasks[e.task] = { robot: e.robot ?? prev?.robot ?? "", phase, round: prev?.round ?? 0 };
+    }
+    return {
+      seq: 0,
+      stage: this.view.recording.has_result ? "Check" : "Execution",
+      committed: this.view.rounds.map((r) => r.round),
+      tasks,
+      messages: {},
+      checked: this.view.recording.has_result,
+    };
+  }
+}
+
+/** Where a step of the decision chain stands at the cursor: passed (settled) or still ahead (§7.6, C7). */
+export const reached = (seq: number | null | undefined, d: Derived, legacy: boolean) =>
+  legacy || (seq != null && seq <= d.seq);
+
+/** "dcdb 5bc7 cbb5 …": hashes and signatures in 4-character groups. */
+export const group4 = (hex: string) => hex.match(/.{1,4}/g) ?? [];
+
+/** "t1 → R2, t2 → R3", in task order. */
+export const assignmentPairs = (a: Record<string, string>): [string, string][] =>
+  Object.entries(a).sort(([x], [y]) => byTask(x, y));

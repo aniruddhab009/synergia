@@ -41,7 +41,7 @@ EXPECTED = {
 
 @pytest.fixture(scope="module")
 def client():
-    return TestClient(create_app(static_dir=None, runs_dir=RUNS))
+    return TestClient(create_app(api_only=True, runs_dir=RUNS))
 
 
 def test_every_fixture_has_an_expected_outcome():
@@ -60,7 +60,7 @@ def test_the_list_has_every_run_with_its_outcome_and_recording_state(client):
 
 
 def test_an_empty_or_missing_runs_folder_lists_nothing(tmp_path):
-    assert TestClient(create_app(static_dir=None, runs_dir=tmp_path / "none")).get("/api/runs").json() == []
+    assert TestClient(create_app(api_only=True, runs_dir=tmp_path / "none")).get("/api/runs").json() == []
 
 
 @pytest.mark.parametrize("rid", sorted(INDEX))
@@ -111,6 +111,20 @@ def test_the_award_inspector_view_of_uc2_ex2(client):
     # counts per t equal the record (§5.4)
     assert sum(sum(x.values()) for x in v["message_ticks"].values()) == v["metrics"]["messages"] == 17
     assert v["workspace_title"] == "Mixed team: block, box and cylinder"
+    # geometry for the 2D plan view, in metres (§7.9)
+    assert v["places"]["station_2"]["radius"] == 0.12
+    assert (v["objects"]["box_b"]["shape"], v["objects"]["box_b"]["size"]) == ("box", [0.035, 0.035, 0.045])
+    assert v["objects"]["cyl_c"]["shape"] == "cylinder"
+
+
+def test_an_interrupted_run_rebuilds_its_rounds_from_the_log(client):
+    """No rounds.jsonl or ledger.json yet: the commit record and the BID_SETs carry the round (§6.1)."""
+    v = client.get("/api/runs/interrupted").json()
+    (r1,) = v["rounds"]
+    assert r1["assignment"] == {"t1": "R2", "t2": "R3"} and r1["commit"]["seq"] == 54
+    assert r1["commit"]["endorse_seqs"] == {"R1": 49, "R2": 51, "R3": 47}
+    assert {(b["robot"], b["seq"]) for b in r1["bids"]} == {("R1", 43), ("R2", 41), ("R3", 45)}
+    assert r1["deciding"]["criterion"] == "energy" and r1["award_matches_top"]
 
 
 def test_a_legacy_run_has_its_story_but_no_seqs(client):

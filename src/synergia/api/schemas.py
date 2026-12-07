@@ -71,6 +71,7 @@ class Place(BaseModel):
     kind: str
     x: float
     y: float
+    radius: float = Field(0.12, description="Metres; the pad drawn in the scene is a square of half-side 0.8 × radius.")
 
 
 class SceneObject(BaseModel):
@@ -79,6 +80,10 @@ class SceneObject(BaseModel):
     kind: str
     mass_kg: float | None
     start: str | None = Field(description="The place the object starts on.")
+    shape: str = Field("", description="box, cylinder or sphere, from the catalogue; empty if unknown.")
+    size: list[float] = Field(default_factory=list,
+                              description="Half-extents in metres as MuJoCo sizes them: box (x, y, z), "
+                                          "cylinder (radius, half-height), sphere (radius).")
 
 
 class Robot(BaseModel):
