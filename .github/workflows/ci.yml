@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   pytest:
@@ -57,6 +58,24 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm run check
       - run: pnpm run build
+      # the release (plan §12): the build inside the package; on main (or a manual run) the offline zip too,
+      # with the robot models and demo runs, for the fresh-Windows gate. PRs only check the copy, to keep
+      # artifact storage small.
+      - run: pnpm licenses list --prod --json > third-party-licenses.json
+      - run: python scripts/build_release.py
+        if: github.event_name == 'pull_request'
+        working-directory: .
+      - run: python scripts/build_release.py --zip
+        if: github.event_name != 'pull_request'
+        working-directory: .
+      - uses: actions/upload-artifact@v7
+        if: github.event_name != 'pull_request'
+        with:
+          name: synergia-offline
+          path: release/*.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
       - name: OpenAPI drift check
         run: |
           python -m synergia.api.openapi openapi.json

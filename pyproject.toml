@@ -34,6 +34,10 @@ synergia = "synergia.cli:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+# the web build, copied in by scripts/build_release.py (UI revamp plan §12); absent in a plain checkout
+"synergia.api" = ["static/*", "static/**/*"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = ["sim: runs MuJoCo physics (a few seconds)"]

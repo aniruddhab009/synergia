@@ -3,6 +3,7 @@ there is one, with a single-page-app fallback."""
 from __future__ import annotations
 
 import asyncio
+import mimetypes
 import platform
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -31,8 +32,18 @@ WEB_DIST = REPO_ROOT / "web" / "dist"                        # `pnpm --dir web b
 
 
 def default_static() -> Path | None:
-    """The packaged build if there is one, else a checkout's own `web/dist`, else none (API only)."""
-    return next((d for d in (STATIC, WEB_DIST) if (d / "index.html").exists()), None)
+    """The newer of the packaged build and a checkout's own `web/dist` (a packaged copy left behind by
+    scripts/build_release.py never hides a fresh `pnpm build`), else none (API only)."""
+    built = [d for d in (STATIC, WEB_DIST) if (d / "index.html").exists()]
+    return max(built, key=lambda d: (d / "index.html").stat().st_mtime) if built else None
+
+
+# Windows takes MIME types from its registry, where `.js` is often text/plain: browsers then refuse the
+# app's module scripts. Pin the types the build uses, whatever the machine says.
+for _ext, _type in ((".js", "text/javascript"), (".mjs", "text/javascript"), (".css", "text/css"),
+                    (".wasm", "application/wasm"), (".svg", "image/svg+xml"), (".woff2", "font/woff2"),
+                    (".woff", "font/woff"), (".json", "application/json")):
+    mimetypes.add_type(_type, _ext)
 
 
 def create_app(replay_only: bool = False, static_dir: Path | None = None, runs_dir: Path | None = None,
