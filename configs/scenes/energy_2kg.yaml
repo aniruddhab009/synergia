@@ -1,0 +1,13 @@
+name: energy_2kg
+description: "Team's optimality example: the 2 kg parcel goes to the Kinova Gen3 (4 kg), not the UR10e (12.5 kg)."
+places:
+  pick_1: {pos: [-1.2, 0.8], kind: slot, aliases: [pickup 1]}
+  pick_2: {pos: [0.2, 0.8], kind: slot, aliases: [pickup 2]}
+  station_1: {pos: [1.4, 1.6], kind: slot, aliases: [station 1]}
+  station_2: {pos: [1.6, 0.2], kind: slot, aliases: [station 2]}
+objects:
+  parcel: {kind: box, mass: 2.0, at: pick_1, aliases: [2 kg parcel]}
+  crate: {kind: crate, mass: 3.5, at: pick_2, aliases: [crate]}
+robots:
+  H: {profile: ur10e, pos: [-0.6, -0.8]}
+  L: {profile: gen3, pos: [0.6, -0.8]}

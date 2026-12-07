@@ -1,0 +1,161 @@
+"""Command line: `synergia run`, `plan`, `ui`, `llm-models`, `check-env`."""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="synergia")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    r = sub.add_parser("run", help="natural-language goal -> execution in MuJoCo")
+    r.add_argument("text")
+    r.add_argument("--scene", default="uc1_ex1")
+    r.add_argument("--provider", help="LLM preset from configs/llm.yaml (default: keyword parser, no LLM)")
+    r.add_argument("--model")
+    r.add_argument("--robots", help="robot team, comma-separated catalogue profiles in order R1, R2, ... "
+                                    "(e.g. panda,ur5e,gen3); default: the scene's own team")
+    r.add_argument("--view", action="store_true",
+                   help="show the MuJoCo web viewer (localhost:8765); it stays open after the run until Ctrl+C")
+    r.add_argument("--close", action="store_true", help="with --view: close the viewer when the run ends")
+    r.add_argument("--quiet", action="store_true", help="print only the result, not every stage")
+
+    s = sub.add_parser("session", help="interactive: one live world, type one instruction after another")
+    s.add_argument("--scene", default="uc2_ex2")
+    s.add_argument("--robots", help="robot team, comma-separated catalogue profiles (default: the scene's team)")
+    s.add_argument("--provider")
+    s.add_argument("--model")
+    s.add_argument("--no-view", action="store_true", help="no 3D viewer")
+    s.add_argument("--speed", type=float, default=1.0, help="simulation speed vs real time")
+
+    p = sub.add_parser("plan", help="compile and plan only; print the task graph")
+    p.add_argument("text")
+    p.add_argument("--scene", default="uc1_ex1")
+    p.add_argument("--robots")
+    p.add_argument("--provider")
+    p.add_argument("--model")
+
+    m = sub.add_parser("llm-models", help="list the models a provider serves to your key")
+    m.add_argument("--provider", required=True)
+
+    sub.add_parser("check-env", help="verify the installation")
+    u = sub.add_parser("ui", help="open the dashboard (every stage of a run, live 3D view)")
+    u.add_argument("--port", type=int, default=8501)
+    a = ap.parse_args(argv)
+
+    if a.cmd == "run":
+        from synergia.pipeline import run
+        say = None if a.quiet else (lambda line: print(line, flush=True))
+        s = run(a.text, a.scene, a.provider, a.model, view=a.view, say=say, team=_team(a.robots),
+                keep_open=a.view and not a.close)
+        print()
+        print(f"{s.status}: {s.message}")
+        if s.details.get("assignment"):
+            print("assignment:", s.details["assignment"])
+        print("run directory:", s.run_dir)
+        return 0 if s.status == "SUCCESS" else 1
+
+    if a.cmd == "plan":
+        from synergia.catalogue import load_catalogue
+        from synergia.compiler import LLMClient, compile_goal, load_provider
+        from synergia.planner import build_task_graph, solve
+        from synergia.pipeline import make_scene
+        cat = load_catalogue()
+        scene = make_scene(a.scene, cat, _team(a.robots))
+        llm = LLMClient(load_provider(a.provider, a.model)) if a.provider else None
+        c = compile_goal(a.text, scene, cat, llm)
+        if not c.ok:
+            print("REJECTED:", "; ".join(c.errors))
+            return 1
+        print("goal:", ", ".join(map(str, c.goal.atoms)), "| unparsed:", list(c.goal.unparsed))
+        steps = solve(scene, cat, c.goal)
+        g = build_task_graph(steps, scene, cat)
+        for t in g.tasks:
+            print(f"  {t.id}: {t.operator}({', '.join(t.args)})  after {g.predecessors(t.id) or '-'}")
+        print("graph hash:", g.hash[:16])
+        return 0
+
+    if a.cmd == "session":
+        return _session(a)
+
+    if a.cmd == "llm-models":
+        from synergia.compiler import LLMClient, load_provider
+        for mid in LLMClient(load_provider(a.provider, "-")).list_models():
+            print(mid)
+        return 0
+
+    if a.cmd == "ui":
+        import subprocess
+        from pathlib import Path
+        app = Path(__file__).resolve().parent / "ui" / "app.py"
+        return subprocess.call([sys.executable, "-m", "streamlit", "run", str(app), "--server.port", str(a.port),
+                                "--browser.gatherUsageStats", "false", "--theme.base", "light"])
+
+    if a.cmd == "check-env":
+        import mujoco
+        import unified_planning
+        out = {"python": sys.version.split()[0], "mujoco": mujoco.__version__,
+               "unified_planning": unified_planning.__version__}
+        from synergia.pipeline import run
+        s = run("put fruit 1 on tray 1", "uc1_ex1", write=False)
+        out["g0_smoke"] = s.status
+        print(json.dumps(out, indent=2))
+        return 0 if s.status == "SUCCESS" else 1
+    return 2
+
+
+def _team(spec: str | None) -> list[str] | None:
+    return [x.strip() for x in spec.split(",") if x.strip()] if spec else None
+
+
+def _session(a) -> int:
+    """A live world in the terminal: the viewer stays up, instructions follow one another."""
+    from synergia.pipeline import VIEWER_URL
+    from synergia.session import SessionManager
+    mgr = SessionManager()
+    sess = mgr.start(a.scene, _team(a.robots), speed=a.speed, view=not a.no_view)
+    snap = sess.snapshot()
+    print(f"SYNERGIA live session: workspace {snap['scene']}, team " +
+          ", ".join(f"{r}={t['model']}" for r, t in sorted(snap["team"].items())))
+    if mgr.viewer is not None:
+        print(f"3D viewer: {VIEWER_URL} (stays open for the whole session)")
+    elif mgr.viewer_error:
+        print(f"3D viewer unavailable: {mgr.viewer_error}")
+    print("objects: " + ", ".join(f"{o} ({', '.join(i['aliases'])})" for o, i in snap["object_info"].items()))
+    print("places : " + ", ".join(snap["places"]))
+    print("Type an instruction and press Enter; an empty line or 'quit' ends the session.")
+    try:
+        while True:
+            try:
+                text = input("\ninstruction> ").strip()
+            except EOFError:
+                break
+            if not text or text.lower() in ("quit", "exit", "q"):
+                break
+            sess.submit(text, a.provider, a.model)
+            shown = 0
+            while True:
+                done = not sess.busy
+                m = sess.snapshot()["mission"] or {"lines": []}
+                for line in m["lines"][shown:]:
+                    print(line, flush=True)
+                shown = len(m["lines"])
+                if done:
+                    break
+                time.sleep(0.2)
+            h = sess.snapshot()["history"]
+            if h:
+                print(f"\n{h[-1]['status']}: {h[-1]['message']}\nrun directory: {h[-1]['run_dir']}")
+    except KeyboardInterrupt:
+        pass
+    mgr.stop()
+    if mgr.viewer is not None:
+        mgr.viewer.close()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

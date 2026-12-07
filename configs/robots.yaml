@@ -1,0 +1,72 @@
+﻿# Real robot models from MuJoCo Menagerie (fetched by scripts/fetch_menagerie.py).
+# Every robot = a Stanford TidyBot holonomic base (x, y, yaw) + one real arm + its gripper.
+# The core never reads this file: only the mobile_manipulator adapter does.
+#
+#   tcp            frame the IK drives (the point between the fingertips)
+#   approach_axis  axis of the tcp frame that points along the fingers (it is pointed down to grasp)
+#   standoff       distance from base centre to the object when grasping (m)
+#   home           arm joint angles while driving
+base:
+  file: stanford_tidybot/base.xml
+  root: base_link
+  mount: [0, 0, 0.335]
+
+models:
+  vx300s:
+    label: "Trossen ViperX 300 S (TidyBot base)"
+    arm: {file: trossen_vx300s/vx300s.xml, root: base_link}
+    arm_joints: [waist, shoulder, elbow, forearm_roll, wrist_angle, wrist_rotate]
+    arm_actuators: [waist, shoulder, elbow, forearm_roll, wrist_angle, wrist_rotate]
+    gripper: {actuator: gripper, open: 0.057, closed: 0.021}
+    tcp: {site: pinch}
+    grasp_body: gripper_link
+    approach_axis: x
+    home: [0, -0.96, 1.16, 0, -0.3, 0]
+    standoff: 0.40
+  panda:
+    label: "Franka Emika Panda (TidyBot base)"
+    arm: {file: franka_emika_panda/panda.xml, root: link0}
+    arm_joints: [joint1, joint2, joint3, joint4, joint5, joint6, joint7]
+    arm_actuators: [actuator1, actuator2, actuator3, actuator4, actuator5, actuator6, actuator7]
+    gripper: {actuator: actuator8, open: 255, closed: 0}
+    tcp: {add_site: {body: hand, pos: [0, 0, 0.1034]}}
+    grasp_body: hand
+    approach_axis: z
+    home: [0, -0.4, 0, -2.2, 0, 1.8, 0.785]
+    standoff: 0.45
+  gen3:
+    label: "Kinova Gen3 + Robotiq 2F-85 (TidyBot base)"
+    arm: {file: kinova_gen3/gen3.xml, root: base_link}
+    gripper_mount: {file: robotiq_2f85/2f85.xml, site: pinch_site}
+    arm_joints: [joint_1, joint_2, joint_3, joint_4, joint_5, joint_6, joint_7]
+    arm_actuators: [joint_1, joint_2, joint_3, joint_4, joint_5, joint_6, joint_7]
+    gripper: {actuator: grip/fingers_actuator, open: 0, closed: 255}
+    tcp: {site: grip/pinch}
+    grasp_body: grip/base
+    approach_axis: z
+    home: [0, 0.26, 3.14, -2.27, 0, 0.96, 1.57]
+    standoff: 0.50
+  ur5e:
+    label: "Universal Robots UR5e + Robotiq 2F-85 (TidyBot base)"
+    arm: {file: universal_robots_ur5e/ur5e.xml, root: base}
+    gripper_mount: {file: robotiq_2f85/2f85.xml, site: attachment_site}
+    arm_joints: [shoulder_pan_joint, shoulder_lift_joint, elbow_joint, wrist_1_joint, wrist_2_joint, wrist_3_joint]
+    arm_actuators: [shoulder_pan, shoulder_lift, elbow, wrist_1, wrist_2, wrist_3]
+    gripper: {actuator: grip/fingers_actuator, open: 0, closed: 255}
+    tcp: {site: grip/pinch}
+    grasp_body: grip/base
+    approach_axis: z
+    home: [0, -1.9, 1.9, -1.57, -1.57, 0]
+    standoff: 0.50
+  ur10e:
+    label: "Universal Robots UR10e + Robotiq 2F-85 (TidyBot base)"
+    arm: {file: universal_robots_ur10e/ur10e.xml, root: base}
+    gripper_mount: {file: robotiq_2f85/2f85.xml, site: attachment_site}
+    arm_joints: [shoulder_pan_joint, shoulder_lift_joint, elbow_joint, wrist_1_joint, wrist_2_joint, wrist_3_joint]
+    arm_actuators: [shoulder_pan, shoulder_lift, elbow, wrist_1, wrist_2, wrist_3]
+    gripper: {actuator: grip/fingers_actuator, open: 0, closed: 255}
+    tcp: {site: grip/pinch}
+    grasp_body: grip/base
+    approach_axis: z
+    home: [0, -2.0, 2.0, -1.57, -1.57, 0]
+    standoff: 0.60
