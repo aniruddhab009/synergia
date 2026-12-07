@@ -8,9 +8,11 @@ import { assignmentPairs, group4, reached } from "@/replay/run";
 import { Ref, TextButton } from "./bits";
 import { ViewBody } from "./StageBar";
 import { useMission, useRun } from "./store";
+import { BrowserChecks, TamperPanel, Verdicts } from "./Verdicts";
 
-// The check (plan §7.8): the verdict first, then the metrics, predicted against measured energy, the ledger
-// chain, Python's verification and the narration. What the evaluator found is shown once the playhead has
+// The check (plan §7.8, §9.3): the three verdicts first (signed records, award recomputed, physical goal), then
+// the goals one by one, the metrics, predicted against measured energy, the ledger chain, the browser's checks,
+// the tamper demonstration and the narration. What the evaluator found is shown once the playhead has
 // reached its record; the ledger grows block by block with the commits.
 
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
@@ -232,7 +234,7 @@ function Energy({ m }: { m: Record<string, unknown> }) {
             );
           })}
         </svg>
-        <div className="flex flex-col text-xs tnum">
+        <div className="flex flex-col text-xs whitespace-nowrap tnum">
           {robots.map((r) => (
             <span key={r.id} className="flex flex-col justify-center" style={{ height: TRACK * 2 + 14 }}>
               <span className="text-muted">
@@ -333,15 +335,16 @@ function Ledger() {
 export function CheckView() {
   const run = useRun();
   const d = useMission((s) => s.derived);
-  const mode = useMission((s) => s.mode);
   const m = run.view.metrics;
-  const ver = run.verification;
   const narration = run.log.records.filter((r) => r.kind === "narration" && (run.legacy || r.seq <= d.seq));
   return (
     <ViewBody label="Check" className="px-6 py-5">
+      <Section title="Three verdicts" className="mb-6">
+        <Verdicts />
+      </Section>
       <div className="grid grid-cols-2 gap-x-10">
         <div>
-          <Section title="Verdict">
+          <Section title="Each goal">
             <Verdict />
           </Section>
           {m && d.checked ? (
@@ -366,28 +369,14 @@ export function CheckView() {
           <Section title="Ledger">
             <Ledger />
           </Section>
-          <Section title="Verification">
-            {ver ? (
-              <>
-                <p className="text-sm text-ink">
-                  {ver.verdict === "verified"
-                    ? "Python re-checked the recorded files: the ledger is intact and every award re-derives from the signed bids."
-                    : ver.verdict === "not_verified"
-                      ? "Python could not verify the recorded ledger."
-                      : "No ledger was recorded, so there is nothing to verify."}
-                </p>
-                {mode === "expert" || ver.verdict === "not_verified" ? (
-                  <ul className="mt-1.5 font-mono text-xs text-muted">
-                    {ver.lines.map((l) => (
-                      <li key={l}>{l}</li>
-                    ))}
-                  </ul>
-                ) : null}
-              </>
-            ) : (
-              <p className="text-sm text-muted">Not verified: the check did not run.</p>
-            )}
+          <Section title="Checks in your browser">
+            <BrowserChecks />
           </Section>
+          {run.live ? null : (
+            <Section title="Forge an award">
+              <TamperPanel />
+            </Section>
+          )}
           {narration.length ? (
             <Section title="Narration">
               <details className="text-sm">

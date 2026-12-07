@@ -1,5 +1,5 @@
-"""Recorded runs (plan §3.2, §6.1, §9): the list, one run's view, its event log, its pose frames and Python's
-verification. Read-only; serves the folder given to `create_app(runs_dir=...)` (`synergia serve --runs`)."""
+"""Recorded runs (plan §3.2, §6.1, §9): the list, one run's view, its event log, its pose frames, Python's
+verification and the stored files the browser verifies itself. Read-only; serves the folder given to `create_app(runs_dir=...)` (`synergia serve --runs`)."""
 from __future__ import annotations
 
 import re
@@ -9,10 +9,10 @@ from fastapi import APIRouter, Query, Request
 from fastapi.responses import FileResponse
 from starlette.exceptions import HTTPException
 
-from synergia.runs import read_events, verify_run
+from synergia.runs import check_bundle, read_bundle, read_events
 
 from .. import views
-from ..schemas import ApiError, EventPage, RunSummary, RunView, Verification
+from ..schemas import ApiError, BundleFile, EventPage, RunSummary, RunView, Verification
 
 # 422: a request the API cannot use, in the plain ApiError shape (app.py's validation handler)
 router = APIRouter(prefix="/api/runs", tags=["runs"], responses={422: {"model": ApiError}})
@@ -64,10 +64,17 @@ def get_events(request: Request, run_id: str, since: int = Query(0, ge=0)) -> di
 def verify(request: Request, run_id: str) -> dict:
     """Python's independent re-check of the run's ledger, task graph and signed messages."""
     path = run_dir(request, run_id)
-    if not (path / "ledger.json").exists():
-        return {"verdict": "no_ledger", "lines": ["The mission ended before any bidding: there is no ledger."]}
-    ok, lines = verify_run(path)
-    return {"verdict": "verified" if ok else "not_verified", "lines": lines}
+    return views.verification(check_bundle(read_bundle(path), where=str(path)))
+
+
+@router.get("/{run_id}/files/{name}", responses=NOT_FOUND)
+def stored_file(request: Request, run_id: str, name: BundleFile) -> FileResponse:
+    """One of the files verification reads, byte for byte as stored, unparsed: the browser checks the
+    signatures and hashes over these bytes itself (§9.3). 404 `no_file` when the run does not have it."""
+    f = run_dir(request, run_id) / name
+    if not f.is_file():
+        raise HTTPException(404, {"code": "no_file", "message": f"This run has no {name}.", "run_id": run_id})
+    return FileResponse(f, media_type="application/octet-stream", headers={"Cache-Control": "no-cache"})
 
 
 @router.get("/{run_id}/manifest", responses=NOT_FOUND)

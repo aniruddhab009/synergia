@@ -4,6 +4,7 @@ import { createStore, type StoreApi } from "zustand/vanilla";
 import { type Derived, Replayer } from "@/replay/log";
 import type { Run } from "@/replay/run";
 import type { PlanDim, Question, StageView, ViewState } from "@/replay/url";
+import type { AwardEdit } from "@/verify/tamper";
 import type { Ring } from "./rings";
 
 export type Mode = "explain" | "expert";
@@ -47,6 +48,9 @@ export interface MissionState {
   ringMode: RingMode;
   /** broadcast rings in flight on the stage (transient: nothing of them stays at rest) */
   rings: Ring[];
+  /** the tamper demonstration (§9.3): an award edited in an in-memory copy of the ledger; the mode chip says
+   *  "Edited copy" while it is set. The run itself and its files are never changed. */
+  copy?: AwardEdit;
 
   seekTime(t: number): void;
   seekSeq(seq: number): void;
@@ -62,6 +66,7 @@ export interface MissionState {
   setScene3d(s: Scene3D): void;
   setStageOnly(on: boolean): void;
   setRingMode(m: RingMode): void;
+  setCopy(e?: AwardEdit): void;
   /** advance by `dt` seconds of mission time during play */
   tick(dt: number): void;
   /** live: the run grew (new records, a newer view); the cursor keeps its place, or the live edge */
@@ -105,6 +110,7 @@ export function createMission(first: Run, initial: ViewState, live = false): Sto
     stageOnly: false,
     ringMode: "bidding",
     rings: [],
+    copy: undefined,
 
     seekTime(t) {
       if (run.legacy) return;
@@ -165,6 +171,9 @@ export function createMission(first: Run, initial: ViewState, live = false): Sto
     },
     setRingMode(ringMode) {
       set({ ringMode });
+    },
+    setCopy(copy) {
+      set({ copy });
     },
     tick(dt) {
       const s = get();

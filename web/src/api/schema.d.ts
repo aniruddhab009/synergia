@@ -164,6 +164,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/runs/{run_id}/files/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stored File
+         * @description One of the files verification reads, byte for byte as stored, unparsed: the browser checks the
+         *     signatures and hashes over these bytes itself (§9.3). 404 `no_file` when the run does not have it.
+         */
+        get: operations["stored_file_api_runs__run_id__files__name__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/runs/{run_id}/frames": {
         parameters: {
             query?: never;
@@ -341,6 +362,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify Bundle
+         * @description `synergia verify` over exactly the bytes sent: the same checks, the same lines, plus the signed-records and
+         *     award verdicts. A file left out is checked as missing.
+         */
+        post: operations["verify_bundle_api_verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces": {
         parameters: {
             query?: never;
@@ -440,6 +482,23 @@ export interface components {
             message: string;
             /** Run Id */
             run_id?: string | null;
+        };
+        /**
+         * AwardCheck
+         * @description One block's award re-derived by Python's allocator from the block's signed bids.
+         */
+        AwardCheck: {
+            /** Index */
+            index: number;
+            /** Line */
+            line: string;
+            /** Round */
+            round: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pass" | "fail" | "unavailable";
         };
         /** Bid */
         Bid: {
@@ -1558,16 +1617,64 @@ export interface components {
         };
         /**
          * Verification
-         * @description Python's independent re-check of the run's files (`synergia verify`), §9.3.
+         * @description Python's independent re-check of the run's files (`synergia verify`), §9.3. `verdict` and `lines` are
+         *     `synergia verify`'s; `records` and `award` split them into two of the three verdicts the Check view shows
+         *     (the third, the physical goal, is the evaluator's, recorded at run end).
          */
         Verification: {
+            /**
+             * Award
+             * @description Each award re-derived from the signed bids by the allocator; Python only.
+             * @enum {string}
+             */
+            award: "recomputed" | "differs" | "incomplete" | "not_checked" | "no_ledger";
+            /** Awards */
+            awards: components["schemas"]["AwardCheck"][];
             /** Lines */
             lines: string[];
+            /** Parts */
+            parts: components["schemas"]["VerifyPart"][];
+            /**
+             * Records
+             * @description The signed records: the task graph, the ledger's signatures and chain, the messages.
+             * @enum {string}
+             */
+            records: "verified" | "not_verified" | "incomplete" | "no_ledger";
             /**
              * Verdict
              * @enum {string}
              */
             verdict: "verified" | "not_verified" | "no_ledger";
+        };
+        /**
+         * VerifyBundle
+         * @description A run's verification files, each as stored (base64 of the exact bytes), possibly edited in the browser's
+         *     in-memory copy. Python checks exactly these bytes. A missing file is left out, as on disk.
+         */
+        VerifyBundle: {
+            /** Files */
+            files: {
+                [key: string]: string;
+            };
+        };
+        /**
+         * VerifyPart
+         * @description One part of Python's check of the signed records: the task graph, the ledger without the allocator, the
+         *     message log. `unavailable`: its file is missing, never a silent pass.
+         */
+        VerifyPart: {
+            /** Line */
+            line: string;
+            /**
+             * Part
+             * @enum {string}
+             */
+            part: "graph" | "ledger" | "messages";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pass" | "fail" | "unavailable";
         };
         /** Versions */
         Versions: {
@@ -2172,6 +2279,47 @@ export interface operations {
             };
         };
     };
+    stored_file_api_runs__run_id__files__name__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                name: "ledger.json" | "messages.jsonl" | "taskgraph.json" | "taskgraph.canonical.json";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     frames_api_runs__run_id__frames_get: {
         parameters: {
             query?: never;
@@ -2714,6 +2862,39 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    verify_bundle_api_verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyBundle"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Verification"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

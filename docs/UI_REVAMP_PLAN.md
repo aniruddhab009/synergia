@@ -900,7 +900,7 @@ Estimates are developer-days [proposal]. With three people working in parallel a
 
 ### Phase 4: Verification, figures, comparison (4.5 days)
 
-- [ ] Browser verification by message type over stored bytes (§9.3), `canonical-int.ts`, `/api/verify` same-bytes, the tamper demonstration, the three verdicts. *Optional stretch:* `pyjson.ts` for legacy message and graph checks, shipped only if byte-exact on every fixture.
+- [x] Browser verification by message type over stored bytes (§9.3), `canonical-int.ts`, `/api/verify` same-bytes, the tamper demonstration, the three verdicts (Phase 4A). *Optional stretch:* `pyjson.ts` for legacy message and graph checks, shipped only if byte-exact on every fixture (not attempted: legacy messages and graphs stay "checked by Python only").
 - [ ] Figure export (§8) + the insertion test in the report template.
 - [ ] Runs drawer, ⌘K "Open run…", `--replay-only`.
 - [ ] Run comparison (§10) on a matched fixture pair (two `shuffle_seed`s as a placeholder intervention) and a mismatched pair.
