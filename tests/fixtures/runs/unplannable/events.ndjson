@@ -1,0 +1,20 @@
+{"data":{"compiler":"keyword","lost":{},"objects":{"fruit_1":"pick_1"},"text":"clear pickup 1 and clear tray 1"},"kind":"start","seq":1,"t":0.0}
+{"data":{"line":""},"kind":"narration","seq":2,"t":0.0}
+{"data":{"line":"[1] THE ROBOT TEAM"},"kind":"narration","seq":3,"t":0.0}
+{"data":{"line":"------------------"},"kind":"narration","seq":4,"t":0.0}
+{"data":{"line":"  robot  model                               payload gripper         speed  start"},"kind":"narration","seq":5,"t":0.0}
+{"data":{"line":"  R1     Franka Panda on TidyBot base         3.00kg parallel      0.50m/s  (+0.0, -0.6)"},"kind":"narration","seq":6,"t":0.0}
+{"data":{"R1":{"arm":"Franka Panda","grippers":["parallel"],"mass_kg":78.0,"model":"Franka Emika Panda (TidyBot base)","now":[0.0,-0.6],"payload_kg":3.0,"profile":"panda","role":"Precision pick-and-place robot","speed_mps":0.5,"start":[0.0,-0.6],"summary":"blocks and fruit, precise placing; two-finger gripper"}},"kind":"team","seq":7,"t":0.0}
+{"data":{"line":""},"kind":"narration","seq":8,"t":0.0}
+{"data":{"line":"[2] UNDERSTANDING THE INSTRUCTION"},"kind":"narration","seq":9,"t":0.0}
+{"data":{"line":"---------------------------------"},"kind":"narration","seq":10,"t":0.0}
+{"data":{"line":"  input     : \"clear pickup 1 and clear tray 1\""},"kind":"narration","seq":11,"t":0.0}
+{"data":{"line":"  compiler  : keyword"},"kind":"narration","seq":12,"t":0.0}
+{"data":{"line":"  goal state (where things must end up):"},"kind":"narration","seq":13,"t":0.0}
+{"data":{"line":"     - free(pick_1)"},"kind":"narration","seq":14,"t":0.0}
+{"data":{"line":"     - free(tray_1)"},"kind":"narration","seq":15,"t":0.0}
+{"data":{"compiler":"keyword","confirm":[],"confirmed":false,"errors":[],"goal":{"goal":[{"args":["pick_1"],"pred":"free"},{"args":["tray_1"],"pred":"free"}],"unparsed":[]},"negated":[],"ok":true},"kind":"understood","seq":16,"t":0.0}
+{"data":{"line":"  UNPLANNABLE: no plan reaches the goal; check that every target slot can be freed"},"kind":"narration","seq":17,"t":0.0}
+{"data":{"error":"no plan reaches the goal; check that every target slot can be freed","ok":false},"kind":"plan","seq":18,"t":0.0}
+{"data":{"cause":"unplannable","goal":{"goal":[{"args":["pick_1"],"pred":"free"},{"args":["tray_1"],"pred":"free"}],"unparsed":[]},"message":"no plan reaches the goal; check that every target slot can be freed","status":"UNPLANNABLE"},"kind":"result","seq":19,"t":0.0}
+{"kind":"end","last_seq":19,"t":0.0}

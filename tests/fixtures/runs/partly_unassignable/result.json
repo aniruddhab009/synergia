@@ -1,0 +1,64 @@
+{
+  "assignment": {
+    "t1": "R1"
+  },
+  "cause": "partly_unassignable",
+  "edges": [],
+  "failed": {},
+  "goal": {
+    "goal": [
+      {
+        "args": [
+          "block_a",
+          "station_1"
+        ],
+        "pred": "at"
+      },
+      {
+        "args": [
+          "box_b",
+          "station_2"
+        ],
+        "pred": "at"
+      }
+    ],
+    "unparsed": []
+  },
+  "ledger_check": "1 blocks, chain intact, all signatures and fields valid and awards re-derived from the signed bids",
+  "ledgers_identical": true,
+  "message": "some tasks had no eligible robot",
+  "messages": 4,
+  "metrics": {
+    "compile_plan_s": 0.003,
+    "measured_energy_J": {
+      "R1": 60.33
+    },
+    "messages": 4,
+    "predicted_energy_J": 51.89,
+    "rounds": 1,
+    "sim_time_s": 26.28
+  },
+  "plan": [
+    "transfer_to_slot(block_a, pick_a, station_1)",
+    "transfer_to_slot(box_b, pick_b, station_2)"
+  ],
+  "status": "PARTIAL",
+  "tasks": {
+    "t1": "transfer_to_slot(block_a, pick_a, station_1)",
+    "t2": "transfer_to_slot(box_b, pick_b, station_2)"
+  },
+  "unassignable": {
+    "t2": "no eligible robot (R1: payload 0.75 kg < required 3.125 kg (2.5 kg x safety factor))"
+  },
+  "verdict": {
+    "atoms": {
+      "at(block_a, station_1)": true,
+      "at(box_b, station_2)": false
+    },
+    "details": {
+      "at(block_a, station_1)": "3.9 cm from station_1 centre, z=0.045, held=False",
+      "at(box_b, station_2)": "150.0 cm from station_2 centre, z=0.065, held=False"
+    },
+    "success": false
+  }
+}

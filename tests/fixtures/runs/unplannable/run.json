@@ -1,0 +1,36 @@
+{
+  "catalogue_version": 1,
+  "compiler": "keyword",
+  "complete": true,
+  "control_dt": 0.02,
+  "energy_model": {
+    "c_r": 0.196,
+    "manip_J": 4.0,
+    "manip_s": 3.5
+  },
+  "git_rev": "21507b4c9dc706f2337613e16ef716d36b3f4097",
+  "graph_hash": null,
+  "last_seq": 19,
+  "max_sim_s": 900.0,
+  "mission": null,
+  "model_hash": "6d841cf767ad3860e88422b9d09ece20eeae47cb232e3cd9a479fcf06a428347",
+  "objects": {
+    "fruit_1": "pick_1"
+  },
+  "recorder_version": 1,
+  "scene": "uc1_ex1",
+  "scene_hash": "d2cf95f747b84921aba5c13a5aef8d3a5079eef653eff806457663627ddb92b6",
+  "shuffle_seed": 3,
+  "team": {
+    "R1": "panda"
+  },
+  "text": "clear pickup 1 and clear tray 1",
+  "timestep": 0.002,
+  "unavailable_objects": {},
+  "versions": {
+    "mujoco": "4.1.0",
+    "python": "3.12.12",
+    "synergia": "0.5.0"
+  },
+  "world_time_s": 0.0
+}

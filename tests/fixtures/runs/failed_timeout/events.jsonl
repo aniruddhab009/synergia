@@ -1,0 +1,2 @@
+{"event": "start", "robot": "R2", "t": 0.0, "task": "t1"}
+{"event": "failed", "reason": "mission deadline of 4 s expired", "robot": "R2", "t": 4.02, "task": "t1"}

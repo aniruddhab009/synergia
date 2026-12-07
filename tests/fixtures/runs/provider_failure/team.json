@@ -1,0 +1,65 @@
+{
+  "R1": {
+    "arm": "ViperX 300 S",
+    "grippers": [
+      "parallel"
+    ],
+    "mass_kg": 66.0,
+    "model": "Trossen ViperX 300 S (TidyBot base)",
+    "now": [
+      -1.6,
+      -0.7
+    ],
+    "payload_kg": 0.75,
+    "profile": "vx300s",
+    "role": "Light pick-and-place robot",
+    "speed_mps": 0.5,
+    "start": [
+      -1.6,
+      -0.7
+    ],
+    "summary": "small, light items such as blocks and fruit; two-finger gripper"
+  },
+  "R2": {
+    "arm": "UR5e + 2F-85",
+    "grippers": [
+      "adaptive"
+    ],
+    "mass_kg": 81.0,
+    "model": "Universal Robots UR5e + Robotiq 2F-85 (TidyBot base)",
+    "now": [
+      0.0,
+      -0.7
+    ],
+    "payload_kg": 5.0,
+    "profile": "ur5e",
+    "role": "Medium-duty handling robot",
+    "speed_mps": 0.45,
+    "start": [
+      0.0,
+      -0.7
+    ],
+    "summary": "any shape, heavier parcels and boxes; adaptive gripper"
+  },
+  "R3": {
+    "arm": "Kinova Gen3 + 2F-85",
+    "grippers": [
+      "adaptive"
+    ],
+    "mass_kg": 69.0,
+    "model": "Kinova Gen3 + Robotiq 2F-85 (TidyBot base)",
+    "now": [
+      1.6,
+      -0.7
+    ],
+    "payload_kg": 4.0,
+    "profile": "gen3",
+    "role": "Adaptive-grip handling robot",
+    "speed_mps": 0.5,
+    "start": [
+      1.6,
+      -0.7
+    ],
+    "summary": "almost any shape: cans, bottles, boxes, blocks; adaptive gripper"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "R1": {
+    "arm": "ViperX 300 S",
+    "grippers": [
+      "parallel"
+    ],
+    "mass_kg": 66.0,
+    "model": "Trossen ViperX 300 S (TidyBot base)",
+    "now": [
+      0.0,
+      -0.6
+    ],
+    "payload_kg": 0.75,
+    "profile": "vx300s",
+    "role": "Light pick-and-place robot",
+    "speed_mps": 0.5,
+    "start": [
+      0.0,
+      -0.6
+    ],
+    "summary": "small, light items such as blocks and fruit; two-finger gripper"
+  }
+}

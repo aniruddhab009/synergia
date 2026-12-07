@@ -1,0 +1,55 @@
+{
+  "assignment": {
+    "t1": "R2"
+  },
+  "cause": "goal_not_met",
+  "edges": [],
+  "failed": {
+    "t1": "mission deadline of 4 s expired"
+  },
+  "goal": {
+    "goal": [
+      {
+        "args": [
+          "box_b",
+          "station_2"
+        ],
+        "pred": "at"
+      }
+    ],
+    "unparsed": []
+  },
+  "ledger_check": "1 blocks, chain intact, all signatures and fields valid and awards re-derived from the signed bids",
+  "ledgers_identical": true,
+  "message": "at(box_b, station_2): 150.0 cm from station_2 centre, z=0.065, held=False",
+  "messages": 7,
+  "metrics": {
+    "compile_plan_s": 0.003,
+    "measured_energy_J": {
+      "R1": 0.45,
+      "R2": 1.64,
+      "R3": 0.0
+    },
+    "messages": 7,
+    "predicted_energy_J": 52.36,
+    "rounds": 1,
+    "sim_time_s": 4.52
+  },
+  "plan": [
+    "transfer_to_slot(box_b, pick_b, station_2)"
+  ],
+  "status": "FAILED",
+  "tasks": {
+    "t1": "transfer_to_slot(box_b, pick_b, station_2)"
+  },
+  "unassignable": {},
+  "verdict": {
+    "atoms": {
+      "at(box_b, station_2)": false
+    },
+    "details": {
+      "at(box_b, station_2)": "150.0 cm from station_2 centre, z=0.065, held=False"
+    },
+    "success": false
+  }
+}

@@ -1,0 +1,210 @@
+{
+  "cancelled": {
+    "cause": "cancelled",
+    "frames": true,
+    "generated_by": "synergia 0.5.0, recorder v1",
+    "injected": "LiveSession.close() after the first commit",
+    "purpose": "The live session is closed while the robots work (a real LiveSession.close()).",
+    "recording": "complete",
+    "scene": "uc2_ex2",
+    "status": "CANCELLED",
+    "text": "put box b on station 3",
+    "verify": "no_ledger"
+  },
+  "failed_timeout": {
+    "cause": "goal_not_met",
+    "frames": true,
+    "generated_by": "synergia 0.5.0, recorder v1",
+    "max_sim_s": 4.0,
+    "purpose": "Failed execution: the mission deadline (max_sim_s = 4) expires mid-task. The ledger is clean: a valid signed commitment next to a failed physical outcome.",
+    "recording": "complete",
+    "scene": "uc2_ex2",
+    "status": "FAILED",
+    "text": "put box b on station 2",
+    "verify": "verified"
+  },
+  "instruction_rejected": {
+    "cause": "instruction_rejected",
+    "frames": true,
+    "generated_by": "synergia 0.5.0, recorder v1",
+    "purpose": "A negated instruction is not a goal: nothing starts.",
+    "recording": "complete",
+    "scene": "uc2_ex2",
+    "status": "REJECTED",
+    "text": "do not move box b to station 2",
+    "verify": "no_ledger"
+  },
+  "internal_error": {
+    "cause": "internal_error",
+    "frames": true,
+    "generated_by": "synergia 0.5.0, recorder v1",
+    "injected": "RuntimeError at t > 1 s",
+    "purpose": "Infrastructure error mid-mission (injected: a RuntimeError from the tick hook after 1 s of execution).",
+    "recording": "complete",
+    "scene": "uc2_ex2",
+    "status": "ERROR",
+    "text": "put box b on station 3",
+    "verify": "no_ledger"
+  },
+  "interrupted": {
+    "cause": null,
+    "frames": true,
+    "generated_by": "synergia 0.5.0, recorder v1",
+    "injected": "BaseException at tick 150; last record and frame truncated",
+    "purpose": "Interrupted recording: the process dies mid-mission (injected BaseException at control tick 150), and the last line of events.ndjson and the last frame are torn, as after a hard kill.",
+    "recording": "incomplete",
+    "scene": "uc2_ex2",
+    "status": null,
+    "text": "put box b on station 2, cylinder c on station 3 and block a on pickup b",
+    "verify": "no_ledger"
+  },
+  "legacy_no_robot": {
+    "cause": null,
+    "frames": false,
+    "generated_by": "synergia 0.5.0 (f2d21aa)",
+    "purpose": "A v0.5.0 REJECTED whose message starts 'no robot can do it:' (maps to no_eligible_robot).",
+    "recording": "legacy",
+    "scene": "uc1_heavy",
+    "status": "REJECTED",
+    "text": "put box 1 on station 1",
+    "verify": "verified"
+  },
+  "legacy_rejected_instruction": {
+    "cause": null,
+    "frames": false,
+    "generated_by": "synergia 0.5.0 (f2d21aa)",
+    "purpose": "A v0.5.0 REJECTED with 'goal not understood:': its cause cannot be told apart afterwards.",
+    "recording": "legacy",
+    "scene": "uc2_ex2",
+    "status": "REJECTED",
+    "text": "do not move box b to station 2",
+    "verify": "no_ledger"
+  },
+  "legacy_success": {
+    "cause": null,
+    "frames": false,
+    "generated_by": "synergia 0.5.0 (f2d21aa)",
+    "purpose": "A v0.5.0 run: no events.ndjson, no frames, no payload_hex, no cause.",
+    "recording": "legacy",
+    "scene": "uc2_ex2",
+    "status": "SUCCESS",
+    "text": "put box b on station 2, cylinder c on station 3 and block a on pickup b",
+    "verify": "verified"
+  },
+  "missing_messages": {
+    "cause": "success",
+    "derived_from": "uc2_ex2_success",
+    "frames": false,
+    "notes": "verify_run skips the message check when the file is missing; the UI must show 'unavailable'.",
+    "purpose": "messages.jsonl removed.",
+    "recording": "complete",
+    "scene": "uc2_ex2",
+    "status": "SUCCESS",
+    "text": "put box b on station 2, cylinder c on station 3 and block a on pickup b",
+    "verify": "verified"
+  },
+  "needs_confirmation": {
+    "cause": "needs_confirmation",
+    "frames": true,
+    "generated_by": "synergia 0.5.0, recorder v1",
+    "purpose": "A partly understood instruction stops before anything moves (\u00a77.2 confirmation).",
+    "recording": "complete",
+    "scene": "uc2_ex2",
+    "status": "NEEDS_CONFIRMATION",
+    "text": "put box b on station 3 and dance",
+    "verify": "no_ledger"
+  },
+  "no_eligible_robot": {
+    "cause": "no_eligible_robot",
+    "frames": true,
+    "generated_by": "synergia 0.5.0, recorder v1",
+    "purpose": "Infeasible: a 3 kg box and only a ViperX 300 S (0.75 kg payload).",
+    "recording": "complete",
+    "scene": "uc1_heavy",
+    "status": "REJECTED",
+    "text": "put box 1 on station 1",
+    "verify": "verified"
+  },
+  "partly_unassignable": {
+    "cause": "partly_unassignable",
+    "frames": true,
+    "generated_by": "synergia 0.5.0, recorder v1",
+    "purpose": "Partly done: the light robot moves the block; nobody can take the 2.5 kg box.",
+    "recording": "complete",
+    "scene": "uc2_ex2",
+    "status": "PARTIAL",
+    "team": [
+      "vx300s"
+    ],
+    "text": "move block a to station 1 and box b to station 2",
+    "verify": "verified"
+  },
+  "provider_failure": {
+    "cause": "provider_failure",
+    "frames": true,
+    "generated_by": "synergia 0.5.0, recorder v1",
+    "injected": "provider raises ConnectionError",
+    "purpose": "Infrastructure error: the language model provider cannot be reached (injected: a stub OpenAI-compatible client that raises ConnectionError). Same status as a rejected instruction.",
+    "recording": "complete",
+    "scene": "uc2_ex2",
+    "status": "REJECTED",
+    "text": "put box b on station 3",
+    "verify": "no_ledger"
+  },
+  "tampered_award": {
+    "cause": "success",
+    "derived_from": "uc2_ex2_success",
+    "frames": false,
+    "purpose": "Block 0's award edited (R2's task given to R1); the stored award hash is kept.",
+    "recording": "complete",
+    "scene": "uc2_ex2",
+    "status": "SUCCESS",
+    "text": "put box b on station 2, cylinder c on station 3 and block a on pickup b",
+    "verify": "not_verified"
+  },
+  "tampered_graph_old_hash": {
+    "cause": "success",
+    "derived_from": "uc2_ex2_success",
+    "frames": false,
+    "purpose": "A task's destination edited in taskgraph.json and taskgraph.canonical.json; the old hash is kept.",
+    "recording": "complete",
+    "scene": "uc2_ex2",
+    "status": "SUCCESS",
+    "text": "put box b on station 2, cylinder c on station 3 and block a on pickup b",
+    "verify": "not_verified"
+  },
+  "tampered_payload_hex": {
+    "cause": "success",
+    "derived_from": "uc2_ex2_success",
+    "frames": false,
+    "notes": "Python verify_run re-encodes messages from their parsed fields and does not read payload_hex, so it still passes; the browser check over stored bytes must fail.",
+    "purpose": "One BID_SET's payload_hex in messages.jsonl edited (an energy figure); signatures unchanged.",
+    "recording": "complete",
+    "scene": "uc2_ex2",
+    "status": "SUCCESS",
+    "text": "put box b on station 2, cylinder c on station 3 and block a on pickup b",
+    "verify": "verified"
+  },
+  "uc2_ex2_success": {
+    "cause": "success",
+    "frames": true,
+    "generated_by": "synergia 0.5.0, recorder v1",
+    "purpose": "Success, 3 robots, 2 rounds. R1 is excluded from round 1 by payload; every robot wins a task. The award-inspector fixture.",
+    "recording": "complete",
+    "scene": "uc2_ex2",
+    "status": "SUCCESS",
+    "text": "put box b on station 2, cylinder c on station 3 and block a on pickup b",
+    "verify": "verified"
+  },
+  "unplannable": {
+    "cause": "unplannable",
+    "frames": true,
+    "generated_by": "synergia 0.5.0, recorder v1",
+    "purpose": "Infeasible: two slots, one object, and both slots must end up empty.",
+    "recording": "complete",
+    "scene": "uc1_ex1",
+    "status": "UNPLANNABLE",
+    "text": "clear pickup 1 and clear tray 1",
+    "verify": "no_ledger"
+  }
+}

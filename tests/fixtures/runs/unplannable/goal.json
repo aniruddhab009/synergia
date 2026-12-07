@@ -1,0 +1,17 @@
+{
+  "goal": [
+    {
+      "args": [
+        "pick_1"
+      ],
+      "pred": "free"
+    },
+    {
+      "args": [
+        "tray_1"
+      ],
+      "pred": "free"
+    }
+  ],
+  "unparsed": []
+}

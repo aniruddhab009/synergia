@@ -1,0 +1,24 @@
+{
+  "edges": [],
+  "hash": "31e702b2b45225124133c95173ce21f89d7c2d23f539609e011acc7b2cb76c11",
+  "tasks": [
+    {
+      "args": [
+        "box_b",
+        "pick_b",
+        "station_2"
+      ],
+      "dst": "station_2",
+      "grippers": [
+        "wide",
+        "adaptive"
+      ],
+      "id": "t1",
+      "mass_kg": 2.5,
+      "object": "box_b",
+      "operator": "transfer_to_slot",
+      "payload_kg": 3.125,
+      "src": "pick_b"
+    }
+  ]
+}

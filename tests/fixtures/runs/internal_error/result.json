@@ -1,0 +1,5 @@
+{
+  "cause": "internal_error",
+  "message": "RuntimeError: injected fault for the internal_error fixture",
+  "status": "ERROR"
+}

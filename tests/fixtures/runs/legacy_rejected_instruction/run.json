@@ -1,0 +1,24 @@
+{
+  "catalogue_version": 1,
+  "compiler": "keyword",
+  "energy_model": {
+    "c_r": 0.196,
+    "manip_J": 4.0,
+    "manip_s": 3.5
+  },
+  "mission": null,
+  "objects": {
+    "block_a": "pick_a",
+    "box_b": "pick_b",
+    "cyl_c": "pick_c"
+  },
+  "scene": "uc2_ex2",
+  "text": "do not move box b to station 2",
+  "unavailable_objects": {},
+  "versions": {
+    "mujoco": "4.1.0",
+    "python": "3.12.12",
+    "synergia": "0.5.0"
+  },
+  "world_time_s": 0.0
+}

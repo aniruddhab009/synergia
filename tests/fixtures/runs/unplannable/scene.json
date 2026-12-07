@@ -1,0 +1,52 @@
+{
+  "decor": [],
+  "description": "UC1 Ex1: one Franka Panda mobile manipulator moves one fruit from a pickup point to a tray.",
+  "name": "uc1_ex1",
+  "objects": {
+    "fruit_1": {
+      "aliases": [
+        "fruit 1",
+        "apple"
+      ],
+      "at": "pick_1",
+      "kind": "fruit",
+      "mass": 0.2
+    }
+  },
+  "places": {
+    "pick_1": {
+      "aliases": [
+        "pickup 1",
+        "pickup point 1"
+      ],
+      "kind": "slot",
+      "pos": [
+        -0.8,
+        0.6
+      ],
+      "radius": 0.12
+    },
+    "tray_1": {
+      "aliases": [
+        "tray 1",
+        "tray one"
+      ],
+      "kind": "slot",
+      "pos": [
+        0.8,
+        0.6
+      ],
+      "radius": 0.12
+    }
+  },
+  "robots": {
+    "R1": {
+      "pos": [
+        0.0,
+        -0.6
+      ],
+      "profile": "panda"
+    }
+  },
+  "theme": ""
+}

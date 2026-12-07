@@ -1,0 +1,36 @@
+{
+  "catalogue_version": 1,
+  "compiler": "keyword",
+  "complete": true,
+  "control_dt": 0.02,
+  "energy_model": {
+    "c_r": 0.196,
+    "manip_J": 4.0,
+    "manip_s": 3.5
+  },
+  "git_rev": "21507b4c9dc706f2337613e16ef716d36b3f4097",
+  "graph_hash": "ef69234dc6967f816fc71d5f073d6311cea4831dce64c696899b193fa98c8184",
+  "last_seq": 45,
+  "max_sim_s": 900.0,
+  "mission": null,
+  "model_hash": "5ba75fbceb14a432c1752c1e6c24edd5d722af204cb7bacf55db0897c9aff7fb",
+  "objects": {
+    "box_1": "pick_1"
+  },
+  "recorder_version": 1,
+  "scene": "uc1_heavy",
+  "scene_hash": "7706add99507c53f52d7ed8464598c99c024f2fba128dcc33e524ccb37837bd3",
+  "shuffle_seed": 3,
+  "team": {
+    "R1": "vx300s"
+  },
+  "text": "put box 1 on station 1",
+  "timestep": 0.002,
+  "unavailable_objects": {},
+  "versions": {
+    "mujoco": "4.1.0",
+    "python": "3.12.12",
+    "synergia": "0.5.0"
+  },
+  "world_time_s": 0.0
+}

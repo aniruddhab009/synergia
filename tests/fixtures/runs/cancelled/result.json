@@ -1,0 +1,5 @@
+{
+  "cause": "cancelled",
+  "message": "the session was stopped during the mission",
+  "status": "CANCELLED"
+}

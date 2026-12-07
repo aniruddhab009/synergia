@@ -1,0 +1,23 @@
+{
+  "R1": {
+    "arm": "Franka Panda",
+    "grippers": [
+      "parallel"
+    ],
+    "mass_kg": 78.0,
+    "model": "Franka Emika Panda (TidyBot base)",
+    "now": [
+      0.0,
+      -0.6
+    ],
+    "payload_kg": 3.0,
+    "profile": "panda",
+    "role": "Precision pick-and-place robot",
+    "speed_mps": 0.5,
+    "start": [
+      0.0,
+      -0.6
+    ],
+    "summary": "blocks and fruit, precise placing; two-finger gripper"
+  }
+}

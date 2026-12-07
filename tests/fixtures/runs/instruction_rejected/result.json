@@ -1,0 +1,12 @@
+{
+  "cause": "instruction_rejected",
+  "errors": [
+    "the instruction says what NOT to do ('do not move box b to station 2'). Robots only carry out goals: say where things should end up instead.",
+    "nothing in the instruction maps to the catalogue"
+  ],
+  "message": "goal not understood: the instruction says what NOT to do ('do not move box b to station 2'). Robots only carry out goals: say where things should end up instead.; nothing in the instruction maps to the catalogue",
+  "negated": [
+    "do not move box b to station 2"
+  ],
+  "status": "REJECTED"
+}
