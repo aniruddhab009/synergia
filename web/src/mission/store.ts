@@ -97,6 +97,8 @@ export function createMission(first: Run, initial: ViewState, live = false): Sto
   const t = clampT(initial.t ?? (initial.seq !== undefined ? run.log.timeOf(seq) : run.duration));
   const task = initial.task && run.task(initial.task) ? initial.task : undefined;
 
+  let resumeAfterExport: "play" | "follow" | undefined;
+
   return createStore<MissionState>()((set, get) => ({
     t,
     seq,
@@ -175,7 +177,20 @@ export function createMission(first: Run, initial: ViewState, live = false): Sto
       set({ scene3d });
     },
     setExporting(exporting) {
+      const s = get();
+      if (exporting === s.exporting) return;
+      if (exporting) {
+        // the figure is built at one instant: hold the playhead still while the dialog is open (a moving
+        // playhead would rebuild it every frame), and pick up where it was on closing
+        resumeAfterExport = s.follow ? "follow" : s.playing ? "play" : undefined;
+        set({ exporting, playing: false, follow: false, stamp: s.stamp + 1 });
+        return;
+      }
       set({ exporting });
+      const resume = resumeAfterExport;
+      resumeAfterExport = undefined;
+      if (resume === "follow") get().followLive();
+      else if (resume === "play") get().play();
     },
     setRunsDrawer(runsDrawer) {
       set({ runsDrawer });

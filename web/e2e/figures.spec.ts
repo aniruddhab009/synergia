@@ -166,6 +166,23 @@ test("flow 8: no figure from the future", async ({ page }) => {
   await expect(dlg.getByRole("radio", { name: /Plan from above/ })).toBeChecked();
 });
 
+test("flow 8: export holds a playing replay at one instant, and it plays on after", async ({ page }) => {
+  await page.goto("/runs/uc2_ex2_success?view=plan&t=5&plan=2d");
+  await page.getByRole("button", { name: "Play" }).click();
+  await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+  await page.keyboard.press("e");
+  const dlg = dialog(page);
+  await settle(dlg);
+  const caption = dlg.locator("[data-caption]");
+  const first = await caption.textContent();
+  expect(first).toMatch(/at \d+\.\d\d s/);
+  await page.waitForTimeout(800);
+  await expect(caption).toHaveText(first ?? "");
+  await expect(dlg.getByRole("button", { name: "Download SVG" })).toBeEnabled();
+  await dlg.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+});
+
 test("flow 8: a 3D still as PNG at 2× and 4×, in the light theme, then the stage as it was", async ({
   page,
 }) => {
