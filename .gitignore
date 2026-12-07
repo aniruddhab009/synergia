@@ -7,3 +7,5 @@ __pycache__/
 *.mjb
 third_party/
 MUJOCO_LOG.TXT
+src/synergia/api/static/
+.venv311/

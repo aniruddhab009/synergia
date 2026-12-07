@@ -1,0 +1,156 @@
+{
+  "components": {
+    "schemas": {
+      "ApiError": {
+        "description": "Every non-2xx response, in plain words (plan \u00a73.2).",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ApiError",
+        "type": "object"
+      },
+      "Health": {
+        "properties": {
+          "model_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "sha256 of the compiled MuJoCo model of the current session; null without one.",
+            "title": "Model Hash"
+          },
+          "replay_only": {
+            "description": "True when serving recorded runs without a simulator (--replay-only).",
+            "title": "Replay Only",
+            "type": "boolean"
+          },
+          "status": {
+            "description": "'ok' while the server is up.",
+            "title": "Status",
+            "type": "string"
+          },
+          "versions": {
+            "$ref": "#/components/schemas/Versions"
+          }
+        },
+        "required": [
+          "status",
+          "versions",
+          "replay_only"
+        ],
+        "title": "Health",
+        "type": "object"
+      },
+      "Versions": {
+        "properties": {
+          "fastapi": {
+            "title": "Fastapi",
+            "type": "string"
+          },
+          "mujoco": {
+            "title": "Mujoco",
+            "type": "string"
+          },
+          "python": {
+            "title": "Python",
+            "type": "string"
+          },
+          "recorder": {
+            "description": "Version of the run recording format (events.ndjson, frames.bin).",
+            "title": "Recorder",
+            "type": "integer"
+          },
+          "synergia": {
+            "title": "Synergia",
+            "type": "string"
+          }
+        },
+        "required": [
+          "synergia",
+          "mujoco",
+          "python",
+          "fastapi",
+          "recorder"
+        ],
+        "title": "Versions",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "SYNERGIA",
+    "version": "0.5.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/health": {
+      "get": {
+        "description": "The server is up; which versions it runs.",
+        "operationId": "health_api_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Health",
+        "tags": [
+          "system"
+        ]
+      }
+    }
+  }
+}

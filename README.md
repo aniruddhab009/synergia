@@ -143,5 +143,7 @@ Provider presets live in `configs/llm.yaml`. Free model names change often, so u
 | `src/synergia/` | `contracts`, `catalogue`, `scene`, `planner`, `compiler`, `allocation`, `agents`, `bus`, `ledger`, `adapters`, `sim`, `evaluator`, `runs`, `ui` |
 | `scripts/fetch_menagerie.py` | Downloads the robot models (pinned commit) into `third_party/` (not committed) |
 | `tests/` | Headless tests; physics tests are marked `sim` |
+| `src/synergia/api/` | The API for the new web interface (`synergia serve`; in progress) |
+| `web/` | The new web interface (React + TypeScript; in progress). See `web/README.md` |
 
 Design proposals are reviewed through pull requests before becoming the implementation baseline. The project owner approves scope and final decisions.

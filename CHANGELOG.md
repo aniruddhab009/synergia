@@ -11,6 +11,11 @@
 - Test fixtures (`tests/fixtures/`) hold one real run for each outcome. They also hold tampered copies, three genuine v0.5.0 runs, and the exact signed or hashed bytes of each run, so the browser's verifier can be tested against the same bytes as Python's.
 - Readers (`synergia.runs.read_events`, `read_frames`, `recording_info`) never raise on a damaged run. They return everything up to the last intact record. Runs written before this version are reported as `legacy`, never as interrupted.
 
+**New interface, foundations** (UI revamp plan v2.1, Phase 0). `synergia ui` (Streamlit) is unchanged and still the interface to use.
+- `web/`: the React + TypeScript front end, with exact version pins and a committed lockfile (Node 26, pnpm 12). It holds the design tokens (plan §5.2) and the design gallery at `/dev/gallery`, with a static 1280×720 mock of the award inspector filled with the `uc2_ex2` fixture run, in dark and light.
+- `synergia serve` starts the new API on 127.0.0.1:8600. It has a health endpoint only so far. Install it with `pip install -e ".[web]"`.
+- The TypeScript API types are generated from the API's OpenAPI document. CI fails if either is out of date.
+
 ## 0.5.0: safety, verifiable runs, reproducible planning, furniture (6 Dec 2026)
 
 **Instructions.**
