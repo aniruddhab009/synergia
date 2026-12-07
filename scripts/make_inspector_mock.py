@@ -1,21 +1,32 @@
 """Build the data for the static award-inspector mock (UI revamp plan v2.1, Phase 0 design slice) from
 the committed uc2_ex2 fixture run:
 
-    python scripts/make_inspector_mock.py        # -> web/src/dev/uc2_ex2.inspector.json
+    python scripts/make_inspector_mock.py        # -> web/src/dev/uc2_ex2.inspector.json, stage-{dark,light}.jpg
 
-Everything comes from the run's files. Every number and sentence in the mock traces to a record. The
+Everything comes from the run's files. The stage stills are MuJoCo renders of the recorded scene at t = 0
+(needs the menagerie models; JPEG conversion uses macOS `sips`, otherwise PNG is written), and the overlay
+anchors are those same world points projected through the render camera, so labels sit on the robots.
+Phase 2's three.js stage replaces the stills. Every number and sentence in the mock traces to a record. The
 ranking uses the dashboard's `rank_assignments` (the robots' own order: most tasks, then least energy,
 then least time, then robot order). Phase 1 moves these view builders into synergia.api.views.
 """
 from __future__ import annotations
 
 import json
+import math
+import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 RUN = ROOT / "tests" / "fixtures" / "runs" / "uc2_ex2_success"
 OUT = ROOT / "web" / "src" / "dev" / "uc2_ex2.inspector.json"
+STAGE_W, STAGE_H = 1600, 1000
+CAMERA = {"lookat": (0.1, 0.3, 0.0), "distance": 5.0, "azimuth": 78.0, "elevation": -50.0}
+LOOK = {  # floor colour, headlight ambient/diffuse, scene spot light
+    "dark": ((0.115, 0.125, 0.14, 1.0), 0.30, 0.50, 0.45),
+    "light": ((0.86, 0.87, 0.885, 1.0), 0.55, 0.45, 0.22),
+}
 CRITERIA = ("tasks", "energy", "time", "robot order")
 
 
@@ -27,6 +38,94 @@ def _scene_title(name: str) -> str:
     import yaml
     cfg = yaml.safe_load((ROOT / "configs" / "scenes" / f"{name}.yaml").read_text(encoding="utf-8"))
     return cfg.get("title") or name
+
+
+def _png(path: Path, a) -> None:
+    import struct
+    import zlib
+    h, w, _ = a.shape
+    raw = b"".join(b"\x00" + a[y].tobytes() for y in range(h))
+
+    def chunk(t: bytes, d: bytes) -> bytes:
+        return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)
+
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+                     + chunk(b"IDAT", zlib.compress(raw, 6)) + chunk(b"IEND", b""))
+
+
+def render_stage(scene_dict: dict, out_dir: Path) -> dict:
+    """Render the recorded scene at t = 0 in both themes and project the overlay anchors (pixels)."""
+    import shutil
+    import subprocess
+
+    import mujoco
+    import numpy as np
+
+    from synergia.catalogue import load_catalogue
+    from synergia.pipeline import build_world
+    from synergia.scene import scene_from_dict
+
+    cat = load_catalogue()
+    w = build_world(scene_from_dict(scene_dict, cat), cat)
+    m = w.model
+    m.vis.global_.offwidth, m.vis.global_.offheight = STAGE_W * 2, STAGE_H * 2
+    floor = next(g for g in range(m.ngeom) if m.geom_type[g] == mujoco.mjtGeom.mjGEOM_PLANE)
+    m.geom_size[floor][:2] = [40, 40]                     # no visible floor edge
+    mat = m.geom_matid[floor]
+    m.mat_texid[mat][:] = -1                              # plain floor instead of the checker grid
+    m.mat_reflectance[mat] = 0.0
+    cam = mujoco.MjvCamera()
+    cam.lookat[:] = CAMERA["lookat"]
+    cam.distance, cam.azimuth, cam.elevation = CAMERA["distance"], CAMERA["azimuth"], CAMERA["elevation"]
+    images, glcam = {}, None
+    for theme, (rgba, amb, dif, spot) in LOOK.items():
+        m.mat_rgba[mat] = rgba
+        m.vis.headlight.ambient[:] = [amb] * 3
+        m.vis.headlight.diffuse[:] = [dif] * 3
+        m.vis.headlight.specular[:] = [0.1] * 3
+        m.light_diffuse[:] = [spot] * 3
+        m.light_ambient[:] = 0
+        r = mujoco.Renderer(m, STAGE_H, STAGE_W)
+        r.update_scene(w.data, cam)
+        r.scene.flags[mujoco.mjtRndFlag.mjRND_SKYBOX] = 0
+        img = r.render()
+        glcam = r.scene.camera[0]
+        png = out_dir / f"stage-{theme}.png"
+        _png(png, img)
+        if shutil.which("sips"):
+            jpg = png.with_suffix(".jpg")
+            subprocess.run(["sips", "-s", "format", "jpeg", "-s", "formatOptions", "84", str(png), "--out", str(jpg)],
+                           check=True, capture_output=True)
+            png.unlink()
+            images[theme] = jpg.name
+        else:
+            images[theme] = png.name
+        r.close()
+    pos, fwd, up = (np.array(glcam.pos), np.array(glcam.forward), np.array(glcam.up))
+    right = np.cross(fwd, up)
+    half_h = (glcam.frustum_top - glcam.frustum_bottom) / 2
+    half_w = glcam.frustum_width or half_h * STAGE_W / STAGE_H
+
+    def proj(p) -> list[float]:
+        d = np.asarray(p, dtype=float) - pos
+        z = d @ fwd
+        xn, yn = (d @ right) * glcam.frustum_near / z, (d @ up) * glcam.frustum_near / z
+        return [round(float((xn - (glcam.frustum_center - half_w)) / (2 * half_w) * STAGE_W), 1),
+                round(float((glcam.frustum_top - yn) / (glcam.frustum_top - glcam.frustum_bottom) * STAGE_H), 1)]
+
+    def ring(x: float, y: float, r: float) -> list[list[float]]:
+        return [proj([x + r * math.cos(a), y + r * math.sin(a), 0.0]) for a in np.linspace(0, 2 * math.pi, 33)]
+
+    places = {n: proj([p["pos"][0], p["pos"][1], 0.0]) for n, p in scene_dict["places"].items()}
+    rings = {n: ring(p["pos"][0], p["pos"][1], 0.2) for n, p in scene_dict["places"].items()}
+    objects = {}
+    for n in scene_dict["objects"]:
+        b = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, n)
+        objects[n] = proj(w.data.xpos[b])
+    robots = {n: proj([r["pos"][0], r["pos"][1], 0.0]) for n, r in scene_dict["robots"].items()}
+    labels = {n: proj([r["pos"][0], r["pos"][1], 0.75]) for n, r in scene_dict["robots"].items()}  # above the base
+    return {"width": STAGE_W, "height": STAGE_H, "images": images, "camera": CAMERA, "places": places,
+            "rings": rings, "objects": objects, "robots": robots, "robot_labels": labels}
 
 
 def deciding_criterion(committed: dict, runner_up: dict | None) -> dict:
@@ -116,10 +215,12 @@ def main() -> int:
         if r["kind"] == "message":
             ticks.setdefault(f"{r['t']:.2f}", {}).setdefault(r["data"]["type"], 0)
             ticks[f"{r['t']:.2f}"][r["data"]["type"]] += 1
-    goal_of = {}
+    goal_of, distance_cm = {}, {}
     for atom in result["verdict"]["atoms"]:
-        obj, place = atom[atom.index("(") + 1:-1].split(", ")
+        obj, _place = atom[atom.index("(") + 1:-1].split(", ")
         goal_of[obj] = atom
+        found = re.match(r"([\d.]+) cm from", result["verdict"]["details"].get(atom, ""))
+        distance_cm[atom] = float(found.group(1)) if found else None
     data = {
         "source": {"fixture": RUN.name, "scene": run["scene"], "text": run["text"], "recording": "complete",
                    "workspace_title": _scene_title(run["scene"]), "graph_hash": run["graph_hash"],
@@ -127,11 +228,13 @@ def main() -> int:
         "places": places, "objects": objects, "robots": robots, "tasks": tasks, "edges": tg["edges"],
         "rounds": out_rounds, "events": events, "message_ticks": ticks,
         "verdict": {"success": result["verdict"]["success"], "atoms": result["verdict"]["atoms"],
-                    "details": result["verdict"]["details"], "goal_of": goal_of, "seq": seq_of[("result",)]},
+                    "details": result["verdict"]["details"], "goal_of": goal_of, "distance_cm": distance_cm,
+                    "seq": seq_of[("result",)]},
         "metrics": result["metrics"], "status": result["status"], "cause": result["cause"],
         "duration_s": result["metrics"]["sim_time_s"],
         "verification": {"python_verify": "verified", "ledger_check": ledger["check"]},
         "selected_task": "t1",
+        "stage": render_stage(scene, OUT.parent),
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")

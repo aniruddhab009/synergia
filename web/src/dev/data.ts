@@ -96,6 +96,7 @@ export interface InspectorData {
     atoms: Record<string, boolean>;
     details: Record<string, string>;
     goal_of: Record<string, string>;
+    distance_cm: Record<string, number | null>;
     seq: number;
   };
   metrics: {
@@ -109,6 +110,21 @@ export interface InspectorData {
   duration_s: number;
   verification: { python_verify: string; ledger_check: string };
   selected_task: string;
+  stage: Stage;
+}
+
+export type Pt = [number, number];
+
+/** A MuJoCo still of the recorded scene and the overlay anchors projected through its camera (pixels). */
+export interface Stage {
+  width: number;
+  height: number;
+  images: { dark: string; light: string };
+  places: Record<string, Pt>;
+  rings: Record<string, Pt[]>;
+  objects: Record<string, Pt>;
+  robots: Record<string, Pt>;
+  robot_labels: Record<string, Pt>;
 }
 
 export const data = raw as unknown as InspectorData;

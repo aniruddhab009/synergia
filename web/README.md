@@ -31,7 +31,7 @@ pnpm --dir web gen:api
 
 ## Design gallery
 
-`/dev/gallery` shows the design tokens with their computed contrast and the award-inspector mock at 1280×720 in four frames. `/dev/gallery?frame=dark-why` (or `light-why`, `dark-signed`, `light-outcome`) shows one frame alone. The mock's data is generated from the committed `uc2_ex2_success` fixture by `python scripts/make_inspector_mock.py`.
+`/dev/gallery` shows the mission view mock, which is the Allocation stage of the `uc2_ex2_success` run, in three frames: dark and light at 1440×900, and dark at 1280×800. Below the frames are the design tokens with their computed contrast. `/dev/gallery?frame=dark-1440` (or `light-1440`, `dark-1280`) shows one frame alone. The mock is built for laptop and desktop screens. Phone and projector layouts come later. `python scripts/make_inspector_mock.py` generates the mock's data from the committed fixture. The same script makes the stage stills (`src/dev/stage-*.jpg`): offscreen MuJoCo renders of the run's scene with the overlay points projected to pixels, converted to JPEG with macOS `sips`. Phase 2's three.js stage replaces them.
 
 ## Pins
 
