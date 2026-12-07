@@ -110,8 +110,8 @@ for (const id of Object.keys(index).sort()) {
 test("a burst's rings go out in seq order from each sender, and leave nothing behind", async ({ page }) => {
   await page.goto("/runs/uc2_ex2_success?plan=2d&seq=0&t=0");
   await expect(inspector(page)).toBeVisible();
-  await page.getByRole("button", { name: "Play" }).click();
-  const seen = await page.evaluate(
+  // watch before pressing Play: on a slow machine the first rings could come and go before a late watcher
+  const watching = page.evaluate(
     () =>
       new Promise<string[]>((done) => {
         const order: string[] = [];
@@ -123,11 +123,13 @@ test("a burst's rings go out in seq order from each sender, and leave nothing be
               ids.add(c);
               order.push(c.getAttribute("data-ring") as string);
             }
-          if (performance.now() - t0 < 2500) requestAnimationFrame(frame);
+          if (performance.now() - t0 < 3000) requestAnimationFrame(frame);
           else done(order);
         })();
       }),
   );
+  await page.getByRole("button", { name: "Play" }).click();
+  const seen = await watching;
   await page.getByRole("button", { name: "Pause" }).click();
   expect(seen).toEqual([
     "REQUEST",

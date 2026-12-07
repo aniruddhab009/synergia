@@ -16,6 +16,9 @@ export default defineConfig({
     port: 5173,
     proxy: { "/api": API, "/ws": { target: API, ws: true } },
   },
+  // the palette's cmdk is only imported lazily: pre-bundle it at start, so its first use never makes the dev
+  // server re-optimise and reload the page
+  optimizeDeps: { include: ["cmdk"] },
   build: { target: "es2023", sourcemap: true },
   test: { include: ["src/**/*.test.ts"], environment: "node" },
 });
