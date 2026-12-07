@@ -1,9 +1,12 @@
-// URL state of the mission view (plan §5.5): /runs/<id>?seq=<n>&t=<s>&task=<id>&q=why|signed|outcome&rec=<n>.
+// URL state of the mission view (plan §5.5):
+// /runs/<id>?seq=<n>&t=<s>&task=<id>&q=why|signed|outcome&rec=<n>&view=tasks|messages|bids|check.
 // A reload or a shared link restores the same cursor, selection and open record. `t` places the playhead
 // between records (seq alone cannot say 10.42 s when the records around it are at 0 and 13.36 s); `rec` is the
-// record open in the peek. Unknown or malformed values are dropped, never guessed.
+// record open in the peek; `view` is what the stage shows (the plan view when absent). Unknown or malformed values are dropped, never guessed.
 
 export type Question = "why" | "signed" | "outcome";
+export type StageView = "plan" | "tasks" | "messages" | "bids" | "check";
+export const STAGE_VIEWS: readonly StageView[] = ["plan", "tasks", "messages", "bids", "check"];
 
 export interface ViewState {
   seq?: number;
@@ -11,6 +14,7 @@ export interface ViewState {
   task?: string;
   q?: Question;
   rec?: number;
+  view?: StageView;
 }
 
 const QUESTIONS: readonly Question[] = ["why", "signed", "outcome"];
@@ -32,6 +36,9 @@ export function parseView(search: string): ViewState {
   if (task && ID.test(task)) out.task = task;
   if (q && (QUESTIONS as readonly string[]).includes(q)) out.q = q as Question;
   if (rec !== undefined) out.rec = rec;
+  const view = p.get("view");
+  if (view && view !== "plan" && (STAGE_VIEWS as readonly string[]).includes(view))
+    out.view = view as StageView;
   return out;
 }
 
@@ -43,6 +50,7 @@ export function formatView(v: ViewState): string {
   if (v.task) p.set("task", v.task);
   if (v.q) p.set("q", v.q);
   if (v.rec !== undefined) p.set("rec", String(v.rec));
+  if (v.view && v.view !== "plan") p.set("view", v.view);
   const s = p.toString();
   return s ? `?${s}` : "";
 }

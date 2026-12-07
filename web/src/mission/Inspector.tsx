@@ -4,7 +4,16 @@ import { RobotShape, robotColor } from "@/components/RobotMark";
 import { cn } from "@/lib/cn";
 import { joules, seconds } from "@/lib/format";
 import type { Derived } from "@/replay/log";
-import { assignmentPairs, CRITERIA, group4, type Ranked, type Round, type Run, reached } from "@/replay/run";
+import {
+  assignmentPairs,
+  CRITERIA,
+  group4,
+  PHASE_WORDS,
+  type Ranked,
+  type Round,
+  type Run,
+  reached,
+} from "@/replay/run";
 import type { Question } from "@/replay/url";
 import { Ref, TextButton, Who } from "./bits";
 import { type Mode, useMission, useRun } from "./store";
@@ -521,13 +530,6 @@ function OutcomeStep({ taskId, mode, d }: { taskId: string; mode: Mode; d: Deriv
     </Step>
   );
 }
-
-const PHASE_WORDS: Record<string, string> = {
-  allocated: "allocated",
-  active: "running",
-  done: "done",
-  failed: "failed",
-};
 
 /** With no task selected: what happened, and the tasks to choose from. */
 function Overview({ d }: { d: Derived }) {

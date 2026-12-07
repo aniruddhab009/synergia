@@ -31,6 +31,13 @@
 - `synergia serve` also serves a checkout's own `web/dist` build, so `pnpm --dir web build` then `synergia serve` runs the whole app on http://127.0.0.1:8600. The single-page fallback no longer serves a file outside the build for a crafted path.
 - The run view adds each place's radius and each object's shape and size (from the catalogue) for the plan view.
 
+**The stage's views** (UI revamp plan v2.1, Phase 1). A quiet switch at the stage's top-left (keys P, T, M, B and C) changes what the stage shows. The inspector and the timeline stay put, and the selected task stays selected in every view.
+- Tasks: the recorded task graph, laid out by Graphviz in the browser (`@viz-js/viz`, loaded only when the view opens). Each task's state at the playhead (waiting, allocated, running, done, failed, not taken) is drawn on the same layout, with the robot's marker, so nothing jumps as the playhead moves. Drag to pan, scroll or the buttons to zoom. A node selects its task by click or Enter. Below the graph, a task list and each ordering with its reason.
+- Messages: a sequence chart per round, one lifeline per robot. Every signed REQUEST, BID_SET, ENDORSE and STATUS is a row in log order, with the round's commit, and messages sharing a time carry a count. Rows past the playhead say only who sends what. A message's type seeks to it, and its record opens beside it.
+- Bids: what each robot bid on each task of a round (predicted energy and time, uncalibrated). A robot that could not bid shows the logged reason. The award is marked once the round's commit is reached, and a committed award that is not the robots' top-ranked plan is flagged.
+- Check: the evaluator's verdict for each goal, once its record is reached; the metrics; predicted energy (the bids' model, uncalibrated) beside measured motor work per robot, on separate tracks; the ledger chain block by block; Python's verification; and the narration so far. Force and tracking are stated as not measured in this build.
+- The URL keeps the view (`&view=tasks|messages|bids|check`).
+
 ## 0.5.0: safety, verifiable runs, reproducible planning, furniture (6 Dec 2026)
 
 **Instructions.**

@@ -22,6 +22,24 @@ export const CRITERIA = [
 
 const byTask = (a: string, b: string) => a.localeCompare(b, "en", { numeric: true });
 
+/** A task's phase in plain words. */
+export const PHASE_WORDS: Record<TaskPhase, string> = {
+  allocated: "allocated",
+  active: "running",
+  done: "done",
+  failed: "failed",
+};
+
+/** One signed protocol message from the event log (REQUEST, BID_SET, ENDORSE or STATUS); all are broadcast. */
+export interface Message {
+  seq: number;
+  t: number;
+  type: string;
+  sender: string;
+  round: number;
+  body: Record<string, unknown>;
+}
+
 /** One recorded run, ready to replay: the cursor-free view from the API, the event log, the poses, and the
  *  lookups every panel shares. Nothing here depends on the cursor; `Derived` does. */
 export class Run {
@@ -121,6 +139,31 @@ export class Run {
   /** The record behind a seq, from the event log. */
   record(seq: number): LogRecord | undefined {
     return this.log.get(seq);
+  }
+
+  /** The signed messages and each round's commit, in log order. */
+  messages(): Message[] {
+    return this.log.records
+      .filter((r) => r.kind === "message")
+      .map((r) => ({
+        seq: r.seq,
+        t: r.t,
+        type: String(r.data.type ?? "?"),
+        sender: String(r.data.sender ?? "?"),
+        round: Number(r.data.round ?? 0),
+        body: (r.data.body ?? {}) as Record<string, unknown>,
+      }));
+  }
+
+  /** Predicted energy of each robot's awarded bids over the whole run (the bids' model, uncalibrated). */
+  predictedEnergy(): Record<string, number> {
+    const out: Record<string, number> = {};
+    for (const r of this.view.rounds)
+      for (const [task, robot] of Object.entries(r.assignment)) {
+        const bid = r.bids.find((b) => b.task === task && b.robot === robot);
+        if (bid?.energy_J != null) out[robot] = (out[robot] ?? 0) + bid.energy_J;
+      }
+    return out;
   }
 
   body(name: string): number {

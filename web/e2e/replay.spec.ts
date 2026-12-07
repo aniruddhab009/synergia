@@ -235,3 +235,61 @@ test("the edge cases say what they are", async ({ page }) => {
   await page.goto("/runs/no_such_run");
   await expect(page.getByRole("heading", { name: "This run is not here" })).toBeVisible();
 });
+
+test("the stage views keep the selection and the cursor: tasks, messages, bids and check", async ({
+  page,
+}) => {
+  await openRun(page, "/runs/uc2_ex2_success?seq=58&t=10.42&task=t1");
+  const stage = page.getByRole("region", { name: "Stage" });
+
+  // Tasks: the graph from the recorded DOT, its states at the cursor; a node is a button
+  await stage.getByRole("button", { name: "Tasks", exact: true }).click();
+  await expect(page).toHaveURL(/view=tasks/);
+  const node = (id: string) => stage.locator(`g[data-task="${id}"]`);
+  await expect(node("t1")).toHaveAttribute("data-state", "active");
+  await expect(node("t3")).toHaveAttribute("data-state", "waiting");
+  await node("t2").click();
+  await expect(page).toHaveURL(/task=t2/);
+  await expect(inspector(page).getByRole("heading", { name: /Awarded to .*R3/ })).toBeVisible();
+  await node("t1").focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/task=t1/);
+  await expect(node("t1")).toHaveAttribute("aria-pressed", "true");
+  await axe(page);
+
+  // Messages: round 1 as a sequence chart; what is past the cursor says only who sends what
+  await page.locator("body").focus();
+  await page.keyboard.press("m");
+  await expect(page).toHaveURL(/view=messages/);
+  const rows = stage.getByRole("list", { name: "Messages in round 1" }).locator("li");
+  await expect(rows).toHaveCount(10);
+  await expect(stage.getByText(/7 of 9 messages so far in round 1/)).toBeVisible();
+  await expect(rows.filter({ hasText: "STATUS" })).toHaveCount(2);
+  for (const r of await rows.filter({ hasText: "STATUS" }).all()) await expect(r).toContainText("ahead");
+  await expect(rows.filter({ hasText: "COMMIT" })).toContainText("t1 → R2, t2 → R3, signed by 3 of 3");
+  await axe(page);
+
+  // Bids: every cell says something; the award is marked once committed
+  await stage.getByRole("button", { name: "Bids", exact: true }).click();
+  const table = stage.getByRole("table", { name: "Bids in round 1" });
+  await expect(table.locator('[data-cell="R1-t1"]')).toContainText(/Cannot bid.*too heavy/);
+  await expect(table.locator('[data-cell="R2-t1"]')).toContainText(/52\.4.*awarded/);
+  await expect(table.locator('[data-cell="R3-t2"]')).toContainText("awarded");
+  await axe(page);
+
+  // Check: the verdict only once the evaluator's record is reached
+  await stage.getByRole("button", { name: "Check", exact: true }).click();
+  await expect(stage.getByText(/The evaluator checks every goal at the end of the run/)).toBeVisible();
+  await stage.getByRole("button", { name: /Jump to 46\.16/ }).click();
+  await expect(stage.getByText("1.5 cm from the centre")).toBeVisible();
+  await expect(stage.getByText(/Predicted by the bids, uncalibrated/)).toBeVisible();
+  await expect(stage.getByText("Not measured in this build.")).toBeVisible();
+  await axe(page);
+
+  // a reload keeps the view
+  await page.reload();
+  await expect(stage.getByRole("button", { name: "Check", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+});
