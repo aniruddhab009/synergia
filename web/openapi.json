@@ -128,6 +128,80 @@
         "title": "Bid",
         "type": "object"
       },
+      "CameraPreset": {
+        "description": "A camera in MuJoCo's world frame (z up, metres).",
+        "properties": {
+          "fov": {
+            "description": "Vertical field of view, degrees.",
+            "title": "Fov",
+            "type": "number"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "position": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Position",
+            "type": "array"
+          },
+          "target": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Target",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "position",
+          "target",
+          "fov"
+        ],
+        "title": "CameraPreset",
+        "type": "object"
+      },
+      "Checker": {
+        "description": "A plane's checker texture: two display colours (sRGB, 0 to 1) and MuJoCo's texture repeat.",
+        "properties": {
+          "a": {
+            "items": {
+              "type": "number"
+            },
+            "title": "A",
+            "type": "array"
+          },
+          "b": {
+            "items": {
+              "type": "number"
+            },
+            "title": "B",
+            "type": "array"
+          },
+          "repeat": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Repeat",
+            "type": "array"
+          }
+        },
+        "required": [
+          "a",
+          "b",
+          "repeat"
+        ],
+        "title": "Checker",
+        "type": "object"
+      },
       "Commit": {
         "properties": {
           "award_hash": {
@@ -603,6 +677,78 @@
           "y"
         ],
         "title": "Place",
+        "type": "object"
+      },
+      "Primitive": {
+        "description": "A primitive geom, built in the browser with a three.js primitive, in its body's frame (MuJoCo axes).",
+        "properties": {
+          "checker": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Checker"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pos": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Pos",
+            "type": "array"
+          },
+          "quat": {
+            "description": "Rotation in its body as (x, y, z, w).",
+            "items": {
+              "type": "number"
+            },
+            "title": "Quat",
+            "type": "array"
+          },
+          "rgba": {
+            "description": "Display colour (sRGB) and alpha.",
+            "items": {
+              "type": "number"
+            },
+            "title": "Rgba",
+            "type": "array"
+          },
+          "size": {
+            "description": "MuJoCo geom_size: half-sizes, radius and half-length, as the type uses them.",
+            "items": {
+              "type": "number"
+            },
+            "title": "Size",
+            "type": "array"
+          },
+          "type": {
+            "enum": [
+              "plane",
+              "sphere",
+              "capsule",
+              "ellipsoid",
+              "cylinder",
+              "box"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "size",
+          "pos",
+          "quat",
+          "rgba"
+        ],
+        "title": "Primitive",
         "type": "object"
       },
       "Ranked": {
@@ -1204,6 +1350,124 @@
         "title": "RunView",
         "type": "object"
       },
+      "SceneBody": {
+        "properties": {
+          "moving": {
+            "description": "True when recorded poses move it; false for the world and fixed bodies.",
+            "title": "Moving",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "The MuJoCo body name; the GLB node with extras.body equal to it.",
+            "title": "Name",
+            "type": "string"
+          },
+          "primitives": {
+            "items": {
+              "$ref": "#/components/schemas/Primitive"
+            },
+            "title": "Primitives",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "moving",
+          "primitives"
+        ],
+        "title": "SceneBody",
+        "type": "object"
+      },
+      "SceneManifest": {
+        "description": "What the 3D stage needs besides the GLB (plan \u00a73.3). The GLB root node is rotated \u221290\u00b0 about X (MuJoCo's\nZ-up to three.js's Y-up); every body node is its direct child and takes a recorded world pose unchanged.",
+        "properties": {
+          "bodies": {
+            "items": {
+              "$ref": "#/components/schemas/SceneBody"
+            },
+            "title": "Bodies",
+            "type": "array"
+          },
+          "cameras": {
+            "items": {
+              "$ref": "#/components/schemas/CameraPreset"
+            },
+            "title": "Cameras",
+            "type": "array"
+          },
+          "center": {
+            "description": "The work area's centre (MuJoCo world frame).",
+            "items": {
+              "type": "number"
+            },
+            "title": "Center",
+            "type": "array"
+          },
+          "export_version": {
+            "title": "Export Version",
+            "type": "integer"
+          },
+          "extent": {
+            "description": "The work area's size in metres.",
+            "title": "Extent",
+            "type": "number"
+          },
+          "glb": {
+            "description": "Where to fetch the GLB (immutable: the URL changes when the export does).",
+            "title": "Glb",
+            "type": "string"
+          },
+          "model_hash": {
+            "title": "Model Hash",
+            "type": "string"
+          },
+          "objects": {
+            "items": {
+              "$ref": "#/components/schemas/SceneObjectBody"
+            },
+            "title": "Objects",
+            "type": "array"
+          },
+          "robots": {
+            "items": {
+              "$ref": "#/components/schemas/SceneRobot"
+            },
+            "title": "Robots",
+            "type": "array"
+          },
+          "root": {
+            "title": "Root",
+            "type": "string"
+          },
+          "root_rotation": {
+            "description": "The root node's rotation as (x, y, z, w).",
+            "items": {
+              "type": "number"
+            },
+            "title": "Root Rotation",
+            "type": "array"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/SceneStats"
+          }
+        },
+        "required": [
+          "model_hash",
+          "export_version",
+          "glb",
+          "root",
+          "root_rotation",
+          "center",
+          "extent",
+          "bodies",
+          "robots",
+          "objects",
+          "cameras",
+          "stats"
+        ],
+        "title": "SceneManifest",
+        "type": "object"
+      },
       "SceneObject": {
         "properties": {
           "id": {
@@ -1264,6 +1528,111 @@
           "start"
         ],
         "title": "SceneObject",
+        "type": "object"
+      },
+      "SceneObjectBody": {
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "body"
+        ],
+        "title": "SceneObjectBody",
+        "type": "object"
+      },
+      "SceneRobot": {
+        "properties": {
+          "base": {
+            "description": "The body that carries the robot (its base link).",
+            "title": "Base",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "base"
+        ],
+        "title": "SceneRobot",
+        "type": "object"
+      },
+      "SceneStats": {
+        "properties": {
+          "face_cap": {
+            "description": "No mesh draws more faces than this.",
+            "title": "Face Cap",
+            "type": "integer"
+          },
+          "glb_bytes": {
+            "title": "Glb Bytes",
+            "type": "integer"
+          },
+          "mesh_geoms": {
+            "title": "Mesh Geoms",
+            "type": "integer"
+          },
+          "meshes": {
+            "description": "Unique meshes stored in the GLB (deduplicated by sha256).",
+            "title": "Meshes",
+            "type": "integer"
+          },
+          "primitive_geoms": {
+            "title": "Primitive Geoms",
+            "type": "integer"
+          },
+          "simplified_meshes": {
+            "title": "Simplified Meshes",
+            "type": "integer"
+          },
+          "triangle_budget": {
+            "description": "250k drawn triangles for 6 robots, scaled by the team's size.",
+            "title": "Triangle Budget",
+            "type": "integer"
+          },
+          "triangles_drawn": {
+            "description": "Mesh triangles drawn, each mesh once per geom that uses it.",
+            "title": "Triangles Drawn",
+            "type": "integer"
+          },
+          "triangles_source": {
+            "description": "Mesh triangles drawn before simplification.",
+            "title": "Triangles Source",
+            "type": "integer"
+          },
+          "triangles_stored": {
+            "title": "Triangles Stored",
+            "type": "integer"
+          },
+          "within_budget": {
+            "title": "Within Budget",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "glb_bytes",
+          "meshes",
+          "mesh_geoms",
+          "primitive_geoms",
+          "simplified_meshes",
+          "face_cap",
+          "triangle_budget",
+          "within_budget",
+          "triangles_source",
+          "triangles_drawn",
+          "triangles_stored"
+        ],
+        "title": "SceneStats",
         "type": "object"
       },
       "Task": {
@@ -1909,6 +2278,69 @@
         ]
       }
     },
+    "/api/runs/{run_id}/scene": {
+      "get": {
+        "description": "The run's 3D scene: bodies, primitives, camera presets and the GLB to fetch. The first request for a\nmodel exports it (a few seconds); later ones read the cache. 409 `scene_unavailable` when the model cannot\nbe rebuilt: the 2D plan still shows the run.",
+        "operationId": "run_scene_api_runs__run_id__scene_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SceneManifest"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Scene",
+        "tags": [
+          "scene"
+        ]
+      }
+    },
     "/api/runs/{run_id}/verify": {
       "get": {
         "description": "Python's independent re-check of the run's ledger, task graph and signed messages.",
@@ -1959,6 +2391,57 @@
         "summary": "Verify",
         "tags": [
           "runs"
+        ]
+      }
+    },
+    "/api/scene/{model_hash}.glb": {
+      "get": {
+        "description": "A model's GLB, as exported for a run's scene manifest. Immutable: cache it forever.",
+        "operationId": "scene_glb_api_scene__model_hash__glb_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "model_hash",
+            "required": true,
+            "schema": {
+              "title": "Model Hash",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Scene Glb",
+        "tags": [
+          "scene"
         ]
       }
     }
