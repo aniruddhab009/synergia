@@ -52,9 +52,17 @@ def main(argv: list[str] | None = None) -> int:
     ce.add_argument("--runs", default="runs", help="directory of saved runs (default: runs)")
 
     sub.add_parser("check-env", help="verify the installation")
-    u = sub.add_parser("ui", help="open the dashboard (every stage of a run, live 3D view)")
-    u.add_argument("--port", type=int, default=8501)
-    sv = sub.add_parser("serve", help="the new web app's server (127.0.0.1 only; needs the `web` extra)")
+    u = sub.add_parser("ui", help="open the interface in your browser: set up a live session, send instructions, "
+                                  "replay and check recorded runs (needs the `web` extra)")
+    u.add_argument("--port", type=int, default=None, help="default 8600 (8501 with --legacy)")
+    u.add_argument("--legacy", action="store_true",
+                   help="the Streamlit dashboard of 0.5 instead (kept for this release)")
+    u.add_argument("--replay-only", action="store_true",
+                   help="recorded runs only: no session, no MuJoCo world built")
+    u.add_argument("--runs", default=None, help="folder of recorded runs (default: runs/)")
+    u.add_argument("--no-browser", action="store_true", help="start the server without opening a browser")
+    sv = sub.add_parser("serve", help="the web interface's server alone, no browser (127.0.0.1 only; needs the "
+                                      "`web` extra)")
     sv.add_argument("--port", type=int, default=8600)
     sv.add_argument("--replay-only", action="store_true",
                     help="serve recorded runs only: no session, no MuJoCo world built; a live mission is refused")
@@ -108,26 +116,16 @@ def main(argv: list[str] | None = None) -> int:
             print(mid)
         return 0
 
-    if a.cmd == "ui":
+    if a.cmd == "ui" and a.legacy:
         import subprocess
         from pathlib import Path
         app = Path(__file__).resolve().parent / "ui" / "app.py"
-        return subprocess.call([sys.executable, "-m", "streamlit", "run", str(app), "--server.port", str(a.port),
-                                "--browser.gatherUsageStats", "false", "--theme.base", "light"])
+        return subprocess.call([sys.executable, "-m", "streamlit", "run", str(app), "--server.port",
+                                str(a.port or 8501), "--browser.gatherUsageStats", "false", "--theme.base", "light"])
 
-    if a.cmd == "serve":
-        try:
-            import uvicorn
-
-            from synergia.api import create_app
-            from synergia.api.app import HOST
-        except ImportError as ex:
-            print(f"the web server needs the `web` extra: pip install -e \".[web]\" ({ex})")
-            return 1
-        from pathlib import Path
-        uvicorn.run(create_app(replay_only=a.replay_only, runs_dir=Path(a.runs) if a.runs else None),
-                    host=HOST, port=a.port)
-        return 0
+    if a.cmd in ("ui", "serve"):
+        return _serve(a.port or 8600, replay_only=a.replay_only, runs=a.runs,
+                      browser=a.cmd == "ui" and not a.no_browser, need_web=a.cmd == "ui")
 
     if a.cmd == "verify":
         from synergia.runs import verify_run
@@ -155,6 +153,46 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(out, indent=2))
         return 0 if s.status == "SUCCESS" else 1
     return 2
+
+
+def _serve(port: int, *, replay_only: bool, runs: str | None, browser: bool, need_web: bool) -> int:
+    """`synergia serve` and `synergia ui`: the web app's server on 127.0.0.1, and for `ui` the browser, opened
+    once the server answers."""
+    try:
+        import uvicorn
+
+        from synergia.api import create_app
+        from synergia.api.app import HOST, default_static
+    except ImportError as ex:
+        print(f"the web interface needs the `web` extra: pip install -e \".[web]\" ({ex})")
+        return 1
+    from pathlib import Path
+    if need_web and default_static() is None:
+        print("the web app is not built in this checkout: run `pnpm --dir web install` and `pnpm --dir web build` "
+              "(Node 26), or use the offline release zip, which has it built; `synergia ui --legacy` opens the "
+              "Streamlit dashboard meanwhile")
+        return 1
+    url = f"http://{HOST}:{port}/"
+    if browser:
+        import threading
+        threading.Thread(target=_open_when_up, args=(url,), daemon=True).start()
+    print(f"Synergia at {url} (Ctrl+C stops it)", flush=True)
+    uvicorn.run(create_app(replay_only=replay_only, runs_dir=Path(runs) if runs else None), host=HOST, port=port)
+    return 0
+
+
+def _open_when_up(url: str, wait_s: float = 30.0) -> None:
+    """Open the browser at `url` once `/api/health` answers (or give up quietly after `wait_s`)."""
+    import urllib.request
+    import webbrowser
+    deadline = time.monotonic() + wait_s
+    while time.monotonic() < deadline:
+        try:
+            with urllib.request.urlopen(url + "api/health", timeout=1):
+                webbrowser.open(url)
+                return
+        except OSError:
+            time.sleep(0.25)
 
 
 def _team(spec: str | None) -> list[str] | None:

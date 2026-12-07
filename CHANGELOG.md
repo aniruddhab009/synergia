@@ -1,6 +1,26 @@
 # Changelog
 
-## Unreleased
+## 0.6.0: the web interface (8 Dec 2026)
+
+**`synergia ui` now opens the web interface** (UI revamp plan v2.1, Phases 0 to 5) on http://127.0.0.1:8600, in your browser. `synergia ui --legacy` opens the Streamlit dashboard of 0.5, kept for this release. `synergia serve` is the same server without the browser. Install the `web` extra (`pip install -e ".[web]"`) and build the interface once (`pnpm --dir web build`), or use the offline release, which has it built. Planning, allocation, the agents, the ledger, bus delivery and physics are unchanged.
+
+**Switch-over and release** (Phase 5).
+- Parity with the dashboard: the live session's speed and pause after each decision can change mid-mission, and the session can be stopped, from the Pacing chip; each robot's current step ("lowering the gripper") is shown live; Expert bids show each bid's drive and carry distances, the energy arithmetic and every assignment the robots ranked; a task's facts (weight, the payload it needs, the grippers that fit); objects a mission could not use, with why; ready-made instructions' other phrasings; "Change set-up" starts from the session's own workspace and team, an imported one included; the inspector is resized from the keyboard or by dragging.
+- The offline release: CI builds `synergia-0.6.0-offline.zip` on `main`, with the source, the built interface, the robot models with their licences, five demo runs and the interface's third-party licences. Nothing is fetched from the internet at run time. The server pins the MIME types the build needs, so Windows' registry cannot break the app's scripts.
+- Tests: flows 1 (set-up → mission → check), 2 (confirmation) and 7 (reconnect and resync) on a scripted live session; axe on fifteen screens and overlays in both themes; fourteen screenshot baselines. Fixes from these passes: goal phrases cut by the top bar's ellipsis are plain text, not hidden buttons; the winning bid's "awarded" is in ink, which keeps 4.5:1 on every robot's tint; at projector size the playhead time is no longer cut, and a robot's tag steps below its marker instead of covering a place's label.
+
+**Verification, figures, finding things, comparison** (Phase 4).
+- The browser checks a run's stored bytes itself (signatures, hash chain, award re-derived), beside Python's verifier through `POST /api/verify`. An award can be forged in an in-memory copy, and both say where it fails.
+- Report figures (E): the task graph, an allocation, the plan from above or a 3D still, at print size with a legibility check, as SVG, PDF or PNG. A light theme for bright rooms and printed figures.
+- ⌘K / Ctrl+K opens every command and run; the runs drawer switches runs from the mission view. `--replay-only` serves runs without building a world.
+- `/compare` puts two runs side by side after an admission check: controlled only when the one declared change is the only difference. `run.json` now records `evaluator_version`.
+
+**Live missions** (Phase 3).
+- `/ws` streams a session's records and poses; `/api/session` and `/api/missions` start a session and send instructions, with idempotency keys, a confirmation step for instructions understood only in part, and resync after a dropped connection.
+- `/mission`: the set-up (workspace library, YAML import, objects moved, added and removed on the plan, the team), then the instruction panel and each mission followed live in the mission view.
+- Projector mode (larger type, heavier lines) and message broadcast rings on the stage.
+
+**The 3D stage** (Phase 2). The recorded scene, exported from MuJoCo to glTF, replayed from the stored poses with labels on opaque backings; the 2D plan remains when WebGL is off.
 
 **Run recording** (UI revamp plan v2.1, Phase 0). These are file-format additions only. Planning, allocation, the agents, the ledger, bus delivery and physics are unchanged.
 - `events.ndjson`: every stage, message, commit, event and narration line, with a dense `seq` and the mission time `t`, appended and flushed as it happens. A run interrupted mid-mission keeps every decision made up to that point.
@@ -11,18 +31,18 @@
 - Test fixtures (`tests/fixtures/`) hold one real run for each outcome. They also hold tampered copies, three genuine v0.5.0 runs, and the exact signed or hashed bytes of each run, so the browser's verifier can be tested against the same bytes as Python's.
 - Readers (`synergia.runs.read_events`, `read_frames`, `recording_info`) never raise on a damaged run. They return everything up to the last intact record. Runs written before this version are reported as `legacy`, never as interrupted.
 
-**New interface, foundations** (UI revamp plan v2.1, Phase 0). `synergia ui` (Streamlit) is unchanged and still the interface to use.
+**New interface, foundations** (UI revamp plan v2.1, Phase 0).
 - `web/`: the React + TypeScript front end, with exact version pins and a committed lockfile (Node 26, pnpm 12). It holds the design tokens (plan §5.2) and the design gallery at `/dev/gallery`, with a static desktop mock of the mission view in direction C at the Allocation stage, filled with the `uc2_ex2` fixture run at a recorded moment. It has a MuJoCo still posed from the recording, the award inspector (Explain and Expert), a record peek and the timeline, in dark and light. Robot 5's colour is now reddish purple, which stays distinct from robot 2 under colour-vision deficiency.
-- `synergia serve` starts the new API on 127.0.0.1:8600. It has a health endpoint only so far. Install it with `pip install -e ".[web]"`.
+- `synergia serve` starts the API on 127.0.0.1:8600 (`pip install -e ".[web]"`).
 - The TypeScript API types are generated from the API's OpenAPI document. CI fails if either is out of date.
 
-**Replay API** (UI revamp plan v2.1, Phase 1). Read-only. `synergia ui` (Streamlit) is unchanged.
+**Replay API** (UI revamp plan v2.1, Phase 1). Read-only.
 - `GET /api/runs` lists the recorded runs, newest first. Each run shows its outcome and its recording state (complete, incomplete or legacy) separately, as the plan's §6.4 requires. An interrupted recording never claims an outcome. A legacy rejection names a cause only where its message proves one.
 - `GET /api/runs/{id}` returns the run's view: the goal, the team, the tasks and their dependency graph (class-based DOT, styled by the browser), each allocation round, the task events and the evaluator's verdict. A round holds the bids with their record numbers, the robots' ranking, the runner-up, the deciding criterion, and the signed commit with every endorsement.
 - `/events?since=`, `/verify`, `/manifest` and `/frames` serve the event log, a pass through the ledger verifier, and the recorded poses as stored. The event log can be read in pages and up to a torn last line.
 - `synergia serve --runs <folder>` serves another folder of runs (default `runs/`). Run ids are checked, and nothing outside the folder is served.
 
-**Replay in the browser** (UI revamp plan v2.1, Phase 1). `synergia ui` (Streamlit) is unchanged and still the default.
+**Replay in the browser** (UI revamp plan v2.1, Phase 1).
 - `/runs` lists every recorded run with its outcome. `/runs/<id>` replays one in the mission view of direction C. The view has a top bar with the instruction's goal phrases linked to their tasks, the pipeline as a progress bar, a 2D plan view, the inspector, and the timeline.
 - The 2D plan view draws places, objects and robots at their recorded poses, in metres, with a scale bar. The selected task's planned route is dashed, its observed path solid, and its carry distance measured ("1.50 m, carry"). Routes of tasks not yet allocated at the playhead are never drawn.
 - The inspector answers three questions for the selected task: who got it and why (the deciding criterion against the runner-up), what the robots signed, and whether it reached the goal. Each step is settled or ahead of the playhead. Every claim links to its record, which opens beside the inspector. With no task selected, the inspector shows the outcome and the task list. Explain and Expert switch in place.

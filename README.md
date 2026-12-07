@@ -19,7 +19,8 @@ The plan for weeks 8–24 is in [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATIO
 | LLM client for OpenRouter / xAI / Groq / DeepSeek / Gemini + keyword baseline | Failure and re-bid scenarios (G2) |
 | Robot agents: signed messages (Ed25519), replicated exact decision, hash-chained ledger | Energy model calibrated against measured work (G2; the tool exists, see below) |
 | Real mobile manipulators from MuJoCo Menagerie, IK grasping, shared-zone reservations | Floating-solar scenario (G5, last) |
-| Evaluator from MuJoCo state; run directories; narrated CLI; Streamlit dashboard | |
+| Evaluator from MuJoCo state; run directories; narrated CLI | |
+| Web interface: live missions, replay, in-browser verification, run comparison, figure export, offline release | |
 
 ## The robots
 
@@ -39,10 +40,19 @@ The older box-shaped "carrier" robots are kept for fast tests, in scenes named `
 
 ```powershell
 py -3.12 -m venv .venv
-.venv\Scripts\python -m pip install -e ".[dev,ui]"
+.venv\Scripts\python -m pip install -e ".[dev,ui,web]"
 .venv\Scripts\python scripts\fetch_menagerie.py
 .venv\Scripts\synergia check-env
 ```
+
+The web interface is built once from `web/` (Node 26 and pnpm 12; see [web/README.md](web/README.md)):
+
+```powershell
+pnpm --dir web install --frozen-lockfile
+pnpm --dir web build
+```
+
+Without Node, use the offline release instead: it has the interface built (see [Offline release](#offline-release)).
 
 ## Run
 
@@ -90,13 +100,49 @@ Each run prints every stage as it happens: the robot team, the goal state it und
 
 Builds the world once, opens the 3D viewer, and then asks for one instruction after another. Each instruction is planned against where the objects are **now** (read back from the physics state), so you can move things and then move them back. Between instructions the robots return to their docks and the simulation keeps running.
 
-### Dashboard
+### The interface
 
 ```powershell
 .venv\Scripts\synergia ui
 ```
 
-Opens http://localhost:8501. The dashboard runs a live session and walks through the system in order; a step bar at the top shows where you are.
+Starts the server on http://127.0.0.1:8600 (this machine only) and opens it in your browser. Add `--replay-only` to look through recorded runs without building a world, `--runs <folder>` to open another folder of runs, `--no-browser` to start the server alone. `synergia serve` is the same server without the browser.
+
+![A recorded mission at its execution stage: the plan view, the inspector and the timeline](docs/images/ui-mission-plan.png)
+
+- **Set-up** (`/mission`): pick a workspace from the library or import one from a file, move, add or remove objects on its plan, choose a team of up to six robots, and start the session. The world is built once and stays up between missions.
+- **Mission**: type an instruction or take a ready-made one, choose the keyword parser or an LLM, and send it. The mission view follows it live: the 3D stage (or a 2D plan), the pipeline from set-up to check, the inspector, and a timeline of rounds and messages. Change the speed or the pause after each decision while it runs. An instruction understood only in part asks first and shows what it would do.
+- **Inspector**: for any task, who got it and why (the deciding criterion against the runner-up), what every robot signed, and whether it physically happened. Explain mode keeps to plain words; Expert adds each bid's distances and energy arithmetic and every assignment the robots ranked. Every claim links to the record it comes from.
+- **Check**: three separate verdicts. The signed records are verified in your browser and by Python; the award is re-derived from the signed bids; the evaluator judges the physical goal. A signed commitment is not a physical success, and the page keeps them apart. Forge an award in a copy, and the signature and award checks catch it, in the browser and in Python.
+- **Runs** (`/runs`): every recorded run with its outcome, replayable to the instant, with links that reopen the same moment. **Compare** two runs side by side; the comparison is called controlled only when the one change you declared is the only difference.
+- **Figures**: press `E` to export the task graph, an allocation, the plan from above or a 3D still at print size, as of the moment on screen (SVG and PDF; the still as PNG).
+- **Presenting**: Projector mode (larger type, heavier lines), a light theme for bright rooms, `⌘K`/`Ctrl+K` for every command, `?` for the shortcuts.
+
+| | |
+|---|---|
+| ![Bids in Expert mode](docs/images/ui-bids-expert.png) | ![The check: three verdicts](docs/images/ui-check.png) |
+| ![Setting up a session](docs/images/ui-setup.png) | ![Comparing two runs](docs/images/ui-compare.png) |
+
+### Offline release
+
+Every build of `main` makes `synergia-<version>-offline.zip` (the `synergia-offline` artifact of the CI run; `python scripts/build_release.py --zip` makes the same from a checkout with the interface built and the robot models fetched). It holds the source, the built interface, the robot models from MuJoCo Menagerie with their licences, five recorded demo runs and the interface's third-party licences. Nothing is fetched from the internet while it runs: fonts, 3D lighting, the graph layout and the PDF writer are all inside it.
+
+```powershell
+# once, with a network (or a local wheel cache): Python's packages
+py -3.12 -m venv .venv
+.venv\Scripts\python -m pip install -e ".[ui,web]"
+# then, offline
+.venv\Scripts\synergia ui --replay-only   # the demo runs, in runs/
+.venv\Scripts\synergia ui                 # a live session: keyword parser, no API key
+```
+
+### The 0.5 dashboard (`synergia ui --legacy`)
+
+```powershell
+.venv\Scripts\synergia ui --legacy
+```
+
+The Streamlit dashboard of 0.5 is kept for this release. It opens http://localhost:8501, runs a live session and walks through the system in order; a step bar at the top shows where you are.
 
 1. **Set-up** (one panel with three tabs):
    - **Workspace:** pick a type of place (Laboratory, Kitchen and home, Warehouse, Demo scenarios) and a workspace. A map previews its places. You can also import a workspace from a YAML file (places, objects, optional robots and tasks); it is checked before use.
@@ -143,7 +189,8 @@ Provider presets live in `configs/llm.yaml`. Free model names change often, so u
 | `src/synergia/` | `contracts`, `catalogue`, `scene`, `planner`, `compiler`, `allocation`, `agents`, `bus`, `ledger`, `adapters`, `sim`, `evaluator`, `runs`, `ui` |
 | `scripts/fetch_menagerie.py` | Downloads the robot models (pinned commit) into `third_party/` (not committed) |
 | `tests/` | Headless tests; physics tests are marked `sim` |
-| `src/synergia/api/` | The API for the new web interface (`synergia serve`; in progress) |
-| `web/` | The new web interface (React + TypeScript; in progress). See `web/README.md` |
+| `src/synergia/api/` | The web interface's server: REST and WebSocket API, and the built interface (`synergia ui`, `synergia serve`) |
+| `web/` | The web interface (React + TypeScript). See `web/README.md` |
+| `scripts/build_release.py` | Puts the built interface into the package; `--zip` makes the offline release |
 
 Design proposals are reviewed through pull requests before becoming the implementation baseline. The project owner approves scope and final decisions.
