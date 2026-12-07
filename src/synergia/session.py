@@ -20,14 +20,10 @@ import time
 import traceback
 
 from synergia.catalogue import load_catalogue
-from synergia.pipeline import RealTime, build_world, make_scene, open_viewer, run_mission, team_info
+from synergia.pipeline import Cancelled, RealTime, build_world, make_scene, open_viewer, run_mission, team_info
 
 HOME_TIMEOUT_S = 40.0
 LIVE_EVERY = 5                # refresh robot/object positions every N control ticks (10 Hz)
-
-
-class Cancelled(Exception):
-    pass
 
 
 class LiveSession:

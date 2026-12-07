@@ -60,6 +60,7 @@ Each run prints every stage as it happens: the robot team, the goal state it und
 - `--robots panda,ur5e,gen3` replaces the scene's own team with the robots you choose (R1, R2, ... in that order, docked in a row in front of the work area).
 - `--view` serves the MuJoCo web viewer at http://localhost:8765 (this machine only) and runs in real time. The viewer **stays open after the mission** with the final state until you press Ctrl+C (`--close` closes it at the end instead). Drag to rotate, right-drag to pan, scroll to zoom.
 - Every run writes `runs/<time>_<scene>/`, containing the team, goal, plan, task graph, every signed message, the bidding rounds, the ledger, events and result.
+- The run is recorded while it happens: `events.ndjson` holds every decision in order (`seq`) with its mission time, and `frames.bin.gz` holds the robot and object poses at 50 Hz. `run.json` says whether the recording is complete. The file formats are described in `src/synergia/runs/recorder.py`.
 
 ### Safety and checks
 
