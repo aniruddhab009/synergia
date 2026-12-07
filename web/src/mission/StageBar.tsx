@@ -6,12 +6,14 @@ import { useMission, useRun } from "./store";
 
 export const BAR = 38;
 
-/** The stage's views, with the key that opens each (plan §7.3 to §7.9). */
+/** The stage's views, with the key that opens each (plan §7.3 to §7.9), in pipeline order. */
 export const VIEWS: { id: StageView; label: string; key: string; hint: string }[] = [
   { id: "plan", label: "Plan", key: "p", hint: "Where everything is, from above" },
+  { id: "goal", label: "Goal", key: "g", hint: "What the instruction was understood as" },
   { id: "tasks", label: "Tasks", key: "t", hint: "The task graph: what must finish before what" },
   { id: "messages", label: "Messages", key: "m", hint: "What the robots said to each other, per round" },
   { id: "bids", label: "Bids", key: "b", hint: "What each robot bid on each task, per round" },
+  { id: "robots", label: "Robots", key: "r", hint: "What each robot is doing, and the event log" },
   { id: "check", label: "Check", key: "c", hint: "The evaluator's verdict, energy and the ledger" },
 ];
 

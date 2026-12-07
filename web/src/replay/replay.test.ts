@@ -198,6 +198,8 @@ describe("URL state", () => {
     expect(parseView("?view=dance")).toEqual({});
     expect(formatView({ seq: 3, view: "check" })).toBe("?seq=3&view=check");
     expect(formatView({ seq: 3, view: "plan" })).toBe("?seq=3");
+    expect(parseView("?view=goal")).toEqual({ view: "goal" });
+    expect(formatView({ task: "t1", view: "robots" })).toBe("?task=t1&view=robots");
   });
   it("writes keys in one order", () => {
     expect(formatView({ rec: 3, task: "t2", seq: 9 })).toBe("?seq=9&task=t2&rec=3");

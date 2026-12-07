@@ -293,3 +293,39 @@ test("the stage views keep the selection and the cursor: tasks, messages, bids a
     "true",
   );
 });
+
+test("the goal and robots views: what was understood, and what each robot is doing", async ({ page }) => {
+  await openRun(page, "/runs/uc2_ex2_success?seq=58&t=10.42&task=t1");
+  const stage = page.getByRole("region", { name: "Stage" });
+
+  // Goal: the instruction, each goal part with its chips and the tasks that move its object
+  await page.locator("body").focus();
+  await page.keyboard.press("g");
+  await expect(page).toHaveURL(/view=goal/);
+  await expect(stage.getByText("Read by the keyword rules, with no language model")).toBeVisible();
+  const goal = stage.getByRole("region", { name: /^Goal/ }).getByRole("listitem");
+  await expect(goal).toHaveCount(3);
+  await expect(goal.filter({ hasText: "box b on station 2" })).toContainText(/t1.*R2.*running/);
+  await expect(goal.filter({ hasText: "block a on pickup b" })).toContainText(/t3.*waiting/);
+  await goal.filter({ hasText: "cylinder c" }).getByRole("button", { name: "t2" }).click();
+  await expect(page).toHaveURL(/task=t2/);
+  await axe(page);
+
+  // Robots: what each robot is doing at the playhead; nothing past it
+  await page.keyboard.press("r");
+  await expect(page).toHaveURL(/view=robots/);
+  const card = (id: string) => stage.locator(`article[data-robot="${id}"]`);
+  await expect(card("R1")).toContainText("Idle, no task");
+  await expect(card("R2")).toContainText("Moving box b from pickup b to station 2");
+  await expect(card("R3")).toHaveAttribute("data-linked", "true");
+  await expect(card("R2")).toContainText("at the end of the run");
+  const log = stage.getByRole("region", { name: "Event log" });
+  await expect(log.getByText(/more events are ahead of the playhead/)).toBeVisible();
+  await expect(log.getByText(/finishes t1/)).toHaveCount(0);
+  await axe(page);
+
+  // past the end: measured energy and the whole log
+  await page.goto("/runs/uc2_ex2_success?view=robots");
+  await expect(card("R1")).toContainText("60.3 J");
+  await expect(log.getByText(/R2 finishes t1/)).toBeVisible();
+});

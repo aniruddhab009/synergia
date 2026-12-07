@@ -1,12 +1,20 @@
 // URL state of the mission view (plan §5.5):
-// /runs/<id>?seq=<n>&t=<s>&task=<id>&q=why|signed|outcome&rec=<n>&view=tasks|messages|bids|check.
+// /runs/<id>?seq=<n>&t=<s>&task=<id>&q=why|signed|outcome&rec=<n>&view=goal|tasks|messages|bids|robots|check.
 // A reload or a shared link restores the same cursor, selection and open record. `t` places the playhead
 // between records (seq alone cannot say 10.42 s when the records around it are at 0 and 13.36 s); `rec` is the
 // record open in the peek; `view` is what the stage shows (the plan view when absent). Unknown or malformed values are dropped, never guessed.
 
 export type Question = "why" | "signed" | "outcome";
-export type StageView = "plan" | "tasks" | "messages" | "bids" | "check";
-export const STAGE_VIEWS: readonly StageView[] = ["plan", "tasks", "messages", "bids", "check"];
+export type StageView = "plan" | "goal" | "tasks" | "messages" | "bids" | "robots" | "check";
+export const STAGE_VIEWS: readonly StageView[] = [
+  "plan",
+  "goal",
+  "tasks",
+  "messages",
+  "bids",
+  "robots",
+  "check",
+];
 
 export interface ViewState {
   seq?: number;
