@@ -16,7 +16,7 @@ import synergia
 from synergia import REPO_ROOT
 from synergia.runs import RECORDER_VERSION
 
-from .routes import runs
+from .routes import runs, scene
 from .schemas import ApiError, Health, Versions
 
 HOST, PORT = "127.0.0.1", 8600
@@ -30,13 +30,15 @@ def default_static() -> Path | None:
 
 
 def create_app(replay_only: bool = False, static_dir: Path | None = None, runs_dir: Path | None = None,
-               *, api_only: bool = False) -> FastAPI:
-    """`static_dir` defaults to `default_static()`; `api_only` serves no web build at all (tests)."""
+               *, api_only: bool = False, scene_cache: Path | None = None) -> FastAPI:
+    """`static_dir` defaults to `default_static()`; `api_only` serves no web build at all (tests). Exported 3D
+    scenes are cached in `scene_cache`, by default `<runs>/.cache/scene` (plan §3.3)."""
     app = FastAPI(title="SYNERGIA", version=synergia.__version__, docs_url="/api/docs",
                   openapi_url="/api/openapi.json", redoc_url=None)
     app.state.replay_only = replay_only
     app.state.model_hash = None                                # set when a live session starts (Phase 3)
     app.state.runs_dir = Path(runs_dir) if runs_dir is not None else REPO_ROOT / "runs"
+    app.state.scene_cache = Path(scene_cache) if scene_cache is not None else app.state.runs_dir / ".cache" / "scene"
 
     @app.exception_handler(StarletteHTTPException)
     async def _error(_request, exc: StarletteHTTPException):
@@ -53,6 +55,7 @@ def create_app(replay_only: bool = False, static_dir: Path | None = None, runs_d
                                         recorder=RECORDER_VERSION))
 
     app.include_router(runs.router)
+    app.include_router(scene.router)
 
     web = None if api_only else (static_dir or default_static())
     if web is not None and (web / "index.html").exists():

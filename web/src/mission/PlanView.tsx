@@ -4,6 +4,7 @@ import { cn } from "@/lib/cn";
 import { kg, seconds } from "@/lib/format";
 import { poseAt, trail } from "@/replay/frames";
 import type { Run } from "@/replay/run";
+import { RobotTag } from "./RobotTag";
 import { useMission, useRun } from "./store";
 
 type P = [number, number];
@@ -431,39 +432,20 @@ export function PlanView({ width, height }: { width: number; height: number }) {
         if (!p) return null;
         const [x, y] = at(p.x, p.y);
         const on = related.robots.has(r.id);
-        const own = taskOf(r.id);
         const active = on && focus && fState?.phase === "active";
         return (
-          <button
+          <RobotTag
             key={r.id}
-            type="button"
-            data-avoid
-            data-linked={on || undefined}
-            disabled={!own}
-            onClick={() => own && select(own === focus ? undefined : own)}
-            title={own ? `${own === focus ? "Release" : "Inspect"} task ${own}` : `${r.id} has no task yet`}
-            className={cn(
-              "absolute flex -translate-x-1/2 -translate-y-full items-center gap-1.5 rounded-md border bg-panel px-2 py-[3px] text-xs whitespace-nowrap",
-              on ? "text-ink" : "border-hair text-faint",
-            )}
-            style={{ left: x, top: y - FOOT_M * s - 6, borderColor: on ? robotColor(r.n) : undefined }}
-          >
-            <span className={on || !focus ? undefined : "opacity-45"}>
-              <RobotShape n={r.n} size={10} />
-            </span>
-            <b
-              className="text-sm font-semibold"
-              style={{ color: on || !focus ? robotColor(r.n) : undefined }}
-            >
-              {r.id}
-            </b>
-            <span className={on ? "text-muted" : undefined}>{r.arm.split(" + ")[0]}</span>
-            {active && end ? (
-              <span className="border-l border-rule pl-2 font-medium tnum">
-                On {focus}, {num2.format(now)} of {seconds(end.t ?? 0)}
-              </span>
-            ) : null}
-          </button>
+            robot={r}
+            linked={on}
+            quiet={!!focus}
+            own={taskOf(r.id)}
+            focus={focus}
+            progress={active && end ? { now, end: end.t ?? 0 } : undefined}
+            onSelect={select}
+            className="absolute -translate-x-1/2 -translate-y-full"
+            style={{ left: x, top: y - FOOT_M * s - 6 }}
+          />
         );
       })}
 

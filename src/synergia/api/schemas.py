@@ -252,3 +252,81 @@ class Verification(BaseModel):
     """Python's independent re-check of the run's files (`synergia verify`), §9.3."""
     verdict: Literal["verified", "not_verified", "no_ledger"]
     lines: list[str]
+
+
+# ---------------------------------------------------------------------------------- scene (Phase 2, 3D stage)
+Vec3 = list[float]
+
+
+class Checker(BaseModel):
+    """A plane's checker texture: two display colours (sRGB, 0 to 1) and MuJoCo's texture repeat."""
+    a: Vec3
+    b: Vec3
+    repeat: list[float]
+
+
+class Primitive(BaseModel):
+    """A primitive geom, built in the browser with a three.js primitive, in its body's frame (MuJoCo axes)."""
+    name: str
+    type: Literal["plane", "sphere", "capsule", "ellipsoid", "cylinder", "box"]
+    size: Vec3 = Field(description="MuJoCo geom_size: half-sizes, radius and half-length, as the type uses them.")
+    pos: Vec3
+    quat: list[float] = Field(description="Rotation in its body as (x, y, z, w).")
+    rgba: list[float] = Field(description="Display colour (sRGB) and alpha.")
+    checker: Checker | None = None
+
+
+class SceneBody(BaseModel):
+    name: str = Field(description="The MuJoCo body name; the GLB node with extras.body equal to it.")
+    moving: bool = Field(description="True when recorded poses move it; false for the world and fixed bodies.")
+    primitives: list[Primitive]
+
+
+class SceneRobot(BaseModel):
+    id: str
+    base: str = Field(description="The body that carries the robot (its base link).")
+
+
+class SceneObjectBody(BaseModel):
+    id: str
+    body: str
+
+
+class CameraPreset(BaseModel):
+    """A camera in MuJoCo's world frame (z up, metres)."""
+    id: str
+    label: str
+    position: Vec3
+    target: Vec3
+    fov: float = Field(description="Vertical field of view, degrees.")
+
+
+class SceneStats(BaseModel):
+    glb_bytes: int
+    meshes: int = Field(description="Unique meshes stored in the GLB (deduplicated by sha256).")
+    mesh_geoms: int
+    primitive_geoms: int
+    simplified_meshes: int
+    face_cap: int = Field(description="No mesh draws more faces than this.")
+    triangle_budget: int = Field(description="250k drawn triangles for 6 robots, scaled by the team's size.")
+    within_budget: bool
+    triangles_source: int = Field(description="Mesh triangles drawn before simplification.")
+    triangles_drawn: int = Field(description="Mesh triangles drawn, each mesh once per geom that uses it.")
+    triangles_stored: int
+
+
+class SceneManifest(BaseModel):
+    """What the 3D stage needs besides the GLB (plan §3.3). The GLB root node is rotated −90° about X (MuJoCo's
+    Z-up to three.js's Y-up); every body node is its direct child and takes a recorded world pose unchanged."""
+    model_hash: str
+    export_version: int
+    glb: str = Field(description="Where to fetch the GLB (immutable: the URL changes when the export does).")
+    root: str
+    root_rotation: list[float] = Field(description="The root node's rotation as (x, y, z, w).")
+    center: Vec3 = Field(description="The work area's centre (MuJoCo world frame).")
+    extent: float = Field(description="The work area's size in metres.")
+    bodies: list[SceneBody]
+    robots: list[SceneRobot]
+    objects: list[SceneObjectBody]
+    cameras: list[CameraPreset]
+    stats: SceneStats

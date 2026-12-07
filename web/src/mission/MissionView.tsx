@@ -10,7 +10,7 @@ import { CheckView } from "./CheckView";
 import { GoalView } from "./GoalView";
 import { Inspector } from "./Inspector";
 import { MessagesView } from "./MessagesView";
-import { PlanView } from "./PlanView";
+import { PlanStage } from "./PlanStage";
 import { PEEK_W, placePeek, RecordPeek } from "./RecordPeek";
 import { RobotsView } from "./RobotsView";
 import { BAR, StageBar, VIEWS } from "./StageBar";
@@ -114,7 +114,9 @@ function useUrlSync() {
     () =>
       store.subscribe((s, prev) => {
         if (s.stamp === prev.stamp || s.playing) return;
-        replaceSearch(formatView({ seq: s.seq, t: s.t, task: s.task, q: s.q, rec: s.rec, view: s.view }));
+        replaceSearch(
+          formatView({ seq: s.seq, t: s.t, task: s.task, q: s.q, rec: s.rec, view: s.view, dim: s.dim }),
+        );
       }),
     [store],
   );
@@ -191,6 +193,7 @@ function Frame() {
   const task = useMission((s) => s.task);
   const derivedSeq = useMission((s) => s.derived.seq);
   const view = useMission((s) => s.view);
+  const scene3d = useMission((s) => s.scene3d.state);
   const [help, setHelp] = useState(false);
   const onHelp = useCallback((open = true) => setHelp(open), []);
   useShortcuts(run, onHelp, help);
@@ -254,8 +257,9 @@ function Frame() {
     void task;
     void derivedSeq;
     void view;
+    void scene3d;
     layout();
-  }, [layout, mode, task, derivedSeq, view]);
+  }, [layout, mode, task, derivedSeq, view, scene3d]);
 
   const TL = timelineHeight(run.view.team.length);
   return (
@@ -287,7 +291,7 @@ function Frame() {
           ) : view === "check" ? (
             <CheckView />
           ) : (
-            <PlanView width={size.w} height={size.h} />
+            <PlanStage width={size.w} height={size.h} />
           )}
         </div>
       </section>
