@@ -111,14 +111,17 @@ def run(text: str, scene_name: str, provider: str | None = None, model: str | No
 def run_mission(text: str, world: World, cat: Catalogue, provider: str | None = None, model: str | None = None,
                 say=None, stage: Stage | None = None, on_tick=None, write: bool = True,
                 max_sim_s: float = 900.0, shuffle_seed: int | None = None,
-                mission_no: int | None = None, confirm: bool = False) -> RunSummary:
+                mission_no: int | None = None, confirm: bool = False, listener=None, epoch: int = 0,
+                runs_root=None) -> RunSummary:
     """One mission in an existing world, planned against where objects are now (read from physics).
     confirm: the user has confirmed a partly understood or negated instruction; without it such an
-    instruction stops with status NEEDS_CONFIRMATION before anything is planned or moved."""
+    instruction stops with status NEEDS_CONFIRMATION before anything is planned or moved.
+    listener: the recorder's live listener (see synergia.runs.recorder); epoch: the live session's, stamped
+    on the recorded pose frames; runs_root: where the run directory goes (default: the repository's runs/)."""
     say = say or (lambda _s: None)
     stage = stage or (lambda _n, _d: None)
     scene, lost = world.observed_scene()
-    rd = RunDir(scene.name) if write else None
+    rd = (RunDir(scene.name) if runs_root is None else RunDir(scene.name, root=runs_root)) if write else None
     w = rd.write if rd else (lambda *a, **k: None)
     llm = LLMClient(load_provider(provider, model)) if provider else None
     compiler = "keyword" if llm is None else f"{llm.provider.name}:{llm.provider.model}"
@@ -131,7 +134,7 @@ def run_mission(text: str, world: World, cat: Catalogue, provider: str | None = 
         "objects": {o.name: o.at for o in scene.objects.values()}, "unavailable_objects": lost,
         "versions": {"synergia": synergia.__version__, "mujoco": mujoco.__version__,
                      "python": platform.python_version()}},
-        scene=scene, shuffle_seed=shuffle_seed, max_sim_s=max_sim_s)
+        scene=scene, shuffle_seed=shuffle_seed, max_sim_s=max_sim_s, epoch=epoch, listener=listener)
     stage, say, on_tick = rec.wrap_stage(stage), rec.wrap_say(say), rec.wrap_tick(on_tick)
     try:
         stage("start", {"text": text, "compiler": compiler, "run_dir": str(rd.path) if rd else "",

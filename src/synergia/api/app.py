@@ -2,12 +2,15 @@
 there is one, with a single-page-app fallback."""
 from __future__ import annotations
 
+import asyncio
 import platform
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 import fastapi
 import mujoco
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -16,7 +19,10 @@ import synergia
 from synergia import REPO_ROOT
 from synergia.runs import RECORDER_VERSION
 
-from .routes import runs, scene
+from . import ws
+from .hub import EventHub
+from .routes import missions, runs, scene, session
+from .routes.missions import IdempotencyStore
 from .schemas import ApiError, Health, Versions
 
 HOST, PORT = "127.0.0.1", 8600
@@ -30,21 +36,47 @@ def default_static() -> Path | None:
 
 
 def create_app(replay_only: bool = False, static_dir: Path | None = None, runs_dir: Path | None = None,
-               *, api_only: bool = False, scene_cache: Path | None = None) -> FastAPI:
+               *, api_only: bool = False, scene_cache: Path | None = None, live_realtime: bool = True,
+               hub: EventHub | None = None) -> FastAPI:
     """`static_dir` defaults to `default_static()`; `api_only` serves no web build at all (tests). Exported 3D
-    scenes are cached in `scene_cache`, by default `<runs>/.cache/scene` (plan §3.3)."""
+    scenes are cached in `scene_cache`, by default `<runs>/.cache/scene` (plan §3.3).
+    `live_realtime=False` runs live sessions as fast as the machine can (tests); `hub` replaces the default
+    EventHub (tests with small queues)."""
+    from synergia.session import SessionManager
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        app.state.hub.bind(asyncio.get_running_loop())
+        yield
+        app.state.sessions.stop()                              # a running mission is recorded as cancelled
+
     app = FastAPI(title="SYNERGIA", version=synergia.__version__, docs_url="/api/docs",
-                  openapi_url="/api/openapi.json", redoc_url=None)
+                  openapi_url="/api/openapi.json", redoc_url=None, lifespan=lifespan)
     app.state.replay_only = replay_only
-    app.state.model_hash = None                                # set when a live session starts (Phase 3)
+    app.state.model_hash = None                                # the live session's, while one runs
     app.state.runs_dir = Path(runs_dir) if runs_dir is not None else REPO_ROOT / "runs"
     app.state.scene_cache = Path(scene_cache) if scene_cache is not None else app.state.runs_dir / ".cache" / "scene"
+    app.state.hub = hub or EventHub()
+    app.state.sessions = SessionManager()
+    app.state.live_lock = asyncio.Lock()
+    app.state.live_realtime = live_realtime
+    app.state.idempotency = IdempotencyStore()
 
     @app.exception_handler(StarletteHTTPException)
     async def _error(_request, exc: StarletteHTTPException):
         body = exc.detail if isinstance(exc.detail, dict) else {"code": f"http_{exc.status_code}",
                                                                  "message": str(exc.detail)}
         return JSONResponse(ApiError(**body).model_dump(), status_code=exc.status_code)
+
+    @app.exception_handler(RequestValidationError)
+    async def _invalid(_request, exc: RequestValidationError):
+        """A request the API cannot use: the first problem, in the same plain shape as every other error."""
+        first = (exc.errors() or [{}])[0]
+        loc = [str(p) for p in first.get("loc", ()) if p not in ("body", "query", "header", "path")]
+        field = ".".join(loc) or None
+        msg = first.get("msg", "invalid request")
+        return JSONResponse(ApiError(code="invalid_request", field=field,
+                                     message=f"{field}: {msg}" if field else msg).model_dump(), status_code=422)
 
     @app.get("/api/health", response_model=Health, responses={500: {"model": ApiError}}, tags=["system"])
     def health() -> Health:
@@ -56,6 +88,9 @@ def create_app(replay_only: bool = False, static_dir: Path | None = None, runs_d
 
     app.include_router(runs.router)
     app.include_router(scene.router)
+    app.include_router(session.router)
+    app.include_router(missions.router)
+    app.include_router(ws.router)
 
     web = None if api_only else (static_dir or default_static())
     if web is not None and (web / "index.html").exists():

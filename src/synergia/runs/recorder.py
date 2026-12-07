@@ -37,6 +37,12 @@ Recording state is separate from the mission outcome:
               ``complete`` is not true;
   legacy      no ``recorder_version``: every run written before this recorder. Never called interrupted.
 
+Live listener (optional): a recorder given ``listener(kind, payload)`` also hands each record to it as it is
+written, for the live view (plan §3.2). ``("run", {"run_id", "t0", "epoch"})`` when recording starts,
+``("record", (seq, line))`` per record with ``line`` the exact JSON written to events.ndjson (no newline), and
+``("end", {"run_id", "last_seq", "complete"})`` when recording stops. The listener must not block; anything
+it raises is ignored, so a live view can never stop or change a recording.
+
 Readers never raise on a damaged run. The NDJSON reader stops at the first truncated, unparsable or
 out-of-order line. The frame reader ignores a trailing partial frame.
 
@@ -257,8 +263,9 @@ class MissionRecorder:
     With no run directory (``write=False``) it records nothing and hands the callbacks back unchanged."""
 
     def __init__(self, rd: RunDir | None, world, run_info: dict, scene=None, shuffle_seed: int | None = None,
-                 max_sim_s: float | None = None, epoch: int = 0):
+                 max_sim_s: float | None = None, epoch: int = 0, listener: Callable[[str, Any], None] | None = None):
         self.rd, self.world = rd, world
+        self.listener = listener
         self.t0 = world.time                       # the agents' message clock starts here too (no physics runs before bidding)
         self.seq = 0
         self.finalised = False
@@ -283,6 +290,7 @@ class MissionRecorder:
         }
         rd.write_atomic("run.json", self.run_info)
         self._f = (rd.path / EVENTS).open("a", encoding="utf-8")
+        self._emit("run", {"run_id": rd.path.name, "t0": self.t0, "epoch": epoch})
         self.poses = PoseRecorder(rd.path, world.model, mh, world.control_dt, epoch)
         self.poses.capture(world.data, 0.0, reset=True)          # where everything is before anything moves
 
@@ -302,11 +310,21 @@ class MissionRecorder:
         rec = {"seq": self.seq, "t": self.t, "kind": kind, "data": data if data is not None else {}}
         if ref is not None:
             rec["ref"] = ref
-        self._f.write(json.dumps(rec, default=_default, sort_keys=True, separators=(",", ":")) + "\n")
+        line = json.dumps(rec, default=_default, sort_keys=True, separators=(",", ":"))
+        self._f.write(line + "\n")
         self._f.flush()
         if kind == "result":
             self.result_recorded = True
+        self._emit("record", (self.seq, line))
         return self.seq
+
+    def _emit(self, kind: str, payload: Any) -> None:
+        if self.listener is None:
+            return
+        try:
+            self.listener(kind, payload)
+        except Exception:                           # a live view never stops or changes the recording
+            pass
 
     def update_run(self, **fields: Any) -> None:
         """Fields for run.json that become known during the mission (graph_hash). run.json is rewritten at
@@ -378,6 +396,7 @@ class MissionRecorder:
         self.run_info.update(run_fields)
         self.run_info |= {"complete": True, "last_seq": self.seq}
         self.rd.write_atomic("run.json", self.run_info)                                # 4
+        self._emit("end", {"run_id": self.rd.path.name, "last_seq": self.seq, "complete": True})
 
     def close(self) -> None:
         """Stop recording without finalising: the run stays incomplete (for example on Ctrl+C)."""
@@ -386,6 +405,7 @@ class MissionRecorder:
         if self._f is not None:
             self._f.close()
             self._f = None
+            self._emit("end", {"run_id": self.rd.path.name, "last_seq": self.seq, "complete": False})
 
 
 # ----------------------------------------------------------------------------------------- readers

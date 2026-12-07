@@ -24,6 +24,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/missions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit
+         * @description Send an instruction to the robots of the live session.
+         */
+        post: operations["submit_api_missions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/runs": {
         parameters: {
             query?: never;
@@ -179,6 +199,59 @@ export interface paths {
          * @description A model's GLB, as exported for a run's scene manifest. Immutable: cache it forever.
          */
         get: operations["scene_glb_api_scene__model_hash__glb_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get
+         * @description The live session: its team, pacing, missions so far, and the run now streaming on /ws.
+         */
+        get: operations["get_api_session_get"];
+        put?: never;
+        /**
+         * Start
+         * @description Start a live session: build the workspace's world with the chosen team. Replaces the running session;
+         *     while one of its missions runs that needs `replace_running` (409 otherwise).
+         */
+        post: operations["start_api_session_post"];
+        /**
+         * Stop
+         * @description Stop the live session. A running mission is cancelled and recorded as such.
+         */
+        delete: operations["stop_api_session_delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Patch
+         * @description Change the simulation speed or the demo pause after each decision stage; takes effect at once.
+         */
+        patch: operations["patch_api_session_patch"];
+        trace?: never;
+    };
+    "/api/ws/schema": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ws Schema
+         * @description The /ws protocol: every message either side sends, typed. The lists are empty; the schema is the point.
+         */
+        get: operations["ws_schema_api_ws_schema_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -372,11 +445,6 @@ export interface components {
              */
             text: string;
         };
-        /** HTTPValidationError */
-        HTTPValidationError: {
-            /** Detail */
-            detail?: components["schemas"]["ValidationError"][];
-        };
         /** Health */
         Health: {
             /**
@@ -404,6 +472,76 @@ export interface components {
             check: string;
             /** Identical On All Robots */
             identical_on_all_robots: boolean | null;
+        };
+        /** MissionAccepted */
+        MissionAccepted: {
+            /** Confirm */
+            confirm: boolean;
+            /** Idempotency Key */
+            idempotency_key: string;
+            /**
+             * Mission
+             * @description The mission's number in this session; null only with run_id null.
+             */
+            mission: number | null;
+            /**
+             * Run Id
+             * @description Its run folder; null only if the recorder had not started within 15 s (the `run` message on /ws then names it).
+             */
+            run_id: string | null;
+            /** Session Epoch */
+            session_epoch: number;
+        };
+        /** MissionHistory */
+        MissionHistory: {
+            /**
+             * Confirm
+             * @description What a NEEDS_CONFIRMATION mission asks the user to confirm.
+             */
+            confirm: unknown[];
+            /** Message */
+            message: string;
+            /** Model */
+            model: string | null;
+            /** No */
+            no: number;
+            /** Provider */
+            provider: string | null;
+            /**
+             * Run Id
+             * @description The mission's run folder; null when it was not recorded.
+             */
+            run_id: string | null;
+            /** Status */
+            status: string;
+            /** Text */
+            text: string;
+        };
+        /** MissionRequest */
+        MissionRequest: {
+            /**
+             * Confirm
+             * @description Run the understood part of a mission that asked for confirmation.
+             * @default false
+             */
+            confirm: boolean;
+            /**
+             * Confirms
+             * @description With confirm: the run ID of the mission that asked. Its text, provider and model are used; `text` must match it.
+             */
+            confirms?: string | null;
+            /** Model */
+            model?: string | null;
+            /**
+             * Provider
+             * @description A language-model provider; null for the keyword parser.
+             */
+            provider?: string | null;
+            /**
+             * Text
+             * @description The instruction, as typed.
+             */
+            text: string;
         };
         /**
          * Outcome
@@ -842,6 +980,105 @@ export interface components {
             /** Within Budget */
             within_budget: boolean;
         };
+        /** SessionInfo */
+        SessionInfo: {
+            /**
+             * Bodies
+             * @description The moving bodies, in pose-frame order.
+             */
+            bodies: string[];
+            /**
+             * Busy
+             * @description A mission is queued or running: POST /api/missions answers 409.
+             */
+            busy: boolean;
+            /** Error */
+            error: string | null;
+            /** History */
+            history: components["schemas"]["MissionHistory"][];
+            /**
+             * Last Seq
+             * @description The last record of that run the server has streamed.
+             */
+            last_seq: number;
+            /** Model Hash */
+            model_hash: string;
+            /**
+             * Run Id
+             * @description The session's current or last run.
+             */
+            run_id: string | null;
+            /** Scene */
+            scene: string;
+            /**
+             * Session Epoch
+             * @description Changes with every new session; pose frames carry it.
+             */
+            session_epoch: number;
+            /** Sim Time */
+            sim_time: number;
+            /** Speed */
+            speed: number;
+            /** Stage Pause S */
+            stage_pause_s: number;
+            /**
+             * Status
+             * @description idle, running or 'returning to docks'.
+             */
+            status: string;
+            /** Team */
+            team: {
+                [key: string]: unknown;
+            };
+            /** Title */
+            title: string;
+        };
+        /** SessionPatch */
+        SessionPatch: {
+            /** Speed */
+            speed?: number | null;
+            /** Stage Pause S */
+            stage_pause_s?: number | null;
+        };
+        /** SessionStart */
+        SessionStart: {
+            /**
+             * Replace Running
+             * @description Replace the session even while a mission runs (the mission is cancelled and recorded as such). Without it: 409.
+             * @default false
+             */
+            replace_running: boolean;
+            /**
+             * Speed
+             * @description Simulation speed against wall time.
+             * @default 1
+             */
+            speed: number;
+            /**
+             * Stage Pause S
+             * @description Demo pacing: hold after each decision stage.
+             * @default 0
+             */
+            stage_pause_s: number;
+            /**
+             * Team
+             * @description Robot profiles, 1 to 6 (e.g. ['panda', 'ur5e']); null keeps the workspace's own team.
+             */
+            team?: string[] | null;
+            /**
+             * Title
+             * @description Shown instead of the workspace name; empty for the name.
+             * @default
+             */
+            title: string;
+            /**
+             * Workspace
+             * @description A workspace name from configs/scenes (e.g. 'uc2_ex2'), or a whole workspace as the set-up screen edited or imported it.
+             */
+            workspace: string | {
+                [key: string]: unknown;
+            };
+        };
         /** Task */
         Task: {
             /** Dst */
@@ -890,19 +1127,6 @@ export interface components {
             negated: unknown[];
             /** Unparsed */
             unparsed: string[];
-        };
-        /** ValidationError */
-        ValidationError: {
-            /** Context */
-            ctx?: Record<string, never>;
-            /** Input */
-            input?: unknown;
-            /** Location */
-            loc: (string | number)[];
-            /** Message */
-            msg: string;
-            /** Error Type */
-            type: string;
         };
         /** Verdict */
         Verdict: {
@@ -959,6 +1183,220 @@ export interface components {
             /** Synergia */
             synergia: string;
         };
+        /**
+         * WsBacklog
+         * @description The answer to `since`: the records after it, in chunks (`more` is true on all but the last).
+         */
+        WsBacklog: {
+            /** Ended */
+            ended: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "backlog";
+            /** Last Seq */
+            last_seq: number;
+            /** More */
+            more: boolean;
+            /** Records */
+            records: components["schemas"]["EventRecord"][];
+            /** Run Id */
+            run_id: string | null;
+        };
+        /**
+         * WsEcho
+         * @description The answer to `ping`, sent ahead of queued events.
+         */
+        WsEcho: {
+            /** Client Ms */
+            client_ms: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "echo";
+            /** Server Mono Ns */
+            server_mono_ns: number;
+        };
+        /**
+         * WsEnd
+         * @description The run stopped recording (complete: finalised; false: interrupted).
+         */
+        WsEnd: {
+            /** Complete */
+            complete: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "end";
+            /** Last Seq */
+            last_seq: number;
+            /** Run Id */
+            run_id: string;
+        };
+        /**
+         * WsError
+         * @description A client message the server could not use; the connection stays open.
+         */
+        WsError: {
+            /** Code */
+            code: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "error";
+            /** Message */
+            message: string;
+        };
+        /**
+         * WsEvent
+         * @description One record, exactly as written to the run's events.ndjson.
+         */
+        WsEvent: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "event";
+            record: components["schemas"]["EventRecord"];
+            /** Run Id */
+            run_id: string;
+        };
+        /**
+         * WsHello
+         * @description First message on every connection.
+         */
+        WsHello: {
+            /** Ended */
+            ended: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "hello";
+            /** Last Seq */
+            last_seq: number;
+            /** Protocol */
+            protocol: number;
+            /** Run Id */
+            run_id: string | null;
+            /** Server Mono Ns */
+            server_mono_ns: number;
+            /** Session Epoch */
+            session_epoch: number | null;
+            /** Status */
+            status: string | null;
+        };
+        /**
+         * WsPing
+         * @description Clock alignment (§3.4), every 2 s: `client_ms` is the client's own clock, echoed back.
+         */
+        WsPing: {
+            /** Client Ms */
+            client_ms: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "ping";
+        };
+        /**
+         * WsProtocol
+         * @description The /ws protocol. JSON text messages are `server` (to the browser) and `client` (from it); binary
+         *     messages are pose frames in the recorder's format (§3.3), latest-only.
+         */
+        WsProtocol: {
+            /** Client */
+            client: (components["schemas"]["WsSince"] | components["schemas"]["WsPing"])[];
+            /** Close Codes */
+            close_codes: {
+                [key: string]: string;
+            };
+            /** Protocol */
+            protocol: number;
+            /** Server */
+            server: (components["schemas"]["WsHello"] | components["schemas"]["WsSession"] | components["schemas"]["WsRun"] | components["schemas"]["WsEvent"] | components["schemas"]["WsBacklog"] | components["schemas"]["WsResync"] | components["schemas"]["WsEnd"] | components["schemas"]["WsStatus"] | components["schemas"]["WsEcho"] | components["schemas"]["WsError"])[];
+        };
+        /**
+         * WsResync
+         * @description `since` is older than the server keeps: read GET /api/runs/{run_id}/events?since= then send `since` again.
+         */
+        WsResync: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "resync";
+            /** Ring From */
+            ring_from: number;
+            /** Run Id */
+            run_id: string;
+            /** Since */
+            since: number;
+        };
+        /**
+         * WsRun
+         * @description A new run started recording in the session; its seq starts at 1.
+         */
+        WsRun: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "run";
+            /** Run Id */
+            run_id: string;
+            /** Session Epoch */
+            session_epoch: number;
+        };
+        /**
+         * WsSession
+         * @description A session started (an epoch) or stopped (null). Run state starts over.
+         */
+        WsSession: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "session";
+            /** Session Epoch */
+            session_epoch: number | null;
+            /** Status */
+            status: string | null;
+        };
+        /**
+         * WsSince
+         * @description Join (or rejoin after resync): the client holds `run_id` through record `since` (0: nothing).
+         */
+        WsSince: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "since";
+            /** Run Id */
+            run_id?: string | null;
+            /**
+             * Since
+             * @default 0
+             */
+            since: number;
+        };
+        /** WsStatus */
+        WsStatus: {
+            /** Error */
+            error: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "status";
+            /** Status */
+            status: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -997,6 +1435,69 @@ export interface operations {
             };
         };
     };
+    submit_api_missions_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Any unique string per mission, e.g. a UUID; reuse it to retry the same request. */
+                "idempotency-key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MissionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissionAccepted"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     list_runs_api_runs_get: {
         parameters: {
             query?: never;
@@ -1013,6 +1514,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RunSummary"][];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };
@@ -1046,13 +1556,13 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };
@@ -1088,13 +1598,13 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };
@@ -1128,13 +1638,13 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };
@@ -1168,13 +1678,13 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };
@@ -1217,13 +1727,13 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };
@@ -1257,13 +1767,13 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };
@@ -1297,13 +1807,263 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_api_session_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionInfo"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    start_api_session_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionStart"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionInfo"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    stop_api_session_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    patch_api_session_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionInfo"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    ws_schema_api_ws_schema_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WsProtocol"];
                 };
             };
         };

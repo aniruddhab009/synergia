@@ -26,7 +26,7 @@ from ..scene_export import EXPORT_VERSION, export_scene
 from ..schemas import ApiError, SceneManifest
 from .runs import run_dir
 
-router = APIRouter(tags=["scene"])
+router = APIRouter(tags=["scene"], responses={422: {"model": ApiError}})    # app.py's plain validation errors
 HASH = re.compile(r"^[0-9a-f]{64}$")
 _locks: dict[str, threading.Lock] = {}
 _locks_guard = threading.Lock()

@@ -14,7 +14,8 @@ from synergia.runs import read_events, verify_run
 from .. import views
 from ..schemas import ApiError, EventPage, RunSummary, RunView, Verification
 
-router = APIRouter(prefix="/api/runs", tags=["runs"])
+# 422: a request the API cannot use, in the plain ApiError shape (app.py's validation handler)
+router = APIRouter(prefix="/api/runs", tags=["runs"], responses={422: {"model": ApiError}})
 SAFE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 NOT_FOUND = {404: {"model": ApiError}}
 
