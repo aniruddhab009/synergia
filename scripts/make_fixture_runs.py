@@ -102,6 +102,23 @@ TAMPERED = {
         notes="verify_run skips the message check when the file is missing; the UI must show 'unavailable'."),
 }
 
+# the run comparison's pairs (§10): the same mission, recorded by the same code in one checkout, so every admission
+# field matches except the one changed on purpose (frames dropped to keep the repository small)
+COMPARE = {
+    "compare_seed3": dict(
+        purpose="Comparison pair, run A: the UC2 mission with the bus's delivery shuffle seeded 3.",
+        scene="uc2_ex2", text=UC2_TEXT, shuffle_seed=3, status="SUCCESS", cause="success", recording="complete",
+        verify="verified", frames=False),
+    "compare_seed11": dict(
+        purpose="Comparison pair, run B: run A with only shuffle_seed changed (3 -> 11). The matched pair.",
+        scene="uc2_ex2", text=UC2_TEXT, shuffle_seed=11, status="SUCCESS", cause="success", recording="complete",
+        verify="verified", frames=False),
+    "compare_seed11_short": dict(
+        purpose="Comparison, mismatched with run A: shuffle_seed 11 and also max_sim_s 120 (two changes).",
+        scene="uc2_ex2", text=UC2_TEXT, shuffle_seed=11, max_sim_s=120.0, status="SUCCESS", cause="success",
+        recording="complete", verify="verified", frames=False),
+}
+
 LEGACY = {
     "legacy_success": dict(
         purpose="A v0.5.0 run: no events.ndjson, no frames, no payload_hex, no cause.",
@@ -145,7 +162,7 @@ def _run(name: str, spec: dict, tmp: Path) -> Path:
     root.mkdir()
     _redirect_run_dirs(pipeline, root)
     world = pipeline.build_world(pipeline.make_scene(spec["scene"], cat, spec.get("team")), cat)
-    kw = dict(shuffle_seed=3, max_sim_s=spec.get("max_sim_s", 900.0))
+    kw = dict(shuffle_seed=spec.get("shuffle_seed", 3), max_sim_s=spec.get("max_sim_s", 900.0))
 
     if name == "provider_failure":
         from types import SimpleNamespace
@@ -297,6 +314,16 @@ def main() -> int:
                 d = _run(name, spec, tmp)
                 _check(name, spec, d)
                 made[name] = _install(d, name)
+                entries[name] = spec | {"generated_by": f"synergia {synergia.__version__}, recorder v{RECORDER_VERSION}"}
+                print(f"{name}: ok")
+            for name, spec in COMPARE.items():
+                if args.names and name not in args.names:
+                    continue
+                d = _run(name, spec, tmp)
+                for f in ("frames.bin.gz", "frames.bin", "manifest.json"):
+                    (d / f).unlink(missing_ok=True)
+                _check(name, spec, d)
+                _install(d, name)
                 entries[name] = spec | {"generated_by": f"synergia {synergia.__version__}, recorder v{RECORDER_VERSION}"}
                 print(f"{name}: ok")
             if "uc2_ex2_success" in made:

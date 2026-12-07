@@ -23,7 +23,7 @@ messages.jsonl
 run.json
     It gains ``recorder_version``, ``complete``, ``shuffle_seed``, ``max_sim_s``, ``timestep``,
     ``control_dt``, ``team`` (robot -> profile), ``graph_hash``, ``scene_hash``, ``model_hash``,
-    ``git_rev`` and, once complete, ``last_seq``.
+    ``git_rev``, ``evaluator_version`` (since 0.6; a run comparison needs it) and, once complete, ``last_seq``.
 
 Finalisation: ``complete: true`` is written last, after everything it vouches for is on disk:
   1. rounds/events/messages.jsonl, ledger.json and result.json (by the pipeline);
@@ -72,6 +72,8 @@ from pathlib import Path
 from typing import Any, Callable
 
 import numpy as np
+
+from synergia.evaluator.truth import EVALUATOR_VERSION
 
 from .rundir import RunDir, _default
 
@@ -286,7 +288,7 @@ class MissionRecorder:
             "team": {r: scene.robots[r].profile for r in sorted(scene.robots)},
             "graph_hash": None,
             "scene_hash": hashlib.sha256(scene_file.read_bytes()).hexdigest() if scene_file.exists() else None,
-            "model_hash": mh, "git_rev": git_rev(),
+            "model_hash": mh, "git_rev": git_rev(), "evaluator_version": EVALUATOR_VERSION,
         }
         rd.write_atomic("run.json", self.run_info)
         self._f = (rd.path / EVENTS).open("a", encoding="utf-8")
