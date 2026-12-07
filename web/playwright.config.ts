@@ -13,6 +13,11 @@ export default defineConfig({
   // that passes only on its retry is still reported as flaky, never as passed
   retries: process.env.CI ? 1 : 0,
   forbidOnly: !!process.env.CI,
+  // screenshot baselines (e2e/screens.spec.ts) per platform: type rasterises differently on macOS and Linux.
+  // A mismatch never rewrites one; `--update-snapshots` does, on purpose.
+  snapshotPathTemplate: "{testDir}/__screenshots__/{platform}/{arg}{ext}",
+  updateSnapshots: "none",
+  expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.002 } },
   use: { baseURL: `http://127.0.0.1:${WEB}`, trace: "retain-on-failure" },
   projects: [
     {

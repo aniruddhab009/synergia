@@ -40,7 +40,7 @@ function Arithmetic({ bids }: { bids: Bid[] }) {
   if (!worked || !c) return null;
   return (
     <section aria-label="Where the bids come from" className="mt-4 max-w-[76ch] text-sm text-muted">
-      <h3 className="text-xs font-semibold text-ink">Where the numbers come from</h3>
+      <h3 className="text-xs font-semibold text-ink">Where the bids come from</h3>
       <p className="mt-1">
         A robot bids only if it can lift the task's required weight and one of its grippers fits the object.
         Its predicted energy is c<sub>r</sub> × (robot mass × drive + (robot + object mass) × carry) + grasp
@@ -270,10 +270,8 @@ export function BidsView() {
                             </>
                           )}
                           {won ? (
-                            <span
-                              className="absolute top-1.5 right-2 flex items-center gap-1 text-xs font-medium"
-                              style={{ color: robotColor(n) }}
-                            >
+                            // the word in ink: on the winner's tinted cell a robot hue can fall below 4.5:1
+                            <span className="absolute top-1.5 right-2 flex items-center gap-1 text-xs font-medium text-ink">
                               <RobotShape n={n} size={8} />
                               awarded
                             </span>
