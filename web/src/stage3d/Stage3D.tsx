@@ -55,15 +55,24 @@ function tokenColor(style: CSSStyleDeclaration, name: string): Color {
   }
 }
 
-/** The robot tokens, then ink (the commit's ring). */
+/** The robot tokens, then ink (the commit's ring), as they resolve under `theme`. Read from a probe that
+ *  carries the theme itself: during render the host has not yet been given the theme a still capture asks
+ *  for (React commits the attribute after), so reading the host would cache the other theme's colours. */
 function useTokenColors(el: HTMLElement | null, n: number, theme: string): { robots: Color[]; ink: Color } {
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the theme changes what the element's tokens resolve to
   return useMemo(() => {
-    const style = getComputedStyle(el ?? document.documentElement);
-    return {
-      robots: Array.from({ length: Math.max(n, 6) }, (_, i) => tokenColor(style, `--robot-${i + 1}`)),
-      ink: tokenColor(style, "--ink"),
-    };
+    const probe = document.createElement("span");
+    probe.dataset.theme = theme;
+    probe.hidden = true;
+    (el ?? document.body).append(probe);
+    try {
+      const style = getComputedStyle(probe);
+      return {
+        robots: Array.from({ length: Math.max(n, 6) }, (_, i) => tokenColor(style, `--robot-${i + 1}`)),
+        ink: tokenColor(style, "--ink"),
+      };
+    } finally {
+      probe.remove();
+    }
   }, [el, n, theme]);
 }
 
