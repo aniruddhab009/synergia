@@ -9,6 +9,7 @@ import { usePresent } from "@/lib/present";
 import { MissionView } from "@/mission/MissionView";
 import { PlanStage, SESSION_SCENE } from "@/mission/PlanStage";
 import { createMission, LiveContext, type LiveSlots, MissionContext, useMission } from "@/mission/store";
+import { PaletteButton } from "@/palette/PaletteHost";
 import { Run } from "@/replay/run";
 import { linkClick } from "@/router";
 import { TopBar, Unreachable } from "@/runs/RunsPage";
@@ -157,6 +158,7 @@ function LiveIdle({
         >
           Change set-up
         </button>
+        <PaletteButton />
         <ThemeToggle />
         <PresentToggle />
       </header>
@@ -226,6 +228,13 @@ export function MissionPage() {
   const [shown, setShown] = useState<string | null>(null);
   const [pending, setPending] = useState<string | null>(null);
   const [setup, setSetup] = useState(false);
+  // a server started with --replay-only has no simulator: the set-up says so before anyone fills it in
+  const health = useQuery({
+    queryKey: ["health"],
+    queryFn: async () => (await api.GET("/api/health")).data ?? null,
+    staleTime: 60_000,
+    retry: false,
+  });
   const onNew = useCallback(() => setShown(null), []);
 
   // another session, another model: its 3D scene is not the last one's
@@ -267,6 +276,7 @@ export function MissionPage() {
     return (
       <Setup
         current={session}
+        replayOnly={health.data?.replay_only === true}
         onBack={() => setSetup(false)}
         onStarted={() => {
           setSetup(false);

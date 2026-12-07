@@ -56,7 +56,8 @@ def main(argv: list[str] | None = None) -> int:
     u.add_argument("--port", type=int, default=8501)
     sv = sub.add_parser("serve", help="the new web app's server (127.0.0.1 only; needs the `web` extra)")
     sv.add_argument("--port", type=int, default=8600)
-    sv.add_argument("--replay-only", action="store_true", help="serve recorded runs without a simulator")
+    sv.add_argument("--replay-only", action="store_true",
+                    help="serve recorded runs only: no session, no MuJoCo world built; a live mission is refused")
     sv.add_argument("--runs", default=None, help="folder of recorded runs to serve (default: runs/)")
     a = ap.parse_args(argv)
 

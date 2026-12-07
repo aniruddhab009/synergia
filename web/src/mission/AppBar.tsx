@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 import { OutcomeMark, recordingNote } from "@/components/OutcomeMark";
 import { PresentToggle } from "@/components/PresentToggle";
@@ -5,9 +6,11 @@ import { robotColor } from "@/components/RobotMark";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { cn } from "@/lib/cn";
 import { seconds } from "@/lib/format";
+import { PaletteButton } from "@/palette/PaletteHost";
 import { STAGES, type StageName } from "@/replay/log";
 import type { Run } from "@/replay/run";
 import { linkClick } from "@/router";
+import { RunsDrawer } from "@/runs/RunsDrawer";
 import { type Mode, useLive, useMission, useRun } from "./store";
 
 /** The instruction with each goal phrase linked to its task: pressing a phrase selects the task, which then
@@ -93,6 +96,8 @@ export function AppBar() {
   const run = useRun();
   const live = useLive();
   const copy = useMission((s) => s.copy);
+  const drawer = useMission((s) => s.runsDrawer);
+  const setDrawer = useMission((s) => s.setRunsDrawer);
   // live, the recording is incomplete because it is still being written: not an interruption to report
   const note = live && !live.ended ? null : recordingNote(run.view.recording.state);
   const outcome = live && !live.ended ? { kind: "unknown" as const, title: "In progress" } : run.view.outcome;
@@ -106,10 +111,20 @@ export function AppBar() {
           {live ? "Mission" : "Runs"}
         </a>
         <span aria-hidden="true">&nbsp;&nbsp;/&nbsp;&nbsp;</span>
-        <span aria-current="page" className="text-muted">
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          aria-current="page"
+          aria-label={`${run.id}, switch run`}
+          onClick={() => setDrawer(true)}
+          title="Switch to another recorded run"
+          className="flex items-center gap-1 rounded px-1 text-muted hover:bg-raised hover:text-ink"
+        >
           {run.id}
-        </span>
+          <ChevronDown size={13} aria-hidden="true" />
+        </button>
       </nav>
+      {drawer ? <RunsDrawer current={live ? undefined : run.id} onClose={() => setDrawer(false)} /> : null}
       {/* the mode is always visible (§5.3): a recording replayed, or the live session */}
       {live ? (
         live.badge
@@ -130,6 +145,7 @@ export function AppBar() {
       )}
       <Instruction />
       <ModeSwitch />
+      <PaletteButton compact />
       <ThemeToggle />
       <PresentToggle />
       <span className="flex flex-col items-end leading-tight">

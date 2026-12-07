@@ -47,6 +47,14 @@ pnpm --dir web dev
 
 Then open http://127.0.0.1:5173/runs. `pnpm e2e` starts both by itself; set `SYNERGIA_PY` to the Python that has Synergia installed if it is not `python`.
 
+**Replay only:** `synergia serve --replay-only` serves every recorded run (replay, 3D, verification, figures) with no simulator: no session starts and no MuJoCo world is built; a run's 3D scene is compiled for its geometry only and never stepped. Starting a live session or a mission answers 409 `replay_only`, and the set-up page says so before anyone fills it in. `tests/test_api_replay_only.py` holds this: every endpoint is called with world building and `mj_step` made to fail.
+
+## Finding things
+
+- **⌘K** (Ctrl+K elsewhere), or the search button in every top bar, opens the command palette (`src/palette/`, cmdk 1.1, styled with the app's tokens in the manner of shadcn's Command). "Open run…" lists every recorded run; in a mission, the palette also offers each stage view, pipeline stage, task and committed round, and the bars' actions (play, the stage alone, export, switch run, Explain/Expert, the shortcut list), each with the key that does the same.
+- **The runs drawer:** the run ID in the mission's top bar opens every recorded run from the left, filtered by typing, the open one marked.
+- Single-key shortcuts wait while a modal (the palette, a dialog, the drawer) has the keyboard.
+
 ## The replay
 
 - `src/replay/`: the event log and the state derived from it at a cursor (`log.ts`), the pose frames (`frames.ts`), URL state (`url.ts`), loading (`load.ts`) and the run's lookups (`run.ts`). `replay.test.ts` holds the property test of plan §6.2: forward play, backward seek and a reload give the same derived state at every `seq` of every fixture.

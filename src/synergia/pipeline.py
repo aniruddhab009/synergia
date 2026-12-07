@@ -62,6 +62,12 @@ def build_world(scene: Scene, cat: Catalogue) -> World:
     return World(scene, cat, adapters)
 
 
+def build_model(scene: Scene, cat: Catalogue) -> mujoco.MjModel:
+    """The compiled model `build_world` would simulate, without the world: for drawing a recorded run."""
+    from synergia.sim.world import compile_model
+    return compile_model(scene, cat, {r: make_adapter(r, scene, cat) for r in sorted(scene.robots)})
+
+
 def team_info(world: World, cat: Catalogue) -> dict:
     out = {}
     for r in sorted(world.scene.robots):
