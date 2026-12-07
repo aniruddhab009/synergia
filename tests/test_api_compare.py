@@ -141,6 +141,40 @@ def test_a_team_change_lets_the_workspace_and_model_hashes_follow_only_when_noth
     assert rep["kind"] == "repeat" and rep["mismatched"] == [] and rep["intervention"] is None
 
 
+def test_a_robot_moved_off_the_dock_row_is_a_change_the_team_does_not_account_for(tmp_path):
+    a = _copy(tmp_path, "compare_seed3", "a")
+    moved = _copy(tmp_path, "compare_seed3", "moved")
+    smaller = _copy(tmp_path, "compare_seed3", "smaller")
+
+    def hashes(run, team):
+        run["team"], run["scene_hash"], run["model_hash"] = team, "1" * 64, "2" * 64
+
+    # R1's profile changes, and R1 is moved somewhere the set-up would never dock it
+    _edit(moved / "run.json", lambda r: hashes(r, {**r["team"], "R1": "ur5e"}))
+    _edit(moved / "scene.json", lambda s: s["robots"]["R1"].update(profile="ur5e", pos=[99.0, 99.0]))
+    # a team of two, docked in the set-up's row for two: the positions follow from the team
+    _edit(smaller / "run.json", lambda r: hashes(r, {"R1": "vx300s", "R2": "gen3"}))
+    _edit(smaller / "scene.json", lambda s: s.update(robots={"R1": {"pos": [-1.6, -0.7], "profile": "vx300s"},
+                                                            "R2": {"pos": [1.6, -0.7], "profile": "gen3"}}))
+    c = TestClient(create_app(api_only=True, runs_dir=tmp_path, replay_only=True))
+    cmp = c.get("/api/compare?a=a&b=moved&intervention=team").json()
+    assert cmp["kind"] == "exploratory" and cmp["mismatched"] == ["scene_hash", "model_hash"]
+    assert cmp["reason"] == "Workspace differs; compiled model differs."
+    cmp = c.get("/api/compare?a=a&b=smaller&intervention=team").json()
+    assert cmp["kind"] == "controlled", cmp["reason"]
+
+
+def test_an_interrupted_recording_with_a_torn_last_message_still_compares(tmp_path):
+    _copy(tmp_path, "compare_seed3", "a")
+    b = _copy(tmp_path, "compare_seed11", "b")
+    with (b / "messages.jsonl").open("a", encoding="utf-8") as f:
+        f.write('{"type": "BID_SET", "payload_he')
+    c = TestClient(create_app(api_only=True, runs_dir=tmp_path, replay_only=True))
+    r = c.get("/api/compare?a=a&b=b&intervention=shuffle_seed")
+    assert r.status_code == 200
+    assert sum(r.json()["b"]["messages"].values()) == 17     # the messages before the torn line
+
+
 def test_the_first_award_difference_is_looked_for_round_by_round_over_shared_tasks():
     r = lambda n, award, seq=None: {"round": n, "assignment": award, "commit": {"seq": seq}}  # noqa: E731
     assert first_award_difference([r(1, {"t1": "R1", "t2": "R2"}), r(2, {"t3": "R1"}, 9)],

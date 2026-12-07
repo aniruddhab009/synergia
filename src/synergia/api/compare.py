@@ -18,7 +18,9 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from .views import run_view
+from synergia.scene.model import dock_row
+
+from .views import _jsonl, run_view
 
 # (field in run.json, how the reader knows it), in the order the admission check lists them
 ADMISSION: list[tuple[str, str]] = [
@@ -63,15 +65,40 @@ def show(field: str, v: Any) -> str | None:
 FOLLOW_TEAM = ("scene_hash", "model_hash")
 
 
+def _docked(scene: dict) -> bool:
+    """The robots are a chosen team, R1..Rn docked in the row the set-up places them in (team_layout)."""
+    robots, places = scene.get("robots") or {}, scene.get("places") or {}
+    try:
+        docks = dock_row([p["pos"] for p in places.values()], len(robots))
+    except (KeyError, IndexError, TypeError, ValueError):
+        return False
+    return (list(robots) == [f"R{i + 1}" for i in range(len(robots))]
+            and all(set(r) == {"profile", "pos"} and len(r["pos"]) == 2
+                    and all(abs(float(a) - b) < 1e-6 for a, b in zip(r["pos"], d))
+                    for r, d in zip(robots.values(), docks)))
+
+
+def follows_team(scene_a: dict | None, scene_b: dict | None) -> bool:
+    """Whether two workspace files differ only as a team change makes them: everything but the robots is the
+    same, and the robots either differ in their profiles alone or are each run's team docked in the set-up's
+    row. A robot moved anywhere else is a change of its own, which the team does not account for."""
+    if not isinstance(scene_a, dict) or not isinstance(scene_b, dict):
+        return False
+    if {k: v for k, v in scene_a.items() if k != "robots"} != {k: v for k, v in scene_b.items() if k != "robots"}:
+        return False
+    def unprofiled(scene: dict) -> dict:
+        return {r: {k: v for k, v in (spec or {}).items() if k != "profile"}
+                for r, spec in (scene.get("robots") or {}).items()}
+    return unprofiled(scene_a) == unprofiled(scene_b) or (_docked(scene_a) and _docked(scene_b))
+
+
 def admission(a: dict, b: dict, intervention: str | None, scene_a: dict | None = None,
               scene_b: dict | None = None) -> tuple[list[dict], str, list[str], str]:
     """The admission table, the kind of comparison, the fields that make it exploratory, and why in words.
-    With a declared team change, the workspace and model hashes may differ only when the two workspace files are
-    the same apart from their robots: then those differences follow from the team and nothing else."""
+    With a declared team change, the workspace and model hashes may differ only when the two workspace files
+    differ as the team change makes them (follows_team): then those differences follow from the team alone."""
     rows, blocking = [], []
-    same_but_team = (intervention == "team" and scene_a is not None and scene_b is not None
-                     and {k: v for k, v in scene_a.items() if k != "robots"}
-                     == {k: v for k, v in scene_b.items() if k != "robots"})
+    same_but_team = intervention == "team" and follows_team(scene_a, scene_b)
     for field, label in ADMISSION:
         va, vb = a.get(field), b.get(field)
         if va is None or vb is None:
@@ -141,7 +168,7 @@ def facts(run_dir: Path, view: dict) -> dict:
     msgs_path = run_dir / "messages.jsonl"
     messages = signed = None
     if msgs_path.exists():
-        lines = [json.loads(x) for x in msgs_path.read_text(encoding="utf-8").splitlines() if x.strip()]
+        lines = _jsonl(msgs_path)                   # an interrupted recording may end in a torn line
         messages = dict(sorted(Counter(m.get("type", "?") for m in lines).items()))
         if lines and all("payload_hex" in m for m in lines):
             by: Counter = Counter()
