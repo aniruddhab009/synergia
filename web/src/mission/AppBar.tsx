@@ -146,6 +146,7 @@ export function AppBar() {
       <Instruction />
       {/* the controls keep their size; only the instruction gives way when the bar is short of room */}
       <div className="flex shrink-0 items-center gap-[18px]">
+        {live?.pacing}
         <ModeSwitch />
         <PaletteButton compact />
         <ThemeToggle />

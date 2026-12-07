@@ -153,6 +153,8 @@ test("set-up: an imported file is checked field by field, then arranged and star
   await arrange.getByRole("button", { name: "mug, on shelf" }).click();
   await arrange.getByRole("button", { name: "Move mug to bin" }).click();
   await expect(arrange.getByRole("combobox", { name: "Where mug starts" })).toHaveValue("bin");
+  // what an instruction may call it, as the file says
+  await expect(arrange.locator("[data-aliases]")).toHaveText("Say “mug”");
 
   // the edited workspace goes to the server whole; this one only replays, and says so
   const aside = page.getByRole("complementary", { name: "Team and start" });
@@ -163,6 +165,11 @@ test("set-up: an imported file is checked field by field, then arranged and star
   expect(body.workspace.objects.mug.at).toBe("bin");
   expect(body.workspace.category).toBe("Imported");
   await expect(aside.getByRole("alert")).toContainText("only replays recorded runs");
+
+  // the import stays with the tab: a reload still has it on its shelf
+  await page.reload();
+  await page.getByRole("button", { name: "Imported 1" }).click();
+  await expect(page.getByRole("button", { name: /My bench/ })).toBeVisible();
 });
 
 test("the runs list links to the live mission", async ({ page }) => {

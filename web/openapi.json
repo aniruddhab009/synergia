@@ -190,6 +190,17 @@
       },
       "Bid": {
         "properties": {
+          "cost": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BidCost"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The energy's arithmetic; null when it cannot be rebuilt from the recorded files exactly."
+          },
           "energy_J": {
             "anyOf": [
               {
@@ -272,6 +283,54 @@
           "seq"
         ],
         "title": "Bid",
+        "type": "object"
+      },
+      "BidCost": {
+        "description": "Where a feasible bid's energy comes from: E = c_r \u00d7 (m_robot \u00d7 drive + (m_robot + m_object) \u00d7 carry)\n+ E_manip, from where the robot stood when it bid. Given only when it reproduces the recorded bid.",
+        "properties": {
+          "c_r": {
+            "description": "Rolling resistance, J/(kg\u00b7m), from the run's recorded energy model.",
+            "title": "C R",
+            "type": "number"
+          },
+          "carry_m": {
+            "description": "From the pick-up place to the drop-off place.",
+            "title": "Carry M",
+            "type": "number"
+          },
+          "drive_m": {
+            "description": "From where the robot stood to the pick-up place.",
+            "title": "Drive M",
+            "type": "number"
+          },
+          "energy_J": {
+            "title": "Energy J",
+            "type": "number"
+          },
+          "manip_J": {
+            "description": "Grasp and place, J.",
+            "title": "Manip J",
+            "type": "number"
+          },
+          "object_kg": {
+            "title": "Object Kg",
+            "type": "number"
+          },
+          "robot_kg": {
+            "title": "Robot Kg",
+            "type": "number"
+          }
+        },
+        "required": [
+          "drive_m",
+          "carry_m",
+          "robot_kg",
+          "object_kg",
+          "c_r",
+          "manip_J",
+          "energy_J"
+        ],
+        "title": "BidCost",
         "type": "object"
       },
       "CameraPreset": {
@@ -817,6 +876,14 @@
       },
       "DraftObject": {
         "properties": {
+          "aliases": {
+            "description": "What an instruction may call it.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Aliases",
+            "type": "array"
+          },
           "at": {
             "title": "At",
             "type": "string"
@@ -1877,6 +1944,40 @@
         "title": "Robot",
         "type": "object"
       },
+      "RobotNow": {
+        "properties": {
+          "doing": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its step in words ('lowering the gripper'); null without a task.",
+            "title": "Doing"
+          },
+          "task": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The task the robot is on; null when it has none.",
+            "title": "Task"
+          }
+        },
+        "required": [
+          "task",
+          "doing"
+        ],
+        "title": "RobotNow",
+        "type": "object"
+      },
       "RobotProfileInfo": {
         "description": "A robot that can join a team (configs/catalogue).",
         "properties": {
@@ -2319,6 +2420,14 @@
             },
             "title": "Unassignable",
             "type": "object"
+          },
+          "unavailable_objects": {
+            "description": "Objects in the workspace that this mission could not use, and why.",
+            "items": {
+              "$ref": "#/components/schemas/UnavailableObject"
+            },
+            "title": "Unavailable Objects",
+            "type": "array"
           },
           "understanding": {
             "anyOf": [
@@ -2910,6 +3019,50 @@
         "title": "SessionStart",
         "type": "object"
       },
+      "SessionWorkspace": {
+        "properties": {
+          "library_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The library workspace it came from; null for an edited or imported one.",
+            "title": "Library Name"
+          },
+          "team": {
+            "description": "The session's robots' profiles, in robot order.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Team",
+            "type": "array"
+          },
+          "workspace": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "As the session was started with it; null if unknown.",
+            "title": "Workspace"
+          }
+        },
+        "required": [
+          "workspace",
+          "library_name",
+          "team"
+        ],
+        "title": "SessionWorkspace",
+        "type": "object"
+      },
       "Suggestion": {
         "properties": {
           "source": {
@@ -3075,6 +3228,29 @@
           "reason"
         ],
         "title": "TaskEvent",
+        "type": "object"
+      },
+      "UnavailableObject": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "object": {
+            "title": "Object",
+            "type": "string"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "object",
+          "label",
+          "why"
+        ],
+        "title": "UnavailableObject",
         "type": "object"
       },
       "Understanding": {
@@ -3813,6 +3989,7 @@
                   "event": "#/components/schemas/WsEvent",
                   "hello": "#/components/schemas/WsHello",
                   "resync": "#/components/schemas/WsResync",
+                  "robots": "#/components/schemas/WsRobots",
                   "run": "#/components/schemas/WsRun",
                   "session": "#/components/schemas/WsSession",
                   "status": "#/components/schemas/WsStatus"
@@ -3843,6 +4020,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/WsStatus"
+                },
+                {
+                  "$ref": "#/components/schemas/WsRobots"
                 },
                 {
                   "$ref": "#/components/schemas/WsEcho"
@@ -3893,6 +4073,29 @@
           "ring_from"
         ],
         "title": "WsResync",
+        "type": "object"
+      },
+      "WsRobots": {
+        "description": "What each robot of the live session is doing, sent when any of it changes (and to each new client).\nLive only: a recording does not keep the robots' steps.",
+        "properties": {
+          "kind": {
+            "const": "robots",
+            "title": "Kind",
+            "type": "string"
+          },
+          "robots": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/RobotNow"
+            },
+            "title": "Robots",
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "robots"
+        ],
+        "title": "WsRobots",
         "type": "object"
       },
       "WsRun": {
@@ -5203,6 +5406,68 @@
           }
         },
         "summary": "World View",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/api/session/workspace": {
+      "get": {
+        "description": "The workspace the live session started from, as the set-up sent it (an edited or imported one too),\nwith the session's team: \"Change set-up\" starts from it rather than from a library workspace.",
+        "operationId": "session_workspace_api_session_workspace_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionWorkspace"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Session Workspace",
         "tags": [
           "live"
         ]

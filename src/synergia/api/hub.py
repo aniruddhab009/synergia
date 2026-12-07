@@ -59,6 +59,14 @@ def _msg(**fields: Any) -> str:
     return json.dumps(fields, separators=(",", ":"))
 
 
+def robots_now(doing: dict) -> dict:
+    """Each robot's task and step in words, from the session's {robot: {state, task, phase}} (WsRobots)."""
+    from synergia.ui.explain import phase_text
+    return {r: {"task": v.get("task") or None,
+                "doing": phase_text(v.get("phase")) or None if v.get("task") else None}
+            for r, v in sorted(doing.items())}
+
+
 class Client:
     """One `/ws` connection: an ordered queue of JSON messages and a latest-only pose slot."""
 
@@ -94,6 +102,7 @@ class EventHub:
         self.clients: set[Client] = set()
         self.epoch: int | None = None                 # the current session's; None without one
         self.status: str | None = None
+        self.robots: str | None = None                # the last "robots" message, sent to each new client
         self.run_id: str | None = None                # the session's current or last run
         self.ended = False
         self.last_seq = 0
@@ -143,13 +152,13 @@ class EventHub:
         return epoch
 
     def begin_session(self, epoch: int, status: str = "idle") -> None:
-        self.epoch, self.status = epoch, status
+        self.epoch, self.status, self.robots = epoch, status, None
         self.run_id, self.ended, self.last_seq = None, False, 0
         self.ring.clear()
         self._all(_msg(kind="session", session_epoch=epoch, status=status))
 
     def end_session(self) -> None:
-        self.epoch, self.status = None, None
+        self.epoch, self.status, self.robots = None, None, None
         self.run_id, self.ended, self.last_seq = None, False, 0
         self.ring.clear()
         self._all(_msg(kind="session", session_epoch=None, status=None))
@@ -177,6 +186,9 @@ class EventHub:
         elif kind == "status":
             self.status = payload["status"]
             self._all(_msg(kind="status", status=payload["status"], error=payload.get("error")))
+        elif kind == "robots":
+            self.robots = _msg(kind="robots", robots=robots_now(payload))
+            self._all(self.robots)
 
     def _all(self, text: str) -> None:
         for c in self.clients:
@@ -192,6 +204,8 @@ class EventHub:
         c.send(_msg(kind="hello", protocol=PROTOCOL, session_epoch=self.epoch, run_id=self.run_id,
                     last_seq=self.last_seq, ended=self.ended, status=self.status,
                     server_mono_ns=time.monotonic_ns()))
+        if self.robots is not None:
+            c.send(self.robots)
         self.clients.add(c)
         return c
 

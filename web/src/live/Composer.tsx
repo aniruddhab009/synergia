@@ -281,6 +281,12 @@ export function Composer({
                 ? "A mission is running: the next one can start when it ends."
                 : "Enter sends · Shift+Enter for a new line"}
           </p>
+          {(providers.data ?? []).some((p) => !p.ready) ? (
+            <p data-keys className="mt-1 text-xs text-faint">
+              A language model marked "no key" needs its key in a .env file next to the project;
+              configs/llm.yaml names each one. The keyword parser needs none.
+            </p>
+          ) : null}
           {fail ? (
             <p role="alert" className="mt-2 rounded-[8px] border border-rule bg-raised px-3 py-2 text-sm">
               {fail.message}

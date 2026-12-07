@@ -196,6 +196,22 @@ export function GoalView() {
             )}
           </Section>
 
+          {run.view.unavailable_objects?.length ? (
+            <Section title="Not available">
+              <p className="text-sm text-muted">
+                In the world, but not resting on a place a mission can plan from, so this instruction could
+                not use them.
+              </p>
+              <ul data-unavailable className="mt-1 list-disc pl-5 text-sm text-ink">
+                {run.view.unavailable_objects.map((x) => (
+                  <li key={x.object}>
+                    {x.label}: {x.why}
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          ) : null}
+
           {shown.map(([label, hint, list]) => (
             <Section key={label} title={label}>
               {hint ? <p className="text-sm text-muted">{hint}</p> : null}

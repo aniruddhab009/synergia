@@ -285,7 +285,48 @@ export function MessagesView({ width }: { width: number }) {
             );
           })}
         </ol>
+        <HowTheyTalk />
       </ViewBody>
     </div>
+  );
+}
+
+/** How a round works (Streamlit's "How do the robots communicate and decide?"): folded under the messages,
+ *  open to anyone who wants the mechanism behind the lanes above. */
+function HowTheyTalk() {
+  return (
+    <details data-how className="mt-5 max-w-[72ch] border-t border-hair pt-3 text-sm text-muted">
+      <summary className="cursor-pointer text-ink">How the robots talk and decide</summary>
+      <p className="mt-2">
+        Each robot is its own agent, with its own signing key, its own copy of the task graph and its own
+        ledger. No central computer hands out work: robots only broadcast signed messages that every robot
+        hears. A round has four steps:
+      </p>
+      <ol className="mt-2 list-decimal space-y-1 pl-5">
+        <li>
+          <span className="font-medium text-ink">Request.</span> The idle robot with the lowest name says
+          which robots are free and which tasks are ready.
+        </li>
+        <li>
+          <span className="font-medium text-ink">Bid.</span> Every free robot checks each ready task against
+          its own lift capacity and grippers. If it can do it, it predicts the energy and time from where it
+          stands; if not, it says why.
+        </li>
+        <li>
+          <span className="font-medium text-ink">Endorse.</span> With all the bids in, each robot works out
+          the best assignment by itself and signs its fingerprint.
+        </li>
+        <li>
+          <span className="font-medium text-ink">Commit.</span> When every robot signed the same fingerprint,
+          each writes the award into its own ledger and the winners start. Different fingerprints would mean
+          disagreement: nothing starts and the round is tried again.
+        </li>
+      </ol>
+      <p className="mt-2">
+        The best assignment starts the most tasks now, then uses the least predicted energy in total, then the
+        least time, then robot-name order. It is an exact search over every combination, not first come, first
+        served.
+      </p>
+    </details>
   );
 }

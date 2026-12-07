@@ -12,6 +12,7 @@ import { ServerClock } from "./clock";
 import { FLAG_RESET, HEADER_BYTES, LiveFrames, POSE_BYTES, parseFrame } from "./frames";
 
 export type SessionInfo = components["schemas"]["SessionInfo"];
+export type RobotNow = components["schemas"]["RobotNow"];
 type Rec = components["schemas"]["EventRecord"];
 
 export interface LiveState {
@@ -28,6 +29,8 @@ export interface LiveState {
   lastSeq: number;
   ended: boolean;
   complete: boolean | null;
+  /** what each robot is doing now, in words (live only: recordings do not keep it); null until the server says */
+  robots: Record<string, RobotNow> | null;
 }
 
 const WORLD_KEEP_S = 30; // seconds of world frames kept for the idle stage
@@ -48,6 +51,7 @@ type Msg =
   | components["schemas"]["WsResync"]
   | components["schemas"]["WsEnd"]
   | components["schemas"]["WsStatus"]
+  | components["schemas"]["WsRobots"]
   | components["schemas"]["WsEcho"]
   | components["schemas"]["WsError"];
 
@@ -92,6 +96,7 @@ export class LiveSource {
       lastSeq: 0,
       ended: false,
       complete: null,
+      robots: null,
     }));
   }
 
@@ -232,6 +237,9 @@ export class LiveSource {
         this.set({ status: m.status, error: m.error ?? null });
         void this.refreshSession();
         break;
+      case "robots":
+        this.set({ robots: m.robots });
+        break;
       case "echo":
         this.clock.sample(m.client_ms, m.server_mono_ns / 1e6, this.now());
         break;
@@ -247,7 +255,15 @@ export class LiveSource {
     this.missionOwner = null;
     this.byRun.clear();
     this.betweenMissions = true;
-    this.set({ epoch, runId: null, lastSeq: 0, ended: false, complete: null, session: undefined });
+    this.set({
+      epoch,
+      runId: null,
+      lastSeq: 0,
+      ended: false,
+      complete: null,
+      session: undefined,
+      robots: null,
+    });
   }
 
   private newRun(runId: string, ended: boolean) {

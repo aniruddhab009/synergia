@@ -20,18 +20,19 @@ import {
   MAX_TEAM,
   mass,
   members,
+  PAUSES,
   type Problem,
   type Profile,
   robotN,
   round,
   type Source,
+  SPEEDS,
+  sameCounts,
   type Workspace,
 } from "./setupDraft";
 import type { SessionInfo } from "./source";
 
-const SPEEDS = [0.5, 1, 2, 4] as const;
 const IMPORTED = "Imported";
-const PAUSES = [0, 1, 2, 4] as const;
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -61,6 +62,33 @@ const outline = (w: Workspace): Layout => ({
   robots: w.outline.robots,
 });
 const layoutOf = (d: Draft): Layout => ({ places: d.places, objects: d.objects, robots: d.robots });
+
+/** A workspace from outside the library: a file imported here, or the one the running session started from
+ *  (edited or imported). Kept for this browser tab, so a reload does not lose them. */
+type Imported = Extract<Source, { kind: "imported" }> & { id: string; layout: Layout; note: string };
+const IMPORTS_KEY = "synergia.imports";
+const MAX_IMPORTS = 6;
+const FROM_FILE = "From a file on this computer. It is not saved in the library.";
+const FROM_SESSION = "The running session's workspace, as it was started: edited or imported.";
+
+function loadImports(): Imported[] {
+  try {
+    const v: unknown = JSON.parse(sessionStorage.getItem(IMPORTS_KEY) ?? "[]");
+    return Array.isArray(v) ? (v as Imported[]).filter((x) => x?.kind === "imported" && x.id) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveImports(list: Imported[]) {
+  try {
+    sessionStorage.setItem(IMPORTS_KEY, JSON.stringify(list));
+  } catch {
+    // storage full or blocked: the list lasts as long as the page
+  }
+}
+
+const sameWorkspace = (a: Dict, b: Dict) => JSON.stringify(a) === JSON.stringify(b);
 
 function Card({
   title,
@@ -279,6 +307,11 @@ function Objects({
                   <p className="pl-[18px] text-xs text-faint tnum">
                     {o.kind_label} · {mass(o.mass_kg)}
                   </p>
+                  {o.aliases?.length ? (
+                    <p data-aliases className="pl-[18px] text-xs text-faint">
+                      Say {o.aliases.map((a) => `“${a}”`).join(" or ")}
+                    </p>
+                  ) : null}
                 </td>
                 <td className="py-2 pr-3">
                   <select
@@ -398,9 +431,16 @@ export function Setup({
   const [picked, setPicked] = useState<Source | null>(
     current?.workspace ? { kind: "library", name: current.workspace } : null,
   );
-  const [imported, setImported] = useState<
-    (Extract<Source, { kind: "imported" }> & { layout: Layout }) | null
-  >(null);
+  const [imports, setImports] = useState<Imported[]>(loadImports);
+  const remember = (item: Imported) =>
+    setImports((prev) => {
+      const next = [item, ...prev.filter((x) => !sameWorkspace(x.workspace, item.workspace))].slice(
+        0,
+        MAX_IMPORTS,
+      );
+      saveImports(next);
+      return next;
+    });
   const [shelfPick, setShelf] = useState<string | null>(null);
   const [edited, setEdited] = useState<{ ws: Dict; v: number } | null>(null);
   const [team, setTeam] = useState<Record<string, number> | null>(null);
@@ -415,13 +455,43 @@ export function Setup({
   const file = useRef<HTMLInputElement>(null);
   const version = useRef(0);
 
+  // "Change set-up" on a running session starts from its own workspace and team, whatever they were
+  const mine = useQuery({
+    queryKey: ["session-workspace", current?.session_epoch],
+    enabled: !!current,
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: false,
+    queryFn: async () => {
+      const { data } = await api.GET("/api/session/workspace");
+      if (!data) return null;
+      if (data.library_name || !data.workspace) return { team: data.team, item: null };
+      const { data: dr } = await api.POST("/api/workspaces/draft", {
+        body: { workspace: data.workspace, team: null },
+      });
+      if (!dr) return { team: data.team, item: null };
+      const item: Imported = {
+        kind: "imported",
+        id: `session-${current?.session_epoch}`,
+        workspace: dr.workspace,
+        title: current?.title || dr.title,
+        own: counts(dr.robots),
+        layout: layoutOf(dr),
+        note: FROM_SESSION,
+      };
+      return { team: data.team, item };
+    },
+  });
+  const adopted = useRef(false);
+
   const list = ws.data ?? [];
   const order = (robots.data ?? []).map((p) => p.profile);
   const labels = new Map((robots.data ?? []).map((p) => [p.profile, p.label]));
+  // while the running session's own workspace is being read, nothing else stands in for it
+  const waitingMine = !picked && !!current && !current.workspace && mine.isPending;
   const source: Source | null =
     picked && (picked.kind === "imported" || list.some((w) => w.name === picked.name))
       ? picked
-      : list[0]
+      : list[0] && !waitingMine
         ? { kind: "library", name: list[0].name }
         : null;
   const card = source?.kind === "library" ? list.find((w) => w.name === source.name) : undefined;
@@ -434,7 +504,7 @@ export function Setup({
   const workspace = edited?.ws ?? base;
   const key = (v: string) => [
     "draft",
-    source?.kind === "library" ? source.name : `imported:${source?.title}`,
+    source?.kind === "library" ? source.name : `imported:${source?.id ?? source?.title}`,
     v,
     chosenTeam?.join(",") ?? "own",
   ];
@@ -461,6 +531,22 @@ export function Setup({
     setEditFail(null);
     setFail(null);
   };
+
+  // once: the session's workspace (when it was not a library one) and its team, if that is not the own team
+  // biome-ignore lint/correctness/useExhaustiveDependencies: adopted once, when both answers are in
+  useEffect(() => {
+    const m = mine.data;
+    if (!m || adopted.current || !ws.data) return;
+    adopted.current = true;
+    if (m.item) {
+      remember(m.item);
+      setPicked(m.item);
+      setShelf(IMPORTED);
+    }
+    const own0 = m.item ? m.item.own : counts(ws.data.find((w) => w.name === current?.workspace)?.team);
+    const theirs = counts(m.team.map((profile) => ({ profile })));
+    if (m.team.length && !sameCounts(theirs, own0)) setTeam(theirs);
+  }, [mine.data, ws.data]);
 
   useEffect(() => {
     if (!selected) return;
@@ -508,15 +594,18 @@ export function Setup({
         });
       } else if (!data.draft) setProblems({ file: f.name, list: data.problems });
       else {
-        const s: Source = {
+        const item: Imported = {
           kind: "imported",
+          id: `file-${Date.now()}`,
           workspace: data.draft.workspace,
           title: data.draft.title,
           own: counts(data.draft.robots),
+          layout: layoutOf(data.draft),
+          note: FROM_FILE,
         };
-        setImported({ ...s, layout: layoutOf(data.draft) });
+        remember(item);
         setShelf(IMPORTED);
-        pick(s);
+        pick(item);
       }
     } catch {
       setProblems({
@@ -551,7 +640,7 @@ export function Setup({
   };
 
   const groups = [...new Set(list.map((w) => w.category))];
-  const shelves = imported ? [IMPORTED, ...groups] : groups;
+  const shelves = imports.length ? [IMPORTED, ...groups] : groups;
   // the shelf shown: the one chosen, else the chosen workspace's
   const shelf =
     shelfPick && shelves.includes(shelfPick)
@@ -687,47 +776,47 @@ export function Setup({
                     >
                       {g}{" "}
                       <span className="ml-1 text-faint tnum">
-                        {g === IMPORTED ? 1 : list.filter((w) => w.category === g).length}
+                        {g === IMPORTED ? imports.length : list.filter((w) => w.category === g).length}
                       </span>
                     </button>
                   ))}
                 </fieldset>
                 <ul aria-label={shelf} className="mt-4 grid grid-cols-3 gap-3">
-                  {shelf === IMPORTED && imported ? (
-                    <li>
-                      <Card
-                        title={imported.title}
-                        description="From a file on this computer. It is not saved in the library."
-                        facts={plural(
-                          Object.values(imported.own).reduce((a, b) => a + b, 0),
-                          "robot",
-                        )}
-                        layout={imported.layout}
-                        on={source?.kind === "imported"}
-                        onPick={() => pick(imported)}
-                      />
-                    </li>
-                  ) : (
-                    list
-                      .filter((w) => w.category === shelf)
-                      .map((w) => (
-                        <li key={w.name}>
+                  {shelf === IMPORTED && imports.length
+                    ? imports.map((item) => (
+                        <li key={item.id}>
                           <Card
-                            title={w.title}
-                            description={w.description}
-                            layout={outline(w)}
-                            facts={[
-                              plural(w.places, "place"),
-                              plural(w.objects, "object"),
-                              plural(w.team.length, "robot"),
-                              ...(w.tasks.length ? [plural(w.tasks.length, "ready-made task")] : []),
-                            ].join(" · ")}
-                            on={source?.kind === "library" && w.name === source.name}
-                            onPick={() => pick({ kind: "library", name: w.name })}
+                            title={item.title}
+                            description={item.note}
+                            facts={plural(
+                              Object.values(item.own).reduce((a, b) => a + b, 0),
+                              "robot",
+                            )}
+                            layout={item.layout}
+                            on={source?.kind === "imported" && source.id === item.id}
+                            onPick={() => pick(item)}
                           />
                         </li>
                       ))
-                  )}
+                    : list
+                        .filter((w) => w.category === shelf)
+                        .map((w) => (
+                          <li key={w.name}>
+                            <Card
+                              title={w.title}
+                              description={w.description}
+                              layout={outline(w)}
+                              facts={[
+                                plural(w.places, "place"),
+                                plural(w.objects, "object"),
+                                plural(w.team.length, "robot"),
+                                ...(w.tasks.length ? [plural(w.tasks.length, "ready-made task")] : []),
+                              ].join(" · ")}
+                              on={source?.kind === "library" && w.name === source.name}
+                              onPick={() => pick({ kind: "library", name: w.name })}
+                            />
+                          </li>
+                        ))}
                 </ul>
               </>
             )}

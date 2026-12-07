@@ -37,7 +37,7 @@ from synergia.pipeline import VIEWER_URL
 from synergia.scene import scene_from_dict, team_layout
 from synergia.session import SessionManager
 from synergia.ui import diagrams as dg
-from synergia.ui.explain import capability_text, cost_breakdown, rank_assignments, why_winner
+from synergia.ui.explain import capability_text, cost_breakdown, phase_text, rank_assignments, why_winner
 
 RUNS = REPO_ROOT / "runs"
 INK, INK2, GRID = "#1f2328", "#5b6068", "#e7e7e7"
@@ -181,24 +181,6 @@ def rgba_hex(c, kind: str | None = None) -> str:
         from synergia.scene.builder import _KIND_RGBA
         c = _KIND_RGBA.get(kind or "", [0.33, 0.33, 0.33, 1])
     return "#" + "".join(f"{round(float(v) * 255):02x}" for v in c[:3])
-
-
-PHASES = {"reserve_src": "waiting for the pick-up spot", "drive_src": "driving to the object",
-          "arm_above_src": "reaching over the object", "arm_at_src": "lowering the gripper", "close": "grasping",
-          "release_src": "leaving the pick-up spot", "reserve_dst": "waiting for the drop-off spot",
-          "drive_dst": "carrying it to the destination", "arm_above_dst": "reaching over the destination",
-          "arm_at_dst": "lowering the object", "open": "letting go", "arm_home": "folding the arm",
-          "backoff": "backing away", "release_dst": "finishing up",
-          "approach": "driving to the object", "descend": "lowering", "lift": "lifting", "carry": "carrying",
-          "place": "placing", "retreat": "backing away"}
-
-
-def phase_text(phase: str | None) -> str:
-    """A robot's internal skill phase in plain words."""
-    if not phase:
-        return ""
-    key = phase.replace(" ", "_")
-    return PHASES.get(key, phase.replace("_", " "))
 
 
 def svg_image(svg: str) -> None:

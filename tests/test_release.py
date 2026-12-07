@@ -83,3 +83,11 @@ def test_the_offline_zip_holds_the_checkout_the_build_and_demo_runs(tmp_path, mo
                  "runs/compare_seed11/events.ndjson"):
         assert prefix + must in names, must
     assert not any("/.git/" in n or n.endswith(".map") for n in names)
+
+
+def test_the_web_licences_keep_no_paths_of_the_build_machine(tmp_path):
+    raw = tmp_path / "web-licenses.json"
+    raw.write_text('{"MIT": [{"name": "three", "versions": ["0.180.0"], "license": "MIT", '
+                   '"paths": ["/home/someone/web/node_modules/three"], "homepage": "https://threejs.org"}]}')
+    out = release.web_licenses(raw)
+    assert "/home/someone" not in out and '"three"' in out and "threejs.org" in out

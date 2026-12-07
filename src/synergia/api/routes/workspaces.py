@@ -83,7 +83,8 @@ def draft(raw: dict, team: list[str] | None, name: str | None) -> dict:
         kind = cat.object_kinds.get(o["kind"])
         objects.append({"id": n, "label": display_name(n, o), "kind": o["kind"],
                         "kind_label": (kind.label if kind is not None else "") or o["kind"],
-                        "mass_kg": float(o["mass"]), "at": o["at"], "movers": movers, "refusals": refusals})
+                        "mass_kg": float(o["mass"]), "at": o["at"], "movers": movers, "refusals": refusals,
+                        "aliases": [str(a) for a in o.get("aliases") or []]})
     return {"workspace": raw, "name": name, "title": raw.get("title") or name or "Workspace",
             "category": raw.get("category") or "Other", "description": raw.get("description") or "",
             "places": _places(raw), "objects": objects, "robots": _robots(raw, team),

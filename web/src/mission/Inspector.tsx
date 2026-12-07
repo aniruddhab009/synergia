@@ -3,6 +3,7 @@ import { OutcomeMark } from "@/components/OutcomeMark";
 import { RobotShape, robotColor } from "@/components/RobotMark";
 import { cn } from "@/lib/cn";
 import { joules, seconds } from "@/lib/format";
+import { gripperWords } from "@/live/setupDraft";
 import type { Derived } from "@/replay/log";
 import {
   assignmentPairs,
@@ -533,6 +534,29 @@ function OutcomeStep({ taskId, mode, d }: { taskId: string; mode: Mode; d: Deriv
   );
 }
 
+/** What the task asks of a robot, from the task graph (Streamlit's subtask table): the object's weight, the
+ *  lift it needs with the safety factor, the grippers that fit, and the tasks it waits for. */
+function TaskFacts({ taskId }: { taskId: string }) {
+  const run = useRun();
+  const t = run.task(taskId);
+  if (!t) return null;
+  const after = run.view.edges.filter((e) => e.b === taskId).map((e) => e.a);
+  const facts = [
+    t.mass_kg != null ? `weighs ${kgFmt(t.mass_kg)}` : null,
+    t.required_payload_kg != null ? `needs a robot that lifts ${kgFmt(t.required_payload_kg)}` : null,
+    t.grippers.length
+      ? `gripper: ${t.grippers.map((g) => gripperWords([g]).replace(/ gripper$/, "")).join(" or ")}`
+      : null,
+    after.length ? `after ${after.join(", ")}` : null,
+  ].filter(Boolean);
+  if (!facts.length) return null;
+  return (
+    <p data-task-facts className="mt-1 text-sm text-muted">
+      {facts.join(" · ")}
+    </p>
+  );
+}
+
 /** With no task selected: what happened, and the tasks to choose from. */
 function Overview({ d }: { d: Derived }) {
   const run = useRun();
@@ -622,6 +646,13 @@ function Overview({ d }: { d: Derived }) {
         <section aria-label="Ledger" className="mt-6 text-sm">
           <h3 className="font-medium text-muted">Ledger</h3>
           <p className="mt-1 text-muted">{v.ledger.check}</p>
+          {v.ledger.identical_on_all_robots != null ? (
+            <p data-ledger-copies className="mt-1 text-muted">
+              {v.ledger.identical_on_all_robots
+                ? "Every robot holds an identical copy of it."
+                : "The robots' copies of it are not identical."}
+            </p>
+          ) : null}
           {run.verification ? (
             <p className="mt-1 text-muted">
               {run.verification.verdict === "verified"
@@ -676,6 +707,7 @@ export function Inspector({ onScroll }: { onScroll?: UIEventHandler<HTMLElement>
             </button>
           </p>
           <h2 className="mt-1.5 text-lg leading-[1.2] font-semibold">{t.title}</h2>
+          <TaskFacts taskId={t.id} />
           <ol className="mt-5">
             <Award taskId={t.id} mode={mode} d={d} />
             <Signed taskId={t.id} mode={mode} d={d} />
