@@ -60,6 +60,22 @@ def test_pose_frames_round_trip_and_a_partial_frame_is_ignored():
     assert decode_frames(b"garbage" + buf) == []             # not a frame header: stop, do not raise
 
 
+def test_truncated_gzip_frames_keep_every_whole_frame(tmp_path):
+    """A frames.bin.gz cut anywhere (even just its 8-byte trailer) still gives every frame that decompresses."""
+    poses = np.arange(7, dtype=np.float32).reshape(1, 7)
+    raw = b"".join(encode_frame(i, 0.02 * i, 0.02 * i, i, poses) for i in range(100))
+    gz = gzip.compress(raw, mtime=0)
+    (tmp_path / FRAMES_GZ).write_bytes(gz[:-8])                    # no trailer
+    assert len(read_frames(tmp_path)[1]) == 100
+    counts = []
+    for cut in range(0, len(gz) + 1, 7):
+        (tmp_path / FRAMES_GZ).write_bytes(gz[:cut])
+        counts.append(len(read_frames(tmp_path)[1]))
+    assert counts == sorted(counts) and counts[-1] == 100            # never fewer frames from more bytes
+    (tmp_path / FRAMES_GZ).write_bytes(gz[:len(gz) // 2] + b"\x00" * 64)   # damaged after the middle
+    assert 0 < len(read_frames(tmp_path)[1]) < 100
+
+
 # ------------------------------------------------------------------------------------ readers
 def _write_lines(path: Path, lines: list[bytes]) -> None:
     path.mkdir(parents=True, exist_ok=True)
@@ -281,6 +297,8 @@ def test_a_crash_mid_mission_leaves_a_readable_incomplete_run(runs_in):
     d = _only_run(runs_in)
     info = recording_info(d)
     assert info.state == "incomplete" and not info.has_result
+    graph = json.loads((d / "taskgraph.json").read_text())
+    assert info.run["graph_hash"] == graph["hash"] and info.run["complete"] is False
     kinds = [r["kind"] for r in read_events(d).records]
     assert {"bidding", "message", "commit"} <= set(kinds) and "result" not in kinds
     _, frames = read_frames(d)
