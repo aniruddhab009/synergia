@@ -115,3 +115,17 @@ test("the inspector is resized from the keyboard or by dragging, and keeps its w
   );
   await axe(page);
 });
+
+test("the narration is in the check view, up to the playhead and never ahead of it", async ({ page }) => {
+  await page.goto("/runs/uc2_ex2_success?view=check&seq=5");
+  const block = page.locator("details").filter({ hasText: /lines so far/ });
+  await expect(block.locator("summary")).toHaveText("4 lines so far");
+  await block.locator("summary").click();
+  await expect(block).toContainText("THE ROBOT TEAM");
+  await expect(block).not.toContainText("ViperX 300 S on TidyBot base"); // its line is record 6
+
+  await page.goto("/runs/uc2_ex2_success?view=check");
+  await expect(page.locator("details summary").filter({ hasText: /lines so far/ })).toHaveText(
+    "66 lines so far",
+  );
+});

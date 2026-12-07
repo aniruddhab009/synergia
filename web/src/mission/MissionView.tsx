@@ -334,7 +334,7 @@ function Frame() {
     <div
       ref={root}
       data-mode={mode}
-      className="relative grid h-screen min-h-[800px] min-w-[1280px] grid-cols-[minmax(0,1fr)_400px] overflow-hidden bg-page font-sans text-ink min-[1366px]:grid-cols-[minmax(0,1fr)_440px]"
+      className="relative grid h-screen min-h-[720px] min-w-[1280px] grid-cols-[minmax(0,1fr)_400px] overflow-hidden bg-page font-sans text-ink min-[1366px]:grid-cols-[minmax(0,1fr)_440px]"
       style={{
         gridTemplateRows: `48px 40px minmax(0,1fr) ${TL}px`,
         gridTemplateColumns: cols,

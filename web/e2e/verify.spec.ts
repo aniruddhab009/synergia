@@ -116,3 +116,22 @@ test("flow 5: the fixtures' verdicts, where the browser and Python differ", asyn
   await expect(row(page, "Signed records")).toContainText("No ledger");
   await axe(page);
 });
+
+test("a run whose signed records fail says so outside the check view too: the top bar and the signed step", async ({
+  page,
+}) => {
+  await page.goto("/runs/tampered_award?task=t1&q=signed");
+  await expect(page.getByRole("banner")).toContainText("Signed records: not verified");
+  const inspector = page.getByRole("complementary", { name: "Inspector" });
+  await expect(inspector).toContainText("but the signatures do not check out");
+  await expect(inspector).toContainText("Python could not verify these signatures.");
+  await expect(inspector).toContainText("Python re-derived the award from the signed bids: it differs.");
+  await expect(inspector).not.toContainText("it matches");
+
+  // a sound run claims neither
+  await page.goto("/runs/uc2_ex2_success?task=t1&q=signed");
+  await expect(page.getByRole("complementary", { name: "Inspector" })).toContainText(
+    "Python re-derived the award from the signed bids: it matches.",
+  );
+  await expect(page.getByRole("banner")).not.toContainText("not verified");
+});

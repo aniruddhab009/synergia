@@ -152,7 +152,7 @@ export function RunsPage() {
                   Instruction
                 </th>
                 <th scope="col" className="pb-2 font-normal">
-                  Outcome
+                  Physical outcome
                 </th>
                 <th scope="col" className="pr-4 pb-2 text-right font-normal">
                   Duration

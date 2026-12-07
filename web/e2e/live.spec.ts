@@ -70,3 +70,43 @@ test("change set-up starts from the session's own workspace and team, even an ed
   await expect(aside).toContainText("2 of at most 6");
   await axe(page);
 });
+
+test("a ready-made instruction fills the box to edit; the reader is chosen beside it; history lists past missions", async ({
+  page,
+}) => {
+  const live = await mockLive(page, {
+    onMission: () => ({ mission: 2, run_id: null, confirm: false }),
+  });
+  await page.route("**/api/providers", (route) =>
+    route.fulfill({
+      json: [
+        { name: "openrouter", model: "some/model", ready: true },
+        { name: "groq", model: "other/model", ready: false },
+      ],
+    }),
+  );
+  await page.goto("/mission");
+  const panel = page.getByRole("complementary", { name: "Instruction" });
+  // the session's earlier mission
+  await expect(panel).toContainText("put box b on station 3");
+
+  await panel.getByRole("button", { name: "Return all three objects" }).click();
+  const box = page.getByLabel("What should the robots do?");
+  await expect(box).toHaveValue("put block a on pickup a, box b on pickup b and cylinder c on pickup c");
+  await expect(box).toBeFocused();
+
+  const reader = panel.getByRole("combobox", { name: /Read by/ });
+  await expect(reader.locator("option", { hasText: "groq" })).toBeDisabled();
+  await expect(panel.locator("[data-keys]")).toContainText(".env");
+  await reader.selectOption("openrouter");
+  await box.press("Enter");
+  await expect
+    .poll(() => live.sent.at(-1)?.body)
+    .toEqual({
+      text: "put block a on pickup a, box b on pickup b and cylinder c on pickup c",
+      provider: "openrouter",
+      model: "some/model",
+      confirm: false,
+    });
+  await axe(page);
+});

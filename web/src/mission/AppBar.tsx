@@ -135,7 +135,8 @@ export function AppBar() {
   const drawer = useMission((s) => s.runsDrawer);
   const setDrawer = useMission((s) => s.setRunsDrawer);
   // live, the recording is incomplete because it is still being written: not an interruption to report
-  const note = live && !live.ended ? null : recordingNote(run.view.recording.state);
+  const unsigned = run.verification?.records === "not_verified" ? "Signed records: not verified" : null;
+  const note = live && !live.ended ? null : (recordingNote(run.view.recording.state) ?? unsigned);
   const outcome = live && !live.ended ? { kind: "unknown" as const, title: "In progress" } : run.view.outcome;
   return (
     <header className="col-span-2 flex h-12 min-w-0 items-center gap-[18px] border-b border-hair bg-panel px-5">

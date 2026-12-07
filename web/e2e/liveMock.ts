@@ -76,6 +76,11 @@ export async function mockLive(
     if (method === "PATCH") live.session = { ...live.session, ...req.postDataJSON() };
     return route.fulfill({ json: live.session });
   });
+  // a server that runs sessions (the API under test is replay-only)
+  await page.route("**/api/health", async (route) => {
+    const res = await route.fetch();
+    await route.fulfill({ response: res, json: { ...(await res.json()), replay_only: false } });
+  });
   await page.route("**/api/session/view", (route) =>
     live.session ? route.fulfill({ json: fixture.view }) : route.fulfill(none),
   );

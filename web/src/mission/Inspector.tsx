@@ -327,7 +327,15 @@ function Signed({ taskId, mode, d }: { taskId: string; mode: Mode; d: Derived })
       </Step>
     );
   const genesis = /^0+$/.test(c.prev ?? "");
-  const verified = run.verification?.verdict === "verified";
+  // two of the check's three verdicts, each from its own field: the signatures, and the award re-derived
+  const records = run.verification?.records;
+  const awardCheck = run.verification?.award;
+  const rederived =
+    awardCheck === "recomputed"
+      ? "Python re-derived the award from the signed bids: it matches."
+      : awardCheck === "differs"
+        ? "Python re-derived the award from the signed bids: it differs."
+        : null;
   const sig = (id: string) => {
     const g = group4(c.endorsements[id] ?? "");
     return g.length ? `${g[0]} ${g[1]} … ${g.at(-1)}` : "not recorded";
@@ -338,6 +346,7 @@ function Signed({ taskId, mode, d }: { taskId: string; mode: Mode; d: Derived })
       title={
         <>
           Signed by {c.same === c.of ? "all" : c.same} {c.of} robots
+          {records === "not_verified" ? ", but the signatures do not check out" : null}
           <Ref seq={c.seq} className="ml-auto" />
         </>
       }
@@ -377,7 +386,14 @@ function Signed({ taskId, mode, d }: { taskId: string; mode: Mode; d: Derived })
                   </>,
                 ] as [ReactNode, ReactNode],
             ),
-            ["Re-derived", verified ? "Python, from the signed bids: matches" : "Not re-derived"],
+            [
+              "Re-derived",
+              awardCheck === "recomputed"
+                ? "Python, from the signed bids: matches"
+                : awardCheck === "differs"
+                  ? "Python, from the signed bids: differs"
+                  : "Not re-derived",
+            ],
           ]}
         />
       ) : (
@@ -389,12 +405,8 @@ function Signed({ taskId, mode, d }: { taskId: string; mode: Mode; d: Derived })
               <Who id={id} plain />
             </span>
           ))}{" "}
-          signed.{" "}
-          {verified
-            ? "Python re-derived the award: it matches."
-            : run.verification?.verdict === "not_verified"
-              ? "Python could not verify this ledger."
-              : null}
+          signed. {records === "not_verified" ? "Python could not verify these signatures. " : null}
+          {rederived}
         </Body>
       )}
     </Step>
@@ -579,7 +591,7 @@ function Overview({ d }: { d: Derived }) {
   const asText = (x: unknown) => (typeof x === "string" ? x : JSON.stringify(x));
   return (
     <>
-      <p className="text-sm text-muted">Run</p>
+      <p className="text-sm text-muted">How this run ended</p>
       <h2 className="mt-1.5 text-lg leading-[1.2] font-semibold">
         <OutcomeMark kind={o.kind} title={o.title} size={17} />
       </h2>

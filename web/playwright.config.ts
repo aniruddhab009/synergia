@@ -17,7 +17,8 @@ export default defineConfig({
   // A mismatch never rewrites one; `--update-snapshots` does, on purpose.
   snapshotPathTemplate: "{testDir}/__screenshots__/{platform}/{arg}{ext}",
   updateSnapshots: "none",
-  expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.002 } },
+  // on one platform the screens render identically run to run; a changed word must not pass as noise
+  expect: { toHaveScreenshot: { maxDiffPixels: 150 } },
   use: { baseURL: `http://127.0.0.1:${WEB}`, trace: "retain-on-failure" },
   projects: [
     {

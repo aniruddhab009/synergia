@@ -68,7 +68,8 @@ function Ranking({ round: r, committed }: { round: Round; committed: boolean }) 
       className="mt-4 w-full max-w-[76ch] border-collapse text-sm"
     >
       <caption className="pb-1 text-left text-xs font-semibold text-ink">
-        Every assignment, ranked{r.ranking.length >= 6 ? " (the best six)" : ""}
+        Every assignment, ranked: most tasks started, then least total energy
+        {r.ranking.length >= 6 ? " (the best six)" : ""}
       </caption>
       <thead>
         <tr className="text-xs text-faint">

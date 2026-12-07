@@ -998,18 +998,20 @@ export function Setup({
 
           <button
             type="button"
-            disabled={workspace === null || total === 0 || busy}
+            disabled={replayOnly || workspace === null || total === 0 || busy}
             onClick={() => start(false)}
             className="mt-5 h-10 w-full rounded-[8px] bg-ink text-sm font-semibold text-page disabled:opacity-50"
           >
             {busy ? "Building the world…" : current ? "Start a new session" : "Start the session"}
           </button>
           <p className="mt-2 text-xs text-faint">
-            {current
-              ? "This replaces the running session. Its recorded runs stay in Runs."
-              : edited || source?.kind === "imported"
-                ? "Starts the workspace as arranged here; the library's copy is unchanged."
-                : "Building the world takes a few seconds."}
+            {replayOnly
+              ? "Restart the server with synergia ui to start a session here."
+              : current
+                ? "This replaces the running session. Its recorded runs stay in Runs."
+                : edited || source?.kind === "imported"
+                  ? "Starts the workspace as arranged here; the library's copy is unchanged."
+                  : "Building the world takes a few seconds."}
           </p>
         </aside>
       </main>

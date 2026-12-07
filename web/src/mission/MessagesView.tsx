@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { RobotShape, robotColor, SHAPES } from "@/components/RobotMark";
 import { cn } from "@/lib/cn";
 import { joules, seconds } from "@/lib/format";
@@ -23,7 +23,10 @@ type Row =
 const num = (v: unknown) => (typeof v === "number" ? v : null);
 const list = (v: unknown) => (Array.isArray(v) ? v.map(String) : []);
 
-function summary(m: Message): ReactNode {
+/** "t1 → R2, t2 → R3" for each committed award's hash: what an ENDORSE agrees to. */
+type Plans = ReadonlyMap<string, string>;
+
+function summary(m: Message, plans: Plans): ReactNode {
   const b = m.body;
   switch (m.type) {
     case "REQUEST":
@@ -42,9 +45,14 @@ function summary(m: Message): ReactNode {
     }
     case "ENDORSE": {
       const h = String(b.award_hash ?? "");
+      const plan = plans.get(h);
       return (
         <>
-          Endorses award <span className="font-mono text-xs">{`${h.slice(0, 4)} ${h.slice(4, 8)}`}</span>
+          Endorses {plan ? `${plan} ` : null}
+          <span className="text-muted">
+            ({plan ? "award " : ""}
+            <span className="font-mono text-xs">{`${h.slice(0, 4)} ${h.slice(4, 8)}`}</span>)
+          </span>
         </>
       );
     }
@@ -69,6 +77,24 @@ export function MessagesView({ width }: { width: number }) {
   const run = useRun();
   const d = useMission((s) => s.derived);
   const focus = useMission((s) => s.task);
+  const plans = useMemo<Plans>(
+    () =>
+      new Map(
+        run.view.rounds.flatMap((r) =>
+          r.commit?.award_hash
+            ? [
+                [
+                  r.commit.award_hash,
+                  assignmentPairs(r.assignment ?? {})
+                    .map(([t, x]) => `${t} → ${x}`)
+                    .join(", "),
+                ],
+              ]
+            : [],
+        ),
+      ),
+    [run],
+  );
   const seekSeq = useMission((s) => s.seekSeq);
   const pause = useMission((s) => s.pause);
   const auto = useDefaultRound();
@@ -277,7 +303,7 @@ export function MessagesView({ width }: { width: number }) {
                   </button>
                   <span className={cn("min-w-0 truncate", later ? "text-muted" : "text-ink")}>
                     <span className="sr-only">{m.sender}: </span>
-                    {later ? "ahead" : summary(m)}
+                    {later ? "ahead" : summary(m, plans)}
                   </span>
                   <Ref seq={m.seq} className="ml-auto" />
                 </span>
