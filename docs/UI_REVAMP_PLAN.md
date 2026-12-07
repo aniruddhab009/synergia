@@ -1,6 +1,6 @@
 # SYNERGIA: UI Revamp Implementation Plan (final, v2.1)
 
-**Date:** 7 Dec 2026 · **Baseline:** `main` at `f2d21aa` (v0.5.0) · **Status:** approved by the owner on 7 Dec 2026. v2.1 adds three verified corrections (Appendix B). The §15 questions are still open.
+**Date:** 7 Dec 2026 · **Baseline:** `main` at `f2d21aa` (v0.5.0) · **Status:** approved by the owner on 7 Dec 2026. v2.1 adds three verified corrections (Appendix B). **Amended 7 Dec for direction C**, the art direction the owner and team chose (Appendix C). The §15 questions are still open.
 
 **Inputs:**
 - my first draft (v1);
@@ -314,7 +314,9 @@ Contrast at L = 0.66: ≈ 6.2:1 on graphite and ≈ 5.4:1 on slate-2 (AA normal 
 
 **Palette, light "paper" theme** (report figures, daylight rooms): white `oklch(0.995 0 0)`, ink `oklch(0.22 0.01 255)` ≈ 16.8:1, muted `0.45` ≈ 7.2:1, faint `0.52` ≥ 4.6:1 on every surface. **Not cream** (a generated-design default).
 
-**Robots (at most 6, matching the team limit):** Okabe–Ito hues, re-balanced in OKLCH to equal lightness (L 0.74 on dark, 0.52 on light), each paired with a **shape marker**: R1 ● orange, R2 ▲ sky, R3 ■ bluish-green, R4 ◆ yellow, R5 ⬟ blue, R6 ✚ vermilion. Identity = short ID + shape + colour, always together [review §2].
+**Robots (at most 6, matching the team limit):** Okabe–Ito hues, re-balanced in OKLCH to equal lightness (L 0.74 on dark, 0.52 on light), each paired with a **shape marker**: R1 ● orange, R2 ▲ sky, R3 ■ bluish-green, R4 ◆ yellow, R5 ⬟ **reddish purple**, R6 ✚ vermilion. Identity = short ID + shape + colour, always together [review §2].
+
+**R5 (amended 7 Dec, C1):** `oklch(0.74 0.14 340)` dark, `oklch(0.52 0.13 340)` light. Okabe–Ito blue at equal lightness sat 2.1 OKLab ΔE×100 from R2's sky under deuteranopia, which is all but identical. Hue 340 is 17.3 / 8.1 / 6.2 (normal / protanopia / deuteranopia) from its nearest neighbour in the dark theme and 15.0 / 7.6 / 5.5 in the light theme [measured: `web/src/design/tokens.test.ts`, Machado 2009 at severity 1]. R1 ● and R4 ◆ stay close under deuteranopia (an Okabe–Ito pair at equal lightness), and their shapes carry identity there.
 
 **Outcomes** (icon + word, never colour alone):
 
@@ -335,7 +337,8 @@ These match the Workbench's five-way split (§6.4).
 **Planned vs observed:** planned routes, ghosts and targets are **dashed**; observed positions and paths are **solid** [review §2].
 
 **Contrast policy:**
-- WCAG 2.2 AA is the requirement, checked on the **composited** colours: text over 3D is placed on an opaque `slate-1` label backing.
+- WCAG 2.2 AA is the requirement, checked on the **composited** colours: text over 3D is placed on an opaque `slate-1` (or `graphite`) label backing.
+- axe cannot parse OKLCH and reports colour contrast as incomplete, so the e2e suite resolves computed colours through a canvas and asserts ≥ 4.5:1 itself (C2).
 - APCA is advisory [Vercel]: body Lc ≥ 75, secondary ≥ 60.
 
 **Type:**
@@ -353,29 +356,31 @@ These match the Workbench's five-way split (§6.4).
 ### 5.3 Layout: the mission view
 
 ```
-┌ top bar: [mode chip: LIVE | REPLAY | EDITED COPY]  workspace  team chips  sim clock  speed  link status ┐
-├──────────┬────────────────────────────────────────────────┬───────────────────────────────────────────┤
-│ Pipeline │                                                │ Inspector                                 │
-│ ① Set-up │        3D stage  (or 2D plan view when         │  answers one question at a time:          │
-│ ② Instr. │        WebGL is off / unavailable)             │  who got it and why · what peers signed · │
-│ ③ Underst│                                                │  what physically happened                 │
-│ ④ Decomp │                                                │  + the active stage's panel               │
-│ ⑤ Bidding│                                                │                                           │
-│ ⑥ Alloc. │                                                │                                           │
-│ ⑦ Execute│                                                │                                           │
-│ ⑧ Check  │                                                │                                           │
-├──────────┴────────────────────────────────────────────────┴───────────────────────────────────────────┤
-│ Timeline: robot lanes · message-count ticks · round & commit markers · ◀ ▶ event · time entry · ▶/❚❚ │
-└────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌ top bar: wordmark · Runs / run · instruction (goal phrases linked) · Explain|Expert · outcome   ┐
+├ pipeline: ▔▔Set-up▔▔ ▔Instruction▔ ▔Understanding▔ ▔Decomposition▔ ▔Bidding▔ ▔Allocation▔ … ┤
+├──────────────────────────────────────────────────────────┬─────────────────────────────────────┤
+│                                                          │ Inspector                           │
+│        3D stage  (or 2D plan view when                   │  a decision chain, driven by the    │
+│        WebGL is off / unavailable)                       │  playhead: who got it and why ·     │
+│        labels on opaque backings                         │  what peers signed · what           │
+│                                                          │  physically happened                │
+├──────────────────────────────────────────────────────────┤  (record peek opens beside it)      │
+│ Timeline: ❚❚ time · rounds · robot lanes · message ticks · playhead                            │
+│ shortcut strip: Space · ←/→ · ⇧←/→ · 1–8 · ⌘K · ?        │                                     │
+└──────────────────────────────────────────────────────────┴─────────────────────────────────────┘
 ```
+
+**Pipeline placement (amended 7 Dec, C3):** a thin progress bar of eight labelled segments under the top bar, not a left column: it keeps the stage's width at laptop sizes. Done stages are muted, the active one is ink. Each stage's one-line summary ("9 bids in 2 rounds") is a tooltip on hover and focus, never shown at rest. The inspector is 440 px wide at 1366 px and up, 400 px below; the frame is fluid from 1280 × 800.
 
 **One focal point per stage [review §2]. Panel boundaries never move; emphasis does:**
 
 | Stage | The focal point |
 |---|---|
-| Bidding / allocation | The decisive row in the inspector is accented; unrelated scene labels dim to 40% |
+| Bidding / allocation | The decisive row in the inspector is accented; unrelated scene graphics fade (see the dimming rule below) |
 | Execution | The selected object, its holder and its destination are emphasised |
 | Check | The evaluator verdict and its reason lead |
+
+**Linked views and the dimming rule (amended 7 Dec, C4).** Hovering or selecting a task anywhere (its phrase in the instruction, its span in the timeline, its label on the stage) lights up the same task everywhere: its object, its target, its robot and its span stay at full strength. The rest is quieted by **fading graphics only**: shapes to 45% opacity and timeline bars to a 12% tint of the robot colour. **Text never dims below `ink-faint`**, on an opaque backing. The old "dim to 40%" rule put text at 3.73:1 (muted) and 3.10:1 (faint), both below AA [measured]. Quieted text now measures 5.0–6.3:1 in the dark theme and 5.1–5.9:1 in the light theme, where quiet timeline labels use `ink-muted` because `ink-faint` on the light tint is 4.4:1 [measured, `web/e2e/gallery.spec.ts`].
 
 **Mode is always visible.** LIVE, REPLAY (with the run ID) and EDITED COPY have different chip treatments, and REPLAY adds a thin frame around the stage [source: keep live, replayed and cached visibly different].
 
@@ -389,6 +394,7 @@ These match the Workbench's five-way split (§6.4).
   2. the inspector changing question;
   3. **the commitment lock-in** (the one orchestrated moment).
 - Durations: 120 ms (micro), 200–280 ms (panels), a spring for the lock-in.
+- **The lock-in, specified (amended 7 Dec, C5).** When the playhead crosses (or a live run receives) the COMMIT record: the Signed step's signer marks tick in about 80 ms apart; the shortened block hash settles from scrambled to final characters in about 400 ms (a fade under reduced motion); one paper-white ring closes around the signers on the stage, then fades. **Nothing of it stays on screen**: at rest the view is unchanged.
 - Animations are interruptible.
 - `prefers-reduced-motion` replaces movement with fades.
 - **Nothing animates without a cause.**
@@ -399,6 +405,7 @@ These match the Workbench's five-way split (§6.4).
 - The timeline shows **count ticks per type at each `t`**, so equal-`t` bursts read as counts.
 - Rings are shown during the bidding stage and hidden during execution by default (a toggle).
 - **Acceptance:** displayed counts equal record counts for every `t`, including shared-`t` bursts.
+- **In direction C (amended 7 Dec, C6, accepted by the owner):** the timeline keeps C's calm. Each recorded instant is a short tick on the axis whose tooltip and accessible name give the counts per type; instants under 0.5 s apart share a tick and keep each count ("1+7"). The header shows the total ("2 rounds, 17 messages"). Visible per-instant numerals belong to the Bidding stage, next to the broadcast rings.
 
 ### 5.5 Interaction rules (from Vercel's guidelines and WCAG 2.2, adopted as acceptance criteria)
 
@@ -555,6 +562,13 @@ Select a task in the scene, the DAG, the task list or the timeline. All views ke
 
 **Every sentence in the inspector links to the record behind it** (it sets `record_seq` and highlights the record) [source §3.1].
 
+**The decision chain is driven by the playhead (amended 7 Dec, C7).** The three answers are steps on a rail. Steps the playhead has passed are settled (solid dot); steps ahead of it are quiet (dashed dot, "Goal check, ahead", with its Jump button). Replay then reads like the decision forming. Nothing after the playhead leaks: a round allocated later draws no route.
+
+**Explain and Expert (amended 7 Dec, C8):** one switch in the top bar, the same three steps in both.
+- **Explain** (default): sentences, values to 1 decimal place, records as `#seq` links. Hashes appear only in the record peek, shortened (`dcdb 5bc7 cbb5 844d … 0753`). Explain must fit without scrolling at 1280 × 800.
+- **Expert:** adds ruled key/value rows with exact values. Award: criterion, both whole-round plans at 3 decimal places, margin ("predicted, uncalibrated"), the bids with their `seq`, and each exclusion reason verbatim. Signed: the block hash in 4-character groups, the previous block, each signature shortened with its ENDORSE `seq`, and the re-derivation. Outcome: the outcome event with its `seq`, and the goal atom. The inspector may scroll in Expert.
+- **Record peek:** clicking a `#seq` opens the record beside the inspector, not over it: it may not cover any scene label or the HUD (12 px margin). Search right-aligned to the stage edge first, then left-aligned, taking the free position nearest the link. A dotted connector runs from the peek to the step's dot, never across heading text. It has previous/next, Copy ("Copied" inline), Open in records, and closes with Esc.
+
 ### 7.7 Execution
 
 - Per-robot cards: phase in plain words, current task, energy so far (measured, motor work).
@@ -579,6 +593,7 @@ Select a task in the scene, the DAG, the task list or the timeline. All views ke
 - Driven by the same pose buffer, using x/y and yaw.
 - Shown automatically when WebGL is unavailable or fails, and available as a toggle.
 - **Acceptance:** a complete award inspection with WebGL disabled [review §3].
+- **Metric precision (amended 7 Dec, C9):** distances in metres from the real coordinates (dimension lines such as "1.50 m, carry"), styled like the mission view. No pastel footprints, title block or heavy rulers: precision without decoration.
 
 ---
 
@@ -1015,3 +1030,20 @@ One phase per conversation, one or two PRs per phase, in order.
 | B2 | §6.4 | `REJECTED` covers an LLM provider failure, a rejected instruction and no eligible robot. Mapping them all to "infeasible" would tell faculty the team lacked capability when the provider failed. | **Yes** (`pipeline.py:145`, `:153`, `:213`) | A structured `cause` is recorded at each branch, and each cause has its own explanation and fixture. Legacy runs are mapped only where unambiguous (the `no robot can do it:` prefix); otherwise "Rejected: cause not recorded". A rejected instruction is shown as *not started*; a provider failure as an *infrastructure error*. |
 | B3 | §9.3 | v2 said *each* signed payload names the award hash, which would have made the browser reject valid BID_SETs. Rebuilding Python's bytes from parsed JSON is the hard part; hashing stored bytes is not. | **Yes** (`ledger.verify_blocks`: BID_SET is checked for type/sender/round/graph; ENDORSE also for award hash and bid digest; the bid digest is over signature hex) | Checks are specified by message type, mirroring Python. New runs store the exact signed bytes (`payload_hex`, `taskgraph.canonical.json`), so the browser hashes bytes and never re-encodes. The canonical-byte fixtures are committed in Phase 0; the Python-compatible encoder is an optional Phase 4 stretch used only for legacy runs. |
 
+## Appendix C: Amendments for direction C (7 Dec 2026)
+
+Three art directions were built as static 1440 × 900 frames (`docs/explorations/2026-12-07/`). The owner and team chose **C, "Linked"**, unanimously; its frame `c-linked.html` is the reference for the build. **The bar is C's calm: nothing may add density at rest.**
+
+| # | Where | Amendment |
+|---|---|---|
+| C1 | §5.2 | R5 becomes reddish purple, hue 340, at the same lightness; measured under colour-vision simulation. |
+| C2 | §5.2 | Contrast over OKLCH is asserted from computed colours in the e2e suite, because axe cannot read OKLCH. |
+| C3 | §5.3 | The pipeline is a thin top progress bar, not a left column; stage summaries are tooltips. |
+| C4 | §5.3 | Linked views; quieting fades graphics only, and text never drops below `ink-faint` (replaces "dim to 40%"). |
+| C5 | §5.4 | The commitment lock-in is transient: signer ticks, the hash settling and one ring, then nothing at rest. |
+| C6 | §5.4 | Message counts per instant sit in the timeline's tooltips and accessible names, with the total shown. Accepted by the owner, 7 Dec. |
+| C7 | §7.6 | The inspector's decision chain is driven by the playhead (settled vs ahead); no future leaks. |
+| C8 | §7.6 | Explain/Expert defined; the record peek and its placement rule. |
+| C9 | §7.9 | The 2D plan view carries metric precision, in the mission view's style. |
+
+Decided against, to keep C calm: a hero number at display size, floor base rings, a distance gauge, a visible ⌘K field, 1-second minor ticks. Robot materials on the Phase 2 stage stay the original model colours.

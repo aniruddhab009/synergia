@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>Direction B: Blueprint, the engineering drawing</title>
+<link rel="stylesheet" href="assets/base.css">
+<style>
+  .top { left: 0; top: 0; width: 1440px; height: 48px; display: flex; align-items: center; gap: 20px; padding: 0 20px;
+    border-bottom: 1px solid var(--rule); }
+  .word { font-weight: 600; font-size: 15px; }
+  .instr { flex: 1; font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .instr q { color: var(--ink); }
+  .search { display: flex; align-items: center; gap: 8px; width: 270px; white-space: nowrap; height: 30px; padding: 0 6px 0 10px; border: 1px solid var(--rule);
+    border-radius: 6px; color: var(--faint); font-size: 13px; }
+  .search .kbd { margin-left: auto; }
+  .ok { color: var(--ok); display: inline-flex; gap: 6px; align-items: center; font-weight: 500; font-size: 13px; }
+
+  .rail { left: 0; top: 48px; width: 184px; height: 852px; border-right: 1px solid var(--rule); padding: 18px 12px; }
+  .rail ol { list-style: none; position: relative; }
+  .rail ol::before { content: ""; position: absolute; left: 21px; top: 16px; bottom: 16px; width: 1px; background: var(--rule); }
+  .rail li { position: relative; display: grid; grid-template-columns: 22px 1fr; column-gap: 10px; padding: 8px 8px; border-radius: 8px; }
+  .rail .n { grid-row: span 2; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 500;
+    background: var(--page); border: 1px solid var(--rule); color: var(--muted); }
+  .rail .t { font-size: 13px; font-weight: 500; }
+  .rail .s { font-size: 12px; color: var(--faint); }
+  .rail .on { background: var(--raised); }
+  .rail .on .n { background: var(--ink); border-color: var(--ink); color: var(--page); }
+
+  .draw { left: 184px; top: 48px; width: 856px; height: 696px; }
+  .tl { left: 184px; top: 744px; width: 856px; height: 156px; border-top: 1px solid var(--rule); }
+
+  .insp { left: 1040px; top: 48px; width: 400px; height: 852px; border-left: 1px solid var(--rule); padding: 22px 24px; }
+  .meta { display: flex; gap: 12px; font-size: 13px; color: var(--muted); align-items: center; }
+  .insp h1 { margin-top: 6px; font-size: 20px; }
+  .hero { display: flex; align-items: baseline; justify-content: space-between; margin-top: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--ink); }
+  .who { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .who b { font-size: 24px; font-weight: 600; }
+  .big { font-size: 44px; line-height: 1; font-weight: 500; }
+  .spec { display: grid; grid-template-columns: 112px 1fr; font-size: 13px; }
+  .spec dt, .spec dd { padding: 8px 0; border-bottom: 1px solid var(--rule); }
+  .spec dt { color: var(--muted); }
+  .spec dd { display: flex; align-items: center; gap: 8px; }
+  .spec .r { margin-left: auto; }
+  .ref { font-family: "Plex Mono"; font-size: 12px; color: var(--faint); }
+  h2 { margin-top: 22px; margin-bottom: 4px; font-size: 14px; display: flex; gap: 8px; align-items: center; }
+  h2 .ref { margin-left: auto; font-weight: 400; }
+  .sig { display: grid; grid-template-columns: 52px 1fr auto auto; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--rule); font-size: 13px; }
+  .sig .mono { font-size: 12px; color: var(--muted); }
+  .btn { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--ink); font-size: 13px; font-weight: 500; }
+</style>
+</head>
+<body>
+<main class="frame">
+  <header class="abs top">
+    <span class="word">Synergia</span>
+    <span class="faint" style="font-size:13px">Runs&nbsp;&nbsp;/&nbsp;&nbsp;<span class="muted">uc2_ex2_success</span></span>
+    <p class="instr"><span class="faint">Instruction&nbsp;&nbsp;</span><q id="q"></q></p>
+    <span class="search"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5"/></svg>Jump to task, record, time<span class="kbd">⌘K</span></span>
+    <span class="ok"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="6.6"/><path d="M5 8.2l2 2 4-4.2"/></svg>Goal reached</span>
+  </header>
+  <nav class="abs rail" aria-label="Pipeline stages"><ol id="rail"></ol></nav>
+  <section class="abs draw" aria-label="Plan drawing"><svg id="dw" width="856" height="696" viewBox="0 0 856 696"></svg></section>
+  <section class="abs tl" aria-label="Timeline"><svg id="tl" width="856" height="156" viewBox="0 0 856 156"></svg></section>
+  <aside class="abs insp" aria-label="Inspector" id="insp"></aside>
+</main>
+<script src="assets/data.js"></script>
+<script src="assets/kit.js"></script>
+<script>
+html("#q", R.source.text);
+html("#rail", [
+  ["Set-up", "3 robots, 3 objects"], ["Instruction", "1 sentence, accepted"], ["Understanding", "3 goals"], ["Decomposition", "3 tasks"],
+  ["Bidding", "9 bids in 2 rounds"], ["Allocation", "2 signed blocks"], ["Execution", "46.16 s"], ["Check", "3 of 3 goals met"],
+].map(([t, s], i) => `<li class="${t === "Allocation" ? "on" : ""}"><span class="n">${i + 1}</span><span class="t">${t}</span><span class="s">${s}</span></li>`).join(""));
+
+// ---- the drawing: top-down, metres, drawn from scene.json -------------------------------------------
+const K = 140, OX = 428, OY = 350, Y0 = 0.75;
+const px = (x) => OX + x * K, py = (y) => OY - (y - Y0) * K;
+const Xmin = -2.4, Xmax = 2.4, Ymin = -1.25, Ymax = 2.75;
+const ink = "var(--ink)";
+let d = `<defs>${R.robots.map((r) => `<marker id="a${r.id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1L10 5L0 9" fill="none" stroke="${color(r.id)}" stroke-width="1.6"/></marker>`).join("")}
+  <marker id="dim" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M2 8L8 2" stroke="${ink}" stroke-width="1.2"/></marker></defs>`;
+// grid: 10 cm, 50 cm, 1 m
+for (let v = Xmin; v <= Xmax + 1e-9; v += 0.1) { const m = Math.abs(v - Math.round(v)) < 1e-6, h = Math.abs(v * 2 - Math.round(v * 2)) < 1e-6;
+  d += `<line x1="${px(v)}" y1="${py(Ymax)}" x2="${px(v)}" y2="${py(Ymin)}" stroke="${ink}" stroke-opacity="${m ? 0.14 : h ? 0.08 : 0.035}"/>`; }
+for (let v = Ymin; v <= Ymax + 1e-9; v += 0.1) { const m = Math.abs(v - Math.round(v)) < 1e-6, h = Math.abs(v * 2 - Math.round(v * 2)) < 1e-6;
+  d += `<line x1="${px(Xmin)}" y1="${py(v)}" x2="${px(Xmax)}" y2="${py(v)}" stroke="${ink}" stroke-opacity="${m ? 0.14 : h ? 0.08 : 0.035}"/>`; }
+d += `<rect x="${px(Xmin)}" y="${py(Ymax)}" width="${(Xmax - Xmin) * K}" height="${(Ymax - Ymin) * K}" fill="none" stroke="${ink}" stroke-opacity="0.5"/>`;
+for (let v = -2; v <= 2; v++) d += `<text x="${px(v)}" y="${py(Ymax) - 8}" font-size="12" fill="var(--faint)" text-anchor="middle" class="tnum">${v === 0 ? "0" : `${v < 0 ? "−" : ""}${Math.abs(v)} m`}</text>`;
+for (let v = -1; v <= 2; v++) d += `<text x="${px(Xmin) - 8}" y="${py(v) + 4}" font-size="12" fill="var(--faint)" text-anchor="end" class="tnum">${v === 0 ? "0" : `${v < 0 ? "−" : ""}${Math.abs(v)} m`}</text>`;
+
+// places
+const T1 = R.tasks.t1;
+for (const [n, p] of Object.entries(R.places)) {
+  const s = 0.24 * K, tgt = n === T1.dst;
+  d += `<rect x="${px(p.x) - s / 2}" y="${py(p.y) - s / 2}" width="${s}" height="${s}" fill="var(--page)" stroke="${ink}" stroke-opacity="${tgt ? 1 : 0.45}" stroke-width="${tgt ? 1.5 : 1}"/>`;
+  if (tgt) d += `<circle cx="${px(p.x)}" cy="${py(p.y)}" r="${0.22 * K}" fill="none" stroke="${ink}" stroke-dasharray="4 3"/>
+    <line x1="${px(p.x) - 6}" y1="${py(p.y)}" x2="${px(p.x) + 6}" y2="${py(p.y)}" stroke="${ink}"/><line x1="${px(p.x)}" y1="${py(p.y) - 6}" x2="${px(p.x)}" y2="${py(p.y) + 6}" stroke="${ink}"/>`;
+  const ly = n.startsWith("station") ? py(p.y) - (tgt ? 0.22 * K + 8 : s / 2 + 8) : py(p.y) + s / 2 + 16;
+  d += `<text x="${px(p.x)}" y="${ly}" font-size="12" text-anchor="middle" fill="${tgt ? ink : "var(--muted)"}" font-weight="${tgt ? 600 : 400}">${tgt ? "Target: " : ""}${p.label}</text>`;
+}
+// objects at their start places
+const glyph = { block: (x, y) => `<rect x="${x - 4}" y="${y - 4}" width="8" height="8" fill="${ink}"/>`, box: (x, y) => `<rect x="${x - 7}" y="${y - 6}" width="14" height="12" fill="${ink}"/>`, cylinder: (x, y) => `<circle cx="${x}" cy="${y}" r="5.5" fill="${ink}"/>` };
+for (const [o, ob] of Object.entries(R.objects)) { const p = R.places[ob.start]; d += glyph[ob.kind](px(p.x), py(p.y)); }
+
+// planned routes, dashed; round 2 quieter
+const route = (t, r, w, o) => { const k = R.tasks[t], a = R.places[k.src], b = R.places[k.dst];
+  const ax = px(a.x), ay = py(a.y), bx = px(b.x), by = py(b.y), L = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / L, uy = (by - ay) / L, g = 22;
+  return `<line x1="${ax + ux * g}" y1="${ay + uy * g}" x2="${bx - ux * g}" y2="${by - uy * g}" stroke="${color(r)}" stroke-width="${w}" stroke-dasharray="7 5" opacity="${o}" marker-end="url(#a${r})"/>`; };
+d += route("t3", "R1", 1.25, 0.55) + route("t2", "R3", 1.5, 0.75) + route("t1", "R2", 2.25, 1);
+d += `<text x="${px(-0.8)}" y="${py(0.8) - 9}" font-size="12" fill="var(--faint)" text-anchor="middle">t3, round 2</text>`;
+// R2's approach, dotted
+d += `<line x1="${px(0)}" y1="${py(-0.7) - 0.3 * K}" x2="${px(0)}" y2="${py(0.8) + 22}" stroke="${color("R2")}" stroke-width="2" stroke-dasharray="0.5 5" stroke-linecap="round"/>`;
+
+// dimension lines (ISO-style ticks), offset to the right of the selected route and approach
+const dim = (x, y1, y2, label) => { const X = px(x); return `<line x1="${X}" y1="${py(y1)}" x2="${X}" y2="${py(y2)}" stroke="${ink}" stroke-width="0.8" marker-start="url(#dim)" marker-end="url(#dim)"/>
+  <line x1="${X - 14}" y1="${py(y1)}" x2="${X + 4}" y2="${py(y1)}" stroke="${ink}" stroke-width="0.6"/><line x1="${X - 14}" y1="${py(y2)}" x2="${X + 4}" y2="${py(y2)}" stroke="${ink}" stroke-width="0.6"/>
+  <text transform="translate(${X + 8},${(py(y1) + py(y2)) / 2}) rotate(-90)" font-size="12" text-anchor="middle" fill="${ink}" class="tnum">${label}</text>`; };
+d += dim(0.36, 0.8, 2.3, "1.50 m, carry");
+d += dim(0.36, -0.7, 0.8, "1.50 m, approach");
+
+// robots: footprint, identity, model
+for (const r of R.robots) {
+  const w = 0.62 * K, h = 0.56 * K, x = px(r.x), y = py(r.y);
+  d += `<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="14" fill="color-mix(in srgb, ${color(r.id)} 9%, var(--page))" stroke="${color(r.id)}" stroke-width="${r.id === "R2" ? 2 : 1.25}"/>
+    <g transform="translate(${x - 16},${y - 8})">${shape(r.id, 11).replace("<svg", '<svg y="1"')}<text x="16" y="11" font-size="14" font-weight="600" fill="${color(r.id)}">${r.id}</text></g>
+    <text x="${x}" y="${y + h / 2 + 17}" font-size="12" fill="var(--muted)" text-anchor="middle">${r.arm}</text>`;
+}
+d += `<text x="${px(0)}" y="${py(-0.7) + 0.28 * K + 34}" font-size="12" text-anchor="middle" fill="${ink}" font-weight="600">Won t1 and t3? No: won t1</text>`;
+// callout: why R1 is out (leader to the footprint)
+d += `<path d="M${px(-1.6) - 0.12 * K} ${py(-0.7) - 0.28 * K} L${px(-2.05)} ${py(0.05)} H${px(-2.3)}" fill="none" stroke="${ink}" stroke-width="0.8"/><circle cx="${px(-1.6) - 0.12 * K}" cy="${py(-0.7) - 0.28 * K}" r="2.2" fill="${ink}"/>
+  <text x="${px(-2.3)}" y="${py(0.05) - 22}" font-size="12" fill="${ink}">Payload 0.75&#8239;kg:</text><text x="${px(-2.3)}" y="${py(0.05) - 7}" font-size="12" fill="${ink}">cannot bid on t1</text>`;
+
+// title block
+const tb = [["Run", "uc2_ex2_success"], ["Stage", "6, Allocation"], ["Round", "1 of 2"], ["Ledger", `block 0, ${commit.hash.slice(0, 8)}`], ["Grid", "10 cm"], ["Drawn from", "scene.json"]];
+const tbx = px(Xmin), tby = py(Ymin) + 14, tbw = (Xmax - Xmin) * K, fr = [1.25, 1, 0.7, 1.45, 0.6, 0.85], fs = fr.reduce((a, b) => a + b), cx = fr.map((f, i) => tbx + fr.slice(0, i).reduce((a, b) => a + b, 0) / fs * tbw);
+d += `<rect x="${tbx}" y="${tby}" width="${tbw}" height="38" fill="none" stroke="${ink}" stroke-opacity="0.5"/>`;
+tb.forEach(([k, v], i) => { d += `${i ? `<line x1="${cx[i]}" y1="${tby}" x2="${cx[i]}" y2="${tby + 38}" stroke="${ink}" stroke-opacity="0.3"/>` : ""}
+  <text x="${cx[i] + 8}" y="${tby + 15}" font-size="11.5" fill="var(--faint)">${k}</text>
+  <text x="${cx[i] + 8}" y="${tby + 31}" font-size="12" fill="${ink}" ${k === "Ledger" ? 'font-family="Plex Mono"' : ""}>${v}</text>`; });
+html("#dw", d.replace(">Won t1 and t3? No: won t1<", ">Won t1<"));
+
+// ---- timeline: a ruler ---------------------------------------------------------------------------
+const X0 = 96, W = 856 - X0 - 24, x = (t) => X0 + (t / R.duration_s) * W;
+let t = `<text x="20" y="28" font-size="13" font-weight="500" fill="${ink}" class="tnum">0.00</text><text x="20" y="44" font-size="12" fill="var(--faint)">of 46.16 s</text>`;
+for (let s = 0; s <= 46; s++) { const big = s % 5 === 0; t += `<line x1="${x(s)}" y1="${14}" x2="${x(s)}" y2="${big ? 24 : 19}" stroke="${ink}" stroke-opacity="${big ? 0.6 : 0.3}"/>`;
+  if (big && s) t += `<text x="${x(s)}" y="${36}" font-size="12" fill="var(--faint)" text-anchor="middle" class="tnum">${s} s</text>`; }
+t += `<line x1="${X0}" y1="14" x2="${X0 + W}" y2="14" stroke="${ink}" stroke-opacity="0.6"/>`;
+for (const rd of R.rounds) t += `<g transform="translate(${x(rd.t)},52)"><rect x="-4" y="-4" width="8" height="8" fill="${ink}"/><text x="8" y="4" font-size="12" fill="var(--muted)">Block ${rd.commit.index}, round ${rd.round}</text></g>`;
+const sp = spans();
+R.robots.forEach((r, i) => {
+  const y = 66 + i * 22;
+  t += `<g transform="translate(20,${y + 4})">${shape(r.id, 9)}<text x="14" y="9" font-size="12" font-weight="600" fill="${color(r.id)}">${r.id}</text></g>`;
+  for (const s of sp.filter((s) => s.robot === r.id)) { const on = s.task === "t1";
+    t += `<rect x="${x(s.t0)}" y="${y}" width="${x(s.t1) - x(s.t0) - 2}" height="17" fill="${on ? color(r.id) : `color-mix(in srgb, ${color(r.id)} 12%, var(--page))`}" stroke="${color(r.id)}"/>
+      <text x="${x(s.t0) + 7}" y="${y + 12.5}" font-size="12" font-weight="500" fill="${on ? "var(--page)" : ink}">${s.task}<tspan dx="6" font-weight="400">${objLabel(R.tasks[s.task].object)} to ${placeLabel(R.tasks[s.task].dst)}</tspan></text>`; }
+});
+t += `<line x1="${x(0)}" y1="8" x2="${x(0)}" y2="${66 + 3 * 22}" stroke="${ink}" stroke-width="2"/>`;
+html("#tl", t);
+
+// ---- inspector: a spec sheet ---------------------------------------------------------------------
+const best = round1.ranking[0], next = round1.runner_up;
+const plan = (a) => Object.entries(a).map(([tk, r]) => `${tk} ${shape(r, 8)} ${r}`).join(", ");
+html("#insp", `
+  <div class="meta"><span>Task t1</span><span class="faint">Round 1</span></div>
+  <h1>Move box b from pickup b to station 2</h1>
+  <div class="hero"><span class="who">${shape("R2", 14)}<b style="color:${color("R2")}">R2</b>UR5e + 2F-85</span><span class="big tnum">${J(best.energy_J)}</span></div>
+  <dl class="spec">
+    <dt>Decided by</dt><dd><b style="font-weight:600">Total predicted energy</b><span class="r faint">tasks tied</span></dd>
+    <dt>This plan</dt><dd>${plan(best.assignment)}<span class="r tnum">${J(best.energy_J)}</span></dd>
+    <dt>Next best</dt><dd class="muted">${plan(next.assignment)}<span class="r tnum">${J(next.energy_J)}</span></dd>
+    <dt>Margin</dt><dd><span class="tnum">${J(next.energy_J - best.energy_J)}</span><span class="r faint">predicted, uncalibrated</span></dd>
+    <dt>Not eligible</dt><dd>${shape("R1", 9)}<span>R1: payload 0.75 &lt; 3.125&#8239;kg</span><a class="r ref" href="#">#43</a></dd>
+  </dl>
+  <h2>Signed by all three robots <a class="ref" href="#">#${commit.seq}</a></h2>
+  ${["R1", "R2", "R3"].map((id) => { const g = group4(commit.endorsements[id]); return `<div class="sig"><span style="display:flex;gap:6px;align-items:center;font-weight:600;color:${color(id)}">${shape(id, 9)}${id}</span><span class="mono">${g[0]} ${g[1]} … ${g.at(-1)}</span><a class="ref" href="#">#${commit.endorse_seqs[id]}</a><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="var(--ok)" stroke-width="1.8"><path d="M3 8.5l3 3 7-7"/></svg></div>`; }).join("")}
+  <div class="sig"><span class="muted">Block 0</span><span class="mono">${group4(commit.hash).slice(0, 4).join(" ")} …</span><span></span><span></span></div>
+  <p style="margin-top:10px;font-size:13px" class="muted">Python re-derived the award from the signed bids. It matches.</p>
+  <h2 style="color:var(--ok)">Goal met at 18.58&#8239;s <a class="ref" href="#">#97</a></h2>
+  <dl class="spec">
+    <dt>Box b</dt><dd style="white-space:nowrap">1.5&#8239;cm from the centre<span class="r faint">of a 12&#8239;cm pad</span></dd>
+  </dl>
+  <button class="btn" style="margin-top:14px">Jump to 18.58&#8239;s</button>`);
+</script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Synergia: three directions for the mission view (7 Dec 2026)</title>
+<link rel="stylesheet" href="assets/base.css">
+<style>
+  body { display: block; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 48px 32px 80px; }
+  h1 { font-size: 32px; }
+  .lede { margin-top: 10px; max-width: 72ch; color: var(--muted); font-size: 15px; }
+  .dir { margin-top: 56px; display: grid; grid-template-columns: 1fr; gap: 16px; }
+  .dir header { display: flex; align-items: baseline; gap: 14px; }
+  .dir h2 { font-size: 24px; }
+  .dir a.open { margin-left: auto; color: var(--ink); font-size: 13px; }
+  .dir img { width: 100%; border-radius: 10px; border: 1px solid var(--rule); display: block; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; font-size: 14px; color: var(--muted); }
+  .cols h3 { font-size: 14px; color: var(--ink); margin-bottom: 6px; }
+  .cols ul { padding-left: 18px; }
+  .cols li { margin: 3px 0; }
+  .rec { margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--rule); max-width: 80ch; color: var(--muted); font-size: 15px; }
+  .rec h2 { color: var(--ink); font-size: 24px; margin-bottom: 10px; }
+  .rec p + p { margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Three directions for the mission view</h1>
+  <p class="lede">The same moment in all three: the <code>uc2_ex2_success</code> run at the Allocation stage, task t1. Every number comes from the committed fixture. Each frame is 1440×900. These are exploration frames, not product code; open each one for the full-size page.</p>
+
+  <p style="margin-top:20px;padding:12px 16px;border:1px solid var(--ok);border-radius:10px;max-width:80ch;font-size:14px"><b style="color:var(--ok)">Decision, 7 Dec:</b> the owner and team unanimously chose <b>C. Linked</b>. A felt congested; B felt below the bar. C is final, with A's and B's strengths folded in where they keep its calm. See <code>docs/UI_REVAMP_HANDOFF_2026-12-07.md</code> §7.1.</p>
+  <section class="dir">
+    <header><h2>A. Studio</h2><span class="faint">dark, the commitment moment</span><a class="open" href="a-studio.html">Open full size</a></header>
+    <img src="shots/a-studio.png" alt="Direction A">
+    <div class="cols">
+      <div><h3>The idea</h3><ul>
+        <li>A sculptural MuJoCo still: matte grey robots, no checker floor, fog into the page colour. Team colour only on the base rings, so colour is a signal.</li>
+        <li>A faint floor grid, projected from world coordinates, that fades with depth.</li>
+        <li>The plan's one bold moment, frozen: a paper-white ring closing around the signers, three seals ticked, the block hash set in groups.</li>
+        <li>One hero number (97.2 J) and plain-sentence headings ("R2 wins on energy").</li>
+        <li>The instruction is the headline, each goal underlined in the colour of the robot that did it.</li></ul></div>
+      <div><h3>Watch out for</h3><ul>
+        <li>The 3D still is darker than the panels; label backings are needed everywhere over the scene.</li>
+        <li>The commit ring is big and drawn on the floor; in motion it must be the only thing that animates.</li>
+        <li>Pipeline as a dot rail over the empty upper floor: quiet, but it competes with the scene on busy workspaces.</li></ul></div>
+    </div>
+  </section>
+
+  <section class="dir">
+    <header><h2>B. Blueprint</h2><span class="faint">light, the engineering drawing</span><a class="open" href="b-blueprint.html">Open full size</a></header>
+    <img src="shots/b-blueprint.png" alt="Direction B">
+    <div class="cols">
+      <div><h3>The idea</h3><ul>
+        <li>A top-down drawing built from <code>scene.json</code> in metres: a 10 cm grid, rulers, robot footprints, dimension lines ("1.50 m, carry") and a title block.</li>
+        <li>The inspector as a spec sheet: ruled rows, one hero number, the signatures as a short table.</li>
+        <li>Pipeline as the plan's left column, each stage with a one-line summary of what it produced.</li>
+        <li>A ruler timeline: 1 s ticks, the ledger blocks marked on it.</li>
+        <li>A command-palette field in the top bar (⌘K).</li></ul></div>
+      <div><h3>Watch out for</h3><ul>
+        <li>No 3D: it is the plan's 2D plan view (§7.9) and the light "paper" theme, not a replacement for the stage.</li>
+        <li>The left column costs 184 px of stage width at 1440.</li>
+        <li>Dimension annotations need a layout pass on crowded workspaces.</li></ul></div>
+    </div>
+  </section>
+
+  <section class="dir">
+    <header><h2>C. Linked</h2><span class="faint">dark, one thing lights up everywhere. Chosen, final</span><a class="open" href="c-linked.html">Open full size</a></header>
+    <img src="shots/c-linked.png" alt="Direction C">
+    <div class="cols">
+      <div><h3>The idea</h3><ul>
+        <li>Hovering "box b on station 2" in the instruction lights up the box, the target, R2 and the t1 span; everything else dims to 40%.</li>
+        <li>The playhead (10.42 s) drives the inspector: past steps are settled, the goal check is shown as ahead.</li>
+        <li>Record peek: #54 opens the record beside the inspector, with previous and next, without leaving the view.</li>
+        <li>Pipeline as a thin progress bar; a shortcut strip under the timeline; an Explain/Expert switch.</li></ul></div>
+      <div><h3>Watch out for</h3><ul>
+        <li>Resolved on 7 Dec: the still is now rendered from the recorded poses at 10.42 s, dimmed text stays at 4.5:1 or more, the peek never covers a label, Explain/Expert works (<a href="c-linked.html?mode=expert">Expert</a>), and it fits at <a href="c-linked.html?w=1280&amp;h=800">1280×800</a>.</li>
+        <li>See the handoff, §7.2, for every fix and decision.</li></ul></div>
+    </div>
+  </section>
+
+  <section class="rec">
+    <h2>Recommendation before the decision</h2>
+    <p>Not one of the three, but a combination that the plan already allows for. Use <b>A's look for the dark mission view</b> (the studio stage, the hero number, the commitment moment). Use <b>B as the Plan view and the light paper theme</b> (§7.9, and report figures in §8). Make <b>C's behaviour the rule in both</b>: linked hover and selection, a playhead-driven inspector, record peek, ⌘K and the shortcut map.</p>
+    <p>Decisions for the owner: the pipeline as top rail, left column or progress bar; the R5 colour; whether the hero number and sentence headings replace the decision-chain rail.</p>
+  </section>
+</div>
+</body>
+</html>

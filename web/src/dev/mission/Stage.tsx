@@ -1,35 +1,28 @@
-import { useLayoutEffect, useRef, useState } from "react";
 import { RobotShape, robotColor } from "@/components/RobotMark";
 import { cn } from "@/lib/cn";
-import { seconds } from "@/lib/format";
-import { awardOf, data, type Pt, robotById, task } from "../data";
+import { kg, seconds } from "@/lib/format";
+import {
+  awardOf,
+  data,
+  objectLabel,
+  outcomeEvent,
+  type Pt,
+  placeLabel,
+  robotById,
+  task,
+  taskPhase,
+} from "../data";
 import stageDark from "../stage-dark.jpg";
 import stageLight from "../stage-light.jpg";
 
 const ST = data.stage;
-const MODEL: Record<string, string> = { vx300s: "ViperX 300 S", ur5e: "UR5e", gen3: "Kinova Gen3" };
+/** A place label moves beside its ring when a robot stands on the ring's near side (image pixels). */
+const OCCUPIED_PX = 80;
 
-/** The CSS object-fit: cover transform, so HTML labels land on the projected pixels of the still. */
-function useCover() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [box, setBox] = useState({ s: 1, ox: 0, oy: 0 });
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const measure = () => {
-      const { width: cw, height: ch } = el.getBoundingClientRect();
-      const s = Math.max(cw / ST.width, ch / ST.height);
-      setBox({ s, ox: (cw - ST.width * s) / 2, oy: (ch - ST.height * s) / 2 });
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  return { ref, at: ([x, y]: Pt) => ({ left: x * box.s + box.ox, top: y * box.s + box.oy }) };
-}
+const num2 = new Intl.NumberFormat("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const pts = (a: Pt[]) => a.map((p) => p.join(",")).join(" ");
 
-/** Shorten a segment by `d` image pixels at each end, so it starts and stops clear of the markers. */
+/** Shorten a segment by `d` pixels at each end, so it starts and stops clear of the markers. */
 function inset(a: Pt, b: Pt, d: number): [Pt, Pt] {
   const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
   const ux = (b[0] - a[0]) / len;
@@ -40,205 +33,215 @@ function inset(a: Pt, b: Pt, d: number): [Pt, Pt] {
   ];
 }
 
+/** Labels over the scene sit on an opaque backing (plan §5.2). Dimmed ones fade their graphics, never their
+ *  text: text stays at ink-faint, which keeps 4.5:1 on every backing. */
+const chip = "absolute rounded px-1.5 py-px text-xs whitespace-nowrap";
+
+/** The recorded scene at the playhead, cover-fitted to the stage, with the overlays projected onto it.
+ *  `focus` is the linked task: it, its object, its places and its robot stay at full strength. */
 export function Stage({
   theme,
-  selected,
-  cursor,
+  width,
+  height,
+  focus,
+  now,
 }: {
   theme: "dark" | "light";
-  selected: string;
-  cursor: number;
+  width: number;
+  height: number;
+  focus: string;
+  now: number;
 }) {
-  const { ref, at } = useCover();
-  const sel = task(selected);
-  const winner = awardOf(selected).robot;
-  const routes = data.rounds.flatMap((r) => Object.entries(r.assignment).map(([t, robot]) => ({ t, robot })));
-  const ring = ST.rings[sel.dst] ?? [];
+  const s = Math.max(width / ST.width, height / ST.height);
+  const ox = (width - ST.width * s) / 2;
+  const oy = (height - ST.height * s) / 2;
+  const at = ([x, y]: Pt): Pt => [x * s + ox, y * s + oy];
+
+  const t = task(focus);
+  const winner = awardOf(focus).robot;
+  const wn = robotById(winner).n;
+  const end = outcomeEvent(focus);
+  // planned routes of the other tasks allocated by now and not yet finished; never the future (no leaks)
+  const others = Object.values(data.tasks).filter((x) => x.id !== focus && taskPhase(x.id, now) === "active");
+  const box = ST.objects[t.object] as Pt;
+  const target = ST.places[t.dst] as Pt;
+  const onTarget = Math.hypot(box[0] - target[0], box[1] - target[1]) <= 30;
+  const ring = (ST.rings[t.dst] ?? []).map(at);
+  const occupied = (p: Pt) =>
+    Object.values(ST.robots).some((r) => Math.hypot(r[0] - p[0], r[1] - p[1]) < OCCUPIED_PX);
+  const marker = (id: string) => `head-${theme}-${width}-${id}`;
+
   return (
-    <section aria-label="Stage" ref={ref} className="relative min-w-0 flex-1 overflow-hidden bg-page">
+    <section aria-label="Stage" className="relative overflow-hidden bg-page" style={{ width, height }}>
       <img
         src={theme === "dark" ? stageDark : stageLight}
-        alt={`The ${data.source.workspace_title} workspace at ${seconds(cursor)}: three mobile manipulators in front of three pickups and three stations.`}
-        className="absolute inset-0 size-full object-cover"
+        alt={`The ${data.source.workspace_title} workspace at ${seconds(ST.t)}: ${winner} at ${placeLabel(t.dst)} with ${objectLabel(t.object)}.`}
+        className="absolute max-w-none"
+        style={{ left: ox, top: oy, width: ST.width * s, height: ST.height * s }}
       />
-      <svg
-        aria-hidden="true"
-        viewBox={`0 0 ${ST.width} ${ST.height}`}
-        preserveAspectRatio="xMidYMid slice"
-        className="pointer-events-none absolute inset-0 size-full"
-      >
+      <svg aria-hidden="true" width={width} height={height} className="pointer-events-none absolute inset-0">
         <defs>
           {data.robots.map((r) => (
             <marker
               key={r.id}
-              id={`head-${r.id}`}
+              id={marker(r.id)}
               viewBox="0 0 10 10"
               refX="8"
               refY="5"
-              markerWidth="4"
-              markerHeight="4"
+              markerWidth="5"
+              markerHeight="5"
               orient="auto"
             >
-              <path d="M0,0L10,5L0,10z" fill={robotColor(r.n)} />
+              <path d="M0 0L10 5L0 10z" fill={robotColor(r.n)} />
             </marker>
           ))}
         </defs>
-        {/* planned routes, dashed: the selected task at full strength, the others quiet */}
-        {routes.map(({ t, robot }) => {
-          const tk = task(t);
-          const from = ST.places[tk.src];
-          const to = ST.places[tk.dst];
-          if (!from || !to) return null;
-          const [a, b] = inset(from, to, 34);
-          const on = t === selected;
+        {others.map((x) => {
+          const robot = awardOf(x.id).robot;
+          const [a, b] = inset(at(ST.places[x.src] as Pt), at(ST.places[x.dst] as Pt), 20);
           return (
             <line
-              key={t}
+              key={x.id}
+              data-route={x.id}
               x1={a[0]}
               y1={a[1]}
               x2={b[0]}
               y2={b[1]}
               stroke={robotColor(robotById(robot).n)}
-              strokeWidth={on ? 3 : 2}
-              strokeDasharray={on ? "9 7" : "6 6"}
-              strokeLinecap="round"
-              opacity={on ? 1 : 0.55}
-              markerEnd={`url(#head-${robot})`}
-              vectorEffect="non-scaling-stroke"
+              strokeWidth={1.5}
+              strokeDasharray="7 6"
+              opacity={0.3}
+              markerEnd={`url(#${marker(robot)})`}
             />
           );
         })}
-        {/* the winner's approach to the pickup, dotted */}
-        {(() => {
-          const r = ST.robots[winner];
-          const p = ST.places[sel.src];
-          if (!r || !p) return null;
-          const [a, b] = inset(r, p, 70);
-          return (
-            <line
-              x1={a[0]}
-              y1={a[1]}
-              x2={b[0]}
-              y2={b[1]}
-              stroke={robotColor(robotById(winner).n)}
-              strokeWidth={2}
-              strokeDasharray="1 6"
-              strokeLinecap="round"
-              vectorEffect="non-scaling-stroke"
-            />
-          );
-        })()}
-        {/* the target, as a dashed ring on the floor */}
-        <polygon
-          points={ring.map((p) => p.join(",")).join(" ")}
+        {/* the linked task: planned route dashed (start, pickup, target), observed path solid (plan §5.2) */}
+        <polyline
+          data-route={focus}
+          points={pts([ST.starts[winner] as Pt, ST.places[t.src] as Pt, target].map(at))}
           fill="none"
+          stroke={robotColor(wn)}
+          strokeWidth={1.5}
+          strokeDasharray="7 6"
+          opacity={0.6}
+        />
+        <polyline
+          data-observed={winner}
+          points={pts((ST.trails[winner] ?? []).map(at))}
+          fill="none"
+          stroke={robotColor(wn)}
+          strokeWidth={2.5}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <polygon
+          points={pts(ring)}
+          fill="color-mix(in oklch, var(--ink) 8%, transparent)"
           stroke="var(--ink)"
           strokeWidth={1.5}
           strokeDasharray="5 4"
-          vectorEffect="non-scaling-stroke"
         />
+        {/* on the target, the target ring is enough */}
+        {onTarget ? null : (
+          <circle
+            cx={at(box)[0]}
+            cy={at(box)[1]}
+            r={Math.max(12, 22 * s)}
+            fill="none"
+            stroke="var(--ink)"
+            strokeWidth={1.5}
+          />
+        )}
       </svg>
 
-      {/* labels: opaque backing over the scene (plan §5.2) */}
       {Object.entries(ST.places).map(([name, p]) => {
-        const target = name === sel.dst;
+        if (name === t.dst) {
+          const lx = Math.min(...ring.map((v) => v[0]));
+          return (
+            <span
+              key={name}
+              data-avoid
+              data-linked
+              className={cn(chip, "-translate-x-full -translate-y-1/2 bg-ink font-medium text-page")}
+              style={{ left: lx - 8, top: at(p)[1] }}
+            >
+              Target: {placeLabel(name)}
+            </span>
+          );
+        }
+        const tone = name === t.src ? "text-muted" : "text-faint";
+        if (occupied(p)) {
+          const rx = Math.max(...(ST.rings[name] ?? [p]).map((v) => at(v)[0]));
+          return (
+            <span
+              key={name}
+              data-avoid
+              className={cn(chip, "-translate-y-1/2 bg-page", tone)}
+              style={{ left: rx + 8, top: at(p)[1] }}
+            >
+              {placeLabel(name)}
+            </span>
+          );
+        }
         return (
           <span
             key={name}
-            style={at([p[0], p[1] + 34])}
-            className={cn(
-              "absolute -translate-x-1/2 rounded px-1.5 py-px text-xs whitespace-nowrap",
-              target ? "bg-ink font-medium text-page" : "bg-page/85 text-muted",
-            )}
+            data-avoid
+            className={cn(chip, "-translate-x-1/2 bg-page", tone)}
+            style={{ left: at(p)[0], top: at(p)[1] + 16 }}
           >
-            {target ? `Target: ${data.places[name]?.label}` : data.places[name]?.label}
+            {placeLabel(name)}
           </span>
         );
       })}
-      {Object.entries(ST.objects).map(([name, p]) => {
-        const on = name === sel.object;
-        return (
-          <span
-            key={name}
-            style={at([p[0], p[1] - 26])}
-            className={cn(
-              "absolute -translate-x-1/2 -translate-y-full rounded-md border px-1.5 py-0.5 text-xs whitespace-nowrap",
-              on ? "border-ink bg-panel font-medium text-ink" : "border-rule bg-panel text-muted",
-            )}
-          >
-            {data.objects[name]?.label}
-            {on ? <span className="text-muted"> {data.objects[name]?.mass_kg} kg</span> : null}
-          </span>
-        );
-      })}
+
+      <span
+        data-avoid
+        data-linked
+        className={cn(chip, "-translate-y-1/2 bg-page font-medium text-ink")}
+        style={{ left: at(box)[0] + Math.max(14, 26 * s), top: at(box)[1] }}
+      >
+        {objectLabel(t.object)}{" "}
+        <span className="font-normal text-faint">{kg(data.objects[t.object]?.mass_kg ?? 0)}</span>
+      </span>
+
       {data.robots.map((r) => {
         const p = ST.robot_labels[r.id];
         if (!p) return null;
         const on = r.id === winner;
+        const [x, y] = at(p);
         return (
           <span
             key={r.id}
-            style={at(p)}
+            data-avoid
+            data-linked={on || undefined}
             className={cn(
-              "absolute flex -translate-x-1/2 -translate-y-full items-center gap-1.5 rounded-md border bg-panel px-2 py-1 text-sm whitespace-nowrap",
-              on ? "border-ink" : "border-rule",
+              "absolute flex -translate-x-1/2 -translate-y-full items-center gap-1.5 rounded-md border bg-panel px-2 py-[3px] text-xs whitespace-nowrap",
+              on ? "text-ink" : "border-hair text-faint",
             )}
+            style={{ left: x, top: y, borderColor: on ? robotColor(r.n) : undefined }}
           >
-            <RobotShape n={r.n} size={11} />
-            <span className="font-semibold" style={{ color: robotColor(r.n) }}>
-              {r.id}
+            <span className={on ? undefined : "opacity-45"}>
+              <RobotShape n={r.n} size={10} />
             </span>
-            <span className="text-muted">{MODEL[r.profile] ?? r.profile}</span>
-            {on ? <span className="ml-1 border-l border-rule pl-2 font-medium">Won {selected}</span> : null}
+            <b className="text-sm font-semibold" style={{ color: on ? robotColor(r.n) : undefined }}>
+              {r.id}
+            </b>
+            <span className={on ? "text-muted" : undefined}>{r.arm.split(" + ")[0]}</span>
+            {on && end ? (
+              <span className="border-l border-rule pl-2 font-medium tnum">
+                On {focus}, {num2.format(now)} of {seconds(end.t)}
+              </span>
+            ) : null}
           </span>
         );
       })}
 
-      {/* stage controls and key */}
-      <div className="absolute top-3 left-3 rounded-md bg-panel px-2 py-1 text-xs text-muted tnum">
-        Scene at {seconds(cursor)}
-      </div>
-      <fieldset className="absolute top-3 right-3 flex rounded-md border border-rule bg-panel p-0.5 text-xs">
-        <legend className="sr-only">Stage view</legend>
-        <button
-          type="button"
-          aria-pressed="true"
-          className="h-6 rounded px-2.5 font-medium bg-raised text-ink"
-        >
-          3D
-        </button>
-        <button type="button" aria-pressed="false" className="h-6 rounded px-2.5 text-muted hover:text-ink">
-          Plan
-        </button>
-      </fieldset>
-      <div className="absolute bottom-3 left-3 flex items-center gap-4 rounded-md bg-panel px-2.5 py-1.5 text-xs text-muted">
-        <span className="inline-flex items-center gap-1.5">
-          <svg width="22" height="6" aria-hidden="true">
-            <line x1="1" y1="3" x2="21" y2="3" stroke="currentColor" strokeWidth="2" strokeDasharray="5 3" />
-          </svg>
-          Planned route
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <svg width="22" height="6" aria-hidden="true">
-            <line
-              x1="1"
-              y1="3"
-              x2="21"
-              y2="3"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeDasharray="0.5 4"
-            />
-          </svg>
-          Approach
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <svg width="14" height="10" aria-hidden="true">
-            <ellipse cx="7" cy="5" rx="6" ry="4" fill="none" stroke="currentColor" strokeDasharray="2.5 2" />
-          </svg>
-          Target
-        </span>
+      <div
+        data-avoid
+        className="absolute top-3.5 left-4 rounded-md bg-panel px-2 py-1 text-xs text-muted tnum"
+      >
+        Scene at {seconds(ST.t)}
       </div>
     </section>
   );

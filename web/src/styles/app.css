@@ -15,19 +15,24 @@
   --surface-panel: oklch(0.19 0.012 255); /* slate-1 */
   --surface-raised: oklch(0.23 0.012 255); /* slate-2 */
   --line-rule: oklch(0.32 0.012 255); /* borders and gridlines only, never text */
+  --line-hair: color-mix(
+    in oklch,
+    var(--ink) 8%,
+    transparent
+  ); /* panel seams: a surface step plus a hairline */
   --ink: oklch(0.96 0.005 255); /* paper */
   --ink-muted: oklch(0.72 0.01 255);
   --ink-faint: oklch(0.66 0.01 255); /* v1's 0.55 failed AA */
   --ring: oklch(0.96 0.005 255);
 
-  /* robots: Okabe-Ito hues at equal OKLCH lightness (0.74), chroma clamped to sRGB.
-     R2 (236°) and R5 (244°) end up almost the same colour at equal lightness; the shape marker
-     carries identity (plan §5.2). Raised with the owner before teams of 5+ are shown. */
+  /* robots: Okabe-Ito hues at equal OKLCH lightness (0.74), chroma clamped to sRGB. R5 is reddish
+     purple (340°), not Okabe-Ito blue: at equal lightness blue (244°) matched R2's sky exactly under
+     deuteranopia (decided 7 Dec, plan §5.2). Shapes still carry identity, e.g. R1 ● vs R4 ◆ there. */
   --robot-1: oklch(0.74 0.152 76.8); /* ● orange */
   --robot-2: oklch(0.74 0.117 236.2); /* ▲ sky blue */
   --robot-3: oklch(0.74 0.13 165.5); /* ■ bluish green */
   --robot-4: oklch(0.74 0.154 105); /* ◆ yellow */
-  --robot-5: oklch(0.74 0.131 244); /* ⬟ blue */
+  --robot-5: oklch(0.74 0.14 340); /* ⬟ reddish purple */
   --robot-6: oklch(0.74 0.168 47.5); /* ✚ vermilion */
 
   /* outcomes: always icon + word, never colour alone */
@@ -45,6 +50,7 @@
   --surface-panel: oklch(0.975 0.004 255);
   --surface-raised: oklch(0.95 0.005 255);
   --line-rule: oklch(0.86 0.008 255);
+  --line-hair: color-mix(in oklch, var(--ink) 10%, transparent);
   --ink: oklch(0.22 0.01 255);
   --ink-muted: oklch(0.45 0.01 255);
   --ink-faint: oklch(0.52 0.01 255);
@@ -54,7 +60,7 @@
   --robot-2: oklch(0.52 0.11 236.2);
   --robot-3: oklch(0.52 0.107 165.5);
   --robot-4: oklch(0.52 0.108 105);
-  --robot-5: oklch(0.52 0.126 244);
+  --robot-5: oklch(0.52 0.13 340);
   --robot-6: oklch(0.52 0.14 47.5);
 
   --outcome-success: oklch(0.52 0.136 150);
@@ -72,6 +78,7 @@
   --color-panel: var(--surface-panel);
   --color-raised: var(--surface-raised);
   --color-rule: var(--line-rule);
+  --color-hair: var(--line-hair);
   --color-ink: var(--ink);
   --color-muted: var(--ink-muted);
   --color-faint: var(--ink-faint);

@@ -1,187 +1,171 @@
-import { Play, StepBack, StepForward } from "lucide-react";
 import { RobotShape, robotColor } from "@/components/RobotMark";
-import { cn } from "@/lib/cn";
 import { seconds } from "@/lib/format";
-import { data, task } from "../data";
+import { data, messageInstants, objectLabel, placeLabel, spans, task } from "../data";
+import { Kbd } from "./bits";
 
-// A trace view of the mission: one lane per robot with its task spans, message counts per instant (equal-t
-// bursts read as counts, plan §5.4), round boundaries, and a playhead. Typed time and previous/next event
-// keep it operable without dragging (WCAG 2.5.7).
 const T = data.duration_s;
-const pct = (t: number) => `${(t / T) * 100}%`;
-const TICKS = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45];
+const TICKS = [5, 10, 15, 20, 25, 30, 35, 40, 45];
+/** Instants closer than this share one message tick, which keeps every count ("1+7"). */
 const MERGE_S = 0.5;
+const num2 = new Intl.NumberFormat("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-export function Timeline({ cursor, selected }: { cursor: number; selected: string }) {
-  const spans = data.events
-    .filter((e) => e.event === "start")
-    .map((s) => {
-      const end = data.events.find((e) => e.task === s.task && (e.event === "done" || e.event === "failed"));
-      return { robot: s.robot, task: s.task, t0: s.t, t1: end?.t ?? T, ok: end?.event !== "failed" };
-    });
-  // one marker per recorded t; instants closer than MERGE_S share a marker that keeps every count ("1+7")
-  const instants = Object.entries(data.message_ticks)
-    .map(([t, byType]) => ({
-      t: Number(t),
-      n: Object.values(byType).reduce((a, b) => a + b, 0),
-      label: `${seconds(Number(t))}: ${Object.entries(byType)
-        .map(([k, v]) => `${v} ${k}`)
-        .join(", ")}`,
-    }))
-    .sort((a, b) => a.t - b.t);
-  const bursts: { t: number; ns: number[]; labels: string[] }[] = [];
-  for (const i of instants) {
+/** One lane per robot with its task spans, round markers, message ticks and the playhead. The linked task's span
+ *  is filled in its robot's colour; the rest are a 12% tint with ink-faint text (ink-muted in the light theme),
+ *  which keeps 4.5:1. */
+export function Timeline({ width, focus, now }: { width: number; focus: string; now: number }) {
+  const X0 = 92;
+  const x = (t: number) => X0 + (t / T) * (width - X0 - 28);
+  const bursts: { t: number; ns: number[]; lines: string[] }[] = [];
+  for (const i of messageInstants()) {
+    const line = `${seconds(i.t)}: ${Object.entries(i.byType)
+      .map(([k, v]) => `${v} ${k}`)
+      .join(", ")}`;
     const last = bursts.at(-1);
     if (last && i.t - last.t < MERGE_S) {
       last.ns.push(i.n);
-      last.labels.push(i.label);
-    } else bursts.push({ t: i.t, ns: [i.n], labels: [i.label] });
+      last.lines.push(line);
+    } else bursts.push({ t: i.t, ns: [i.n], lines: [line] });
   }
-  const shortTitle = (id: string) => {
-    const t = task(id);
-    return `${data.objects[t.object]?.label} to ${data.places[t.dst]?.label}`;
-  };
+  const total = bursts.flatMap((b) => b.ns).reduce((a, b) => a + b, 0);
   return (
-    <section aria-label="Timeline" className="flex h-[192px] shrink-0 flex-col border-t border-rule bg-panel">
-      <div className="flex h-10 shrink-0 items-center gap-2 border-b border-rule px-4">
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            aria-label="Previous event"
-            className="grid size-7 place-items-center rounded-md text-muted hover:bg-raised hover:text-ink"
-          >
-            <StepBack size={15} aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            aria-label="Play"
-            className="grid size-7 place-items-center rounded-md bg-raised text-ink"
-          >
-            <Play size={15} aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            aria-label="Next event"
-            className="grid size-7 place-items-center rounded-md text-muted hover:bg-raised hover:text-ink"
-          >
-            <StepForward size={15} aria-hidden="true" />
-          </button>
-        </div>
-        <label className="ml-2 flex items-center gap-1.5 text-sm">
-          <span className="sr-only">Time in seconds</span>
-          <input
-            defaultValue={cursor.toFixed(2)}
-            inputMode="decimal"
-            className="h-7 w-16 rounded-md border border-rule bg-page px-2 text-right tnum"
-          />
-          <span className="text-muted tnum">of {seconds(T)}</span>
-        </label>
-        <button
-          type="button"
-          className="ml-1 h-7 rounded-md px-2 text-sm text-muted hover:bg-raised hover:text-ink"
-        >
-          1× speed
-        </button>
-        <p className="ml-auto text-sm text-muted tnum">
-          {data.metrics.rounds} rounds, {data.metrics.messages} messages
-        </p>
-      </div>
-
-      <div className="grid min-h-0 flex-1 grid-cols-[120px_1fr] pr-6">
-        {/* lane labels */}
-        <div className="flex flex-col border-r border-rule pt-6 text-sm">
-          <div className="flex h-5 items-center px-4 text-xs text-muted">Messages</div>
-          {data.robots.map((r) => (
-            <div key={r.id} className="flex h-7 items-center gap-2 px-4">
-              <RobotShape n={r.n} size={10} />
-              <span className="font-semibold" style={{ color: robotColor(r.n) }}>
-                {r.id}
-              </span>
-            </div>
-          ))}
-        </div>
-
-        {/* track */}
-        <div className="relative ml-4">
-          {/* rounds and axis */}
-          <div className="relative h-6">
-            {data.rounds.map((rd) => (
-              <span
-                key={rd.round}
-                className="absolute top-1 text-xs font-medium whitespace-nowrap"
-                style={{ left: pct(rd.t), transform: rd.t === 0 ? undefined : "translateX(-100%)" }}
-              >
-                <span className={rd.t === 0 ? "pl-1.5" : "pr-1.5"}>Round {rd.round}</span>
-              </span>
-            ))}
-          </div>
-          {data.rounds.map((rd) => (
-            <span
-              key={rd.round}
-              aria-hidden="true"
-              className="absolute top-1 bottom-5 w-px bg-muted/50"
-              style={{ left: pct(rd.t) }}
+    <section aria-label="Timeline" className="relative h-[176px] border-t border-hair bg-panel">
+      <button
+        type="button"
+        aria-label="Pause"
+        className="absolute top-[9px] left-5 grid size-[26px] place-items-center rounded-full bg-ink text-page"
+      >
+        <svg width="10" height="12" viewBox="0 0 10 12" aria-hidden="true">
+          <path d="M1.5 0v12M8.5 0v12" stroke="currentColor" strokeWidth="2.4" />
+        </svg>
+      </button>
+      <svg width={width} height={146} aria-hidden="true" className="block">
+        <text x="52" y="27" fontSize="16" fontWeight="500" fill="var(--ink)" className="tnum">
+          {num2.format(now)}
+        </text>
+        <text x="100" y="27" fontSize="13" fill="var(--ink-faint)">
+          / {seconds(T)}
+        </text>
+        <text x={width - 20} y="27" fontSize="12" fill="var(--ink-faint)" textAnchor="end">
+          {data.metrics.rounds} rounds, {total} messages
+        </text>
+        {data.rounds.map((rd) => (
+          <g key={rd.round}>
+            <line x1={x(rd.t)} y1="44" x2={x(rd.t)} y2="126" stroke="var(--ink-muted)" strokeOpacity="0.4" />
+            <text
+              x={x(rd.t) + (rd.t ? -6 : 6)}
+              y="56"
+              fontSize="12"
+              fill="var(--ink-muted)"
+              textAnchor={rd.t ? "end" : "start"}
+            >
+              Round {rd.round}
+            </text>
+          </g>
+        ))}
+        {data.robots.map((r, i) => {
+          const y = 66 + i * 20;
+          const lane = spans().filter((s) => s.robot === r.id);
+          const on = lane.some((s) => s.task === focus);
+          return (
+            <g key={r.id}>
+              <g transform={`translate(20,${y + 4})`}>
+                <g opacity={on ? 1 : 0.45}>
+                  <RobotShape n={r.n} size={9} />
+                </g>
+                <text
+                  x="14"
+                  y="9"
+                  fontSize="12"
+                  fontWeight="600"
+                  fill={on ? robotColor(r.n) : "var(--ink-faint)"}
+                >
+                  {r.id}
+                </text>
+              </g>
+              {lane.map((s) => {
+                const sel = s.task === focus;
+                const tk = task(s.task);
+                return (
+                  <g key={s.task} data-span={s.task} data-linked={sel || undefined}>
+                    <rect
+                      x={x(s.t0)}
+                      y={y}
+                      width={x(s.t1) - x(s.t0) - 2}
+                      height="17"
+                      rx="4"
+                      fill={
+                        sel
+                          ? robotColor(r.n)
+                          : `color-mix(in oklch, ${robotColor(r.n)} 12%, var(--surface-panel))`
+                      }
+                      stroke={sel ? "var(--ink)" : undefined}
+                      strokeWidth={sel ? 1.5 : undefined}
+                    />
+                    <text
+                      x={x(s.t0) + 8}
+                      y={y + 12.5}
+                      fontSize="12"
+                      fontWeight="500"
+                      // light theme: muted, since faint on the darker light-theme tint is 4.4:1 (measured)
+                      className={sel ? "fill-page" : "fill-faint light:fill-muted"}
+                    >
+                      {s.task}
+                      <tspan dx="6" fontWeight="400">
+                        {objectLabel(tk.object)} to {placeLabel(tk.dst)}
+                      </tspan>
+                    </text>
+                  </g>
+                );
+              })}
+            </g>
+          );
+        })}
+        {/* message ticks: one per recorded instant, the count in its tooltip (plan §5.4) */}
+        {bursts.map((b) => (
+          <g key={b.t} data-messages={b.ns.join("+")}>
+            <title>{b.lines.join("\n")}</title>
+            <rect
+              x={x(b.t) - 1}
+              y="125"
+              width="2"
+              height={b.ns.length > 1 || (b.ns[0] ?? 0) > 1 ? 6 : 4}
+              fill="var(--ink-faint)"
             />
-          ))}
-          {/* message bursts */}
-          <div className="relative h-5">
-            {bursts.map((b) => (
-              <span
-                key={b.t}
-                title={b.labels.join("\n")}
-                className="absolute top-0.5 flex h-4 -translate-x-1/2 items-center rounded-sm bg-raised px-1 text-xs leading-none text-muted tnum"
-                style={{ left: pct(b.t) }}
-              >
-                {b.ns.join("+")}
-              </span>
-            ))}
-          </div>
-          {/* robot lanes */}
-          {data.robots.map((r) => (
-            <div key={r.id} className="relative h-7">
-              {spans
-                .filter((s) => s.robot === r.id)
-                .map((s) => (
-                  <div
-                    key={s.task}
-                    title={`${s.task}: ${seconds(s.t0)} to ${seconds(s.t1)}`}
-                    className={cn(
-                      "absolute top-0.5 flex h-6 items-center overflow-hidden rounded px-2 text-xs font-medium whitespace-nowrap",
-                      s.task === selected && "outline-2 outline-offset-1 outline-ink",
-                    )}
-                    style={{
-                      left: pct(s.t0),
-                      width: `calc(${pct(s.t1 - s.t0)} - 2px)`,
-                      background: robotColor(r.n),
-                      color: "var(--surface-page)",
-                    }}
-                  >
-                    {s.task} <span className="ml-1.5 truncate font-normal">{shortTitle(s.task)}</span>
-                  </div>
-                ))}
-            </div>
-          ))}
-          {/* axis */}
-          <div className="relative mt-0.5 h-5 border-t border-rule">
-            {TICKS.map((t) => (
-              <span
-                key={t}
-                className="absolute top-0.5 -translate-x-1/2 text-xs text-faint tnum"
-                style={{ left: pct(t) }}
-              >
-                {t === 0 ? "" : `${t} s`}
-              </span>
-            ))}
-          </div>
-          {/* playhead */}
-          <span
-            aria-hidden="true"
-            className="absolute top-0 bottom-5 w-0.5 -translate-x-1/2 bg-ink"
-            style={{ left: pct(cursor) }}
-          >
-            <span className="absolute -top-px left-1/2 size-2.5 -translate-x-1/2 rounded-full bg-ink" />
-          </span>
-        </div>
+          </g>
+        ))}
+        {TICKS.map((v) => (
+          <text key={v} x={x(v)} y="140" fontSize="12" fill="var(--ink-faint)" textAnchor="middle">
+            {v} s
+          </text>
+        ))}
+        <line x1={x(now)} y1="40" x2={x(now)} y2="128" stroke="var(--ink)" strokeWidth="2" />
+        <circle cx={x(now)} cy="40" r="4" fill="var(--ink)" />
+      </svg>
+      <p className="sr-only">
+        Playhead at {seconds(now)} of {seconds(T)}. Messages: {bursts.flatMap((b) => b.lines).join("; ")}.
+      </p>
+      <div className="absolute inset-x-0 bottom-0 flex h-[30px] items-center gap-4 overflow-hidden border-t border-hair px-5 text-xs whitespace-nowrap text-faint">
+        <span className="inline-flex items-center gap-1.5">
+          <Kbd>Space</Kbd>play
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <Kbd>←</Kbd>
+          <Kbd>→</Kbd>event
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <Kbd>⇧</Kbd>
+          <Kbd>←</Kbd>
+          <Kbd>→</Kbd>round
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <Kbd>1</Kbd>–<Kbd>8</Kbd>stage
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <Kbd>⌘K</Kbd>jump to anything
+        </span>
+        <span className="ml-auto inline-flex items-center gap-1.5">
+          <Kbd>?</Kbd>all shortcuts
+        </span>
       </div>
     </section>
   );

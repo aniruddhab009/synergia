@@ -1,17 +1,27 @@
 import type { ReactNode } from "react";
 import { contrast, parseOklch } from "@/design/color";
+import { seconds } from "@/lib/format";
 import { data } from "./data";
 import { MissionMock } from "./mission/MissionMock";
 
 // /dev/gallery (plan §5.5): every designed state of every panel lands here as it is built. Phase 0 holds the
-// tokens and the mission view at the Allocation stage. ?frame=<theme>-<width> renders one frame alone at 0,0
-// for screenshots, e.g. ?frame=dark-1440.
+// tokens and the mission view in direction C at the Allocation stage. ?frame=<id> renders one frame alone at
+// 0,0 for screenshots, e.g. ?frame=dark-1440 or ?frame=dark-1440-expert.
 
-const FRAMES: { theme: "dark" | "light"; width: number; height: number; caption: string }[] = [
-  { theme: "dark", width: 1440, height: 900, caption: "Laptop, 1440 × 900, dark" },
-  { theme: "light", width: 1440, height: 900, caption: "Laptop, 1440 × 900, light" },
-  { theme: "dark", width: 1280, height: 800, caption: "Small laptop, 1280 × 800, dark" },
+const FRAMES: {
+  theme: "dark" | "light";
+  width: number;
+  height: number;
+  mode: "explain" | "expert";
+  caption: string;
+}[] = [
+  { theme: "dark", width: 1440, height: 900, mode: "explain", caption: "Laptop, 1440 × 900, dark" },
+  { theme: "light", width: 1440, height: 900, mode: "explain", caption: "Laptop, 1440 × 900, light" },
+  { theme: "dark", width: 1280, height: 800, mode: "explain", caption: "Small laptop, 1280 × 800, dark" },
+  { theme: "dark", width: 1440, height: 900, mode: "expert", caption: "Laptop, 1440 × 900, dark, Expert" },
 ];
+const frameId = (f: (typeof FRAMES)[number]) =>
+  `${f.theme}-${f.width}${f.mode === "expert" ? "-expert" : ""}`;
 
 const SURFACES = ["--surface-page", "--surface-panel", "--surface-raised"] as const;
 const INKS = ["--ink", "--ink-muted", "--ink-faint"] as const;
@@ -80,23 +90,27 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
 
 export function Gallery() {
   const only = new URLSearchParams(window.location.search).get("frame");
-  const solo = FRAMES.find((f) => `${f.theme}-${f.width}` === only);
-  if (solo) return <MissionMock theme={solo.theme} width={solo.width} height={solo.height} />;
+  const solo = FRAMES.find((f) => frameId(f) === only);
+  if (solo)
+    return <MissionMock theme={solo.theme} width={solo.width} height={solo.height} initialMode={solo.mode} />;
   return (
     <main className="min-h-dvh p-8">
       <h1 className="text-2xl font-semibold">Design gallery</h1>
       <p className="mt-2 max-w-[72ch] text-muted text-pretty">
-        The mission view at the Allocation stage, filled with the committed <code>{data.source.fixture}</code>{" "}
-        run. Task {data.selected_task} is selected and the playhead is at 0.00 s. The stage is a MuJoCo render
-        of the recorded scene; Phase 2 replaces it with the live three.js stage. Controls are inert.
+        The mission view in direction C at the Allocation stage, filled with the committed{" "}
+        <code>{data.source.fixture}</code> run at the recorded playhead, {seconds(data.stage.t)}. Task{" "}
+        {data.selected_task} is selected and its linked-hover state is shown frozen: its phrase in the
+        instruction, its object, target and robot on the stage, and its span in the timeline. The record peek
+        is open on the commit. The stage is a MuJoCo render posed from the recording; Phase 2 replaces it with
+        the live three.js stage. The Explain/Expert switch and the peek work; other controls are inert.
       </p>
       {FRAMES.map((f) => (
-        <Block key={`${f.theme}-${f.width}`} title={f.caption}>
-          <a className="text-sm text-muted underline" href={`?frame=${f.theme}-${f.width}`}>
+        <Block key={frameId(f)} title={f.caption}>
+          <a className="text-sm text-muted underline" href={`?frame=${frameId(f)}`}>
             Open this frame alone
           </a>
           <div className="mt-2 w-fit overflow-hidden rounded-[var(--radius-panel)] border border-rule">
-            <MissionMock theme={f.theme} width={f.width} height={f.height} />
+            <MissionMock theme={f.theme} width={f.width} height={f.height} initialMode={f.mode} />
           </div>
         </Block>
       ))}

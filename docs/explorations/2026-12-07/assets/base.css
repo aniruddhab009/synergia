@@ -1,0 +1,55 @@
+/* Exploration frames, 7 Dec 2026. Tokens copied from web/src/styles/app.css (plan §5.2). Not product code. */
+@font-face { font-family: "Plex Sans"; src: url("fonts/ibm-plex-sans-latin-wght-normal.woff2") format("woff2"); font-weight: 100 700; }
+@font-face { font-family: "Plex Mono"; src: url("fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2"); font-weight: 400; }
+@font-face { font-family: "Plex Mono"; src: url("fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2"); font-weight: 500; }
+
+:root, [data-theme="dark"] {
+  color-scheme: dark;
+  --page: oklch(0.16 0.012 255);
+  --panel: oklch(0.19 0.012 255);
+  --raised: oklch(0.23 0.012 255);
+  --rule: oklch(0.32 0.012 255);
+  --hair: oklch(0.96 0.005 255 / 0.08);
+  --ink: oklch(0.96 0.005 255);
+  --muted: oklch(0.72 0.01 255);
+  --faint: oklch(0.66 0.01 255);
+  --r1: oklch(0.74 0.152 76.8);
+  --r2: oklch(0.74 0.117 236.2);
+  --r3: oklch(0.74 0.13 165.5);
+  --ok: oklch(0.74 0.16 150);
+  --fail: oklch(0.74 0.15 25);
+}
+[data-theme="light"] {
+  color-scheme: light;
+  --page: oklch(0.995 0 0);
+  --panel: oklch(0.975 0.004 255);
+  --raised: oklch(0.95 0.005 255);
+  --rule: oklch(0.86 0.008 255);
+  --hair: oklch(0.22 0.01 255 / 0.1);
+  --ink: oklch(0.22 0.01 255);
+  --muted: oklch(0.45 0.01 255);
+  --faint: oklch(0.52 0.01 255);
+  --r1: oklch(0.52 0.107 76.8);
+  --r2: oklch(0.52 0.11 236.2);
+  --r3: oklch(0.52 0.107 165.5);
+  --ok: oklch(0.52 0.136 150);
+  --fail: oklch(0.52 0.16 25);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--page); color: var(--ink); font: 400 14px/1.45 "Plex Sans", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased; font-optical-sizing: auto; }
+body { display: grid; place-items: start center; }
+.frame { position: relative; width: 1440px; height: 900px; overflow: hidden; background: var(--page); }
+h1, h2, h3 { font-weight: 600; line-height: 1.2; text-wrap: balance; }
+p { text-wrap: pretty; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.mono { font-family: "Plex Mono", ui-monospace, monospace; }
+.tnum { font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+.faint { color: var(--faint); }
+.abs { position: absolute; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 5px;
+  border: 1px solid var(--rule); font: 500 11px/1 "Plex Sans"; color: var(--muted); }
+svg { display: block; overflow: visible; }
