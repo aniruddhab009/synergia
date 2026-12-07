@@ -25,13 +25,13 @@ The plan for weeks 8–24 is in [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATIO
 
 Every robot is a **Stanford TidyBot** holonomic base with one real arm. Its capabilities come from the catalogue (`configs/catalogue/v1.yaml`); its model files come from MuJoCo Menagerie (`configs/robots.yaml`).
 
-| Profile | Arm and gripper | Payload | Grippers it counts as |
-|---|---|---|---|
-| `vx300s` | Trossen ViperX 300 S | 0.75 kg | parallel |
-| `panda` | Franka Emika Panda | 3.0 kg | parallel |
-| `gen3` | Kinova Gen3 + Robotiq 2F-85 | 4.0 kg | adaptive |
-| `ur5e` | Universal Robots UR5e + Robotiq 2F-85 | 5.0 kg | adaptive |
-| `ur10e` | Universal Robots UR10e + Robotiq 2F-85 | 12.5 kg | adaptive |
+| Profile | Shown in the dashboard as | Arm and gripper | Payload | Grippers it counts as |
+|---|---|---|---|---|
+| `vx300s` | Light pick-and-place robot | Trossen ViperX 300 S | 0.75 kg | parallel |
+| `panda` | Precision pick-and-place robot | Franka Emika Panda | 3.0 kg | parallel |
+| `gen3` | Adaptive-grip handling robot | Kinova Gen3 + Robotiq 2F-85 | 4.0 kg | adaptive |
+| `ur5e` | Medium-duty handling robot | Universal Robots UR5e + Robotiq 2F-85 | 5.0 kg | adaptive |
+| `ur10e` | Heavy-duty handling robot | Universal Robots UR10e + Robotiq 2F-85 | 12.5 kg | adaptive |
 
 The older box-shaped "carrier" robots are kept for fast tests, in scenes named `carrier_*`.
 
@@ -75,26 +75,22 @@ Builds the world once, opens the 3D viewer, and then asks for one instruction af
 .venv\Scripts\synergia ui
 ```
 
-Opens http://localhost:8501. The dashboard runs a live session:
+Opens http://localhost:8501. The dashboard runs a live session and walks through the system in order; a step bar at the top shows where you are.
 
-1. **Workspace and robots** (sidebar): pick a workspace (its places and objects) and choose the robots from the dropdown (any of the five arms, up to 3 of each, at most 6 in all). Their payload and gripper are shown before you start. **Start simulation** builds the world; it then keeps running.
-2. **Instruction:** type what you want in plain language (keyword parser, or an LLM if a key is set up) and press **Send to robots**. The list of objects, where they are now and what you can call them is one click away.
-3. **Live 3D view:** the MuJoCo viewer stays connected for the whole session; it does not close when a mission ends.
-4. **What the robots are doing:** a live top-down map and status table, and each stage as it happens:
-   - the team and capabilities;
-   - the goal state the instruction was turned into;
-   - the **task decomposition** into subtasks (graph with dependencies and each subtask's payload and gripper requirement, coloured as robots take and finish them);
-   - the **bidding conversation** round by round (REQUEST, each robot's BID_SET with its reasons and position, ENDORSE, COMMIT), the bid matrix, and **why this allocation**: each robot's capability check, the cost arithmetic behind each bid, and every possible assignment ranked the way the robots rank them;
-   - execution events and the independent check.
-   A "pause after each decision" setting holds briefly after understanding, decomposition and each commit, so an audience can follow.
-5. When a mission ends its full report opens below (also available for any past run from the sidebar), with one tab per stage:
-   - **Team:** which robots, their models and capabilities, and a map of the workspace.
-   - **Understanding:** where the objects were, the goal state and any LLM calls.
-   - **Task decomposition:** the planner's task graph.
-   - **Bidding & allocation:** every round as above, plus a re-check computed from the logged bids.
-   - **Robot messages:** the full signed message log.
-   - **Execution:** a timeline of who did what, and measured vs predicted energy.
-   - **Result & ledger:** the evaluator's verdict and the ledger chain.
+1. **Set-up** (one panel with three tabs):
+   - **Workspace:** pick a type of place (Laboratory, Kitchen and home, Warehouse, Demo scenarios) and a workspace. A map previews its places. You can also import a workspace from a YAML file (places, objects, optional robots and tasks); it is checked before use.
+   - **Objects:** what is in the workspace, where it is, and which of your robots can move it. Add objects from the object library (`configs/library/objects.yaml`: food, kitchen and home, laboratory, warehouse, basic shapes) onto any free place, or remove them.
+   - **Robots:** five cards with a plain role ("Light pick-and-place robot", "Heavy-duty handling robot", ...), the arm model underneath, how much it can carry and what it is good for. Choose 0–3 of each (at most 6). Objects nobody in the team can move are flagged.
+   **Start simulation** builds the world; it then keeps running.
+2. **Instruction:** one box. Type any task in plain language, or pick a ready-made one from the dropdown (⭐ tasks that come with the workspace, ✨ tasks generated for the objects you added); picking one fills the box so you can edit it. Ready-made tasks always parse with the offline parser and are only offered while they are not already done. **Send to robots** starts the mission (and restarts the simulation first if the set-up changed).
+3. **Understanding:** the goal state the instruction was turned into, and by what (built-in parser or the LLM).
+4. **Decomposition:** the subtasks as a directed acyclic graph from *Start* to *Goal*. Each arrow says why one subtask must wait for another ("frees rack 2"); subtasks in the same wave can run at the same time. Nodes are coloured as robots take and finish them.
+5. **Bidding:** each round as a message sequence chart (REQUEST → BID → ENDORSE → COMMIT, one lifeline per robot) and the bid matrix (energy per robot and subtask, with the reason when a robot cannot do one).
+6. **Allocation:** who got which subtask and why, a robot-to-subtask graph (winning bids bold in the robot's colour, losing bids grey), the cost arithmetic and every possible assignment ranked the way the robots rank them.
+7. **Execution:** the live 3D view (the MuJoCo viewer stays connected for the whole session), a live top-down map, what each robot is doing in plain words, a timeline and the event log.
+8. **Check:** the independent evaluator's verdict, metrics, measured vs predicted energy, the ledger chain, the signed messages and the narration.
+
+A "pause after each decision" setting holds briefly after understanding, decomposition and each commit, so an audience can follow. Earlier missions of the session and saved reports from past runs open in the same layered view.
 
 **How the robots communicate.** Each robot is a separate software agent with its own Ed25519 key, its own copy of the task graph and its own ledger. They talk only by broadcasting signed messages on a shared bus; every robot receives every message. In this simulation the bus is in-process and delivers every control tick (50 Hz); on hardware the same messages would go over a network (for example a ROS 2 / DDS topic). No central computer assigns work: every robot computes the assignment itself, and a round commits only when all participants signed the same result.
 
@@ -122,7 +118,7 @@ Provider presets live in `configs/llm.yaml`. Free model names change often, so u
 
 | Path | Contents |
 |---|---|
-| `configs/` | Catalogue, LLM presets, scenes |
+| `configs/` | Catalogue, LLM presets, workspaces (`scenes/`), object library (`library/`) |
 | `src/synergia/` | `contracts`, `catalogue`, `scene`, `planner`, `compiler`, `allocation`, `agents`, `bus`, `ledger`, `adapters`, `sim`, `evaluator`, `runs`, `ui` |
 | `scripts/fetch_menagerie.py` | Downloads the robot models (pinned commit) into `third_party/` (not committed) |
 | `tests/` | Headless tests; physics tests are marked `sim` |

@@ -149,7 +149,7 @@ class World:
                 lost[o.name] = f"shares slot {place} with {taken[place]}"
                 continue
             taken[place] = o.name
-            objects[o.name] = SceneObject(o.name, o.kind, o.mass_kg, place, o.aliases)
+            objects[o.name] = replace(o, at=place)
         return replace(self.scene, objects=objects), lost
 
 

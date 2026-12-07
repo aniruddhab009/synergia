@@ -24,10 +24,17 @@ def test_swap_discovers_buffer_and_parallel_task(cat, scene):
     steps = solve(sc, cat, goal)
     facts = _apply(sc, cat, steps)
     assert all((a.pred, a.args) in facts for a in goal.atoms)
-    assert any(s.args[2] == "buffer_1" for s in steps), "planner must use the unnamed buffer"
+    assert len(steps) == 4
+    # The swap needs a free slot the user never named. pyperplan's choice depends on Python's hash
+    # seed: usually buffer_1, sometimes pick_3 (free once block C has left). Both are valid.
+    parked = [s.args[2] for s in steps if s.args[0] in ("block_a", "block_b") and s.args[2] not in ("tray_1", "tray_2")]
+    assert parked and parked[0] in ("buffer_1", "pick_3"), "planner must park one block in a free slot"
     g = build_task_graph(steps, sc, cat)
     c_task = next(t.id for t in g.tasks if t.object == "block_c")
-    assert not any(c_task in e for e in g.edges), "block C's move is independent of the swap"
+    if parked[0] == "buffer_1":
+        assert not any(c_task in e for e in g.edges), "block C's move is independent of the swap"
+    else:
+        assert any(e[0] == c_task for e in g.edges), "pick_3 is free only after block C has left"
 
 
 def test_any_linearisation_of_task_graph_reaches_goal(cat, scene):
