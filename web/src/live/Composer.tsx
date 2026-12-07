@@ -244,7 +244,7 @@ export function Composer({
                 }
               }}
               placeholder="e.g. put box b on station 3"
-              className="block w-full resize-none bg-transparent px-3 pt-2.5 text-[15px] text-ink placeholder:text-faint focus:outline-none"
+              className="block w-full resize-none bg-transparent px-3 pt-2.5 text-lead text-ink placeholder:text-faint focus:outline-none"
             />
             <div className="flex items-center gap-2 px-2 pb-2">
               <label className="flex min-w-0 items-center gap-1.5 text-xs text-muted">

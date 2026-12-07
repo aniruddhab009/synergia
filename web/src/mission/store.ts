@@ -4,8 +4,13 @@ import { createStore, type StoreApi } from "zustand/vanilla";
 import { type Derived, Replayer } from "@/replay/log";
 import type { Run } from "@/replay/run";
 import type { PlanDim, Question, StageView, ViewState } from "@/replay/url";
+import type { Ring } from "./rings";
 
 export type Mode = "explain" | "expert";
+
+/** When message broadcast rings are drawn on the stage (plan §5.4): by default during bidding (requests, bid
+ *  sets, endorsements and the commit), or for every message, the execution's status reports too. */
+export type RingMode = "bidding" | "all";
 
 /** The 3D stage's state, for the stage bar: why the plan is drawn from above when it is. */
 export type Scene3D =
@@ -37,6 +42,11 @@ export interface MissionState {
   live: boolean;
   /** live and at the live edge: the playhead follows the newest frames (§3.4); a seek leaves it */
   follow: boolean;
+  /** the stage takes the inspector's room as well (F, for a projector: §5.3) */
+  stageOnly: boolean;
+  ringMode: RingMode;
+  /** broadcast rings in flight on the stage (transient: nothing of them stays at rest) */
+  rings: Ring[];
 
   seekTime(t: number): void;
   seekSeq(seq: number): void;
@@ -50,6 +60,8 @@ export interface MissionState {
   setView(v: StageView): void;
   setDim(d: PlanDim): void;
   setScene3d(s: Scene3D): void;
+  setStageOnly(on: boolean): void;
+  setRingMode(m: RingMode): void;
   /** advance by `dt` seconds of mission time during play */
   tick(dt: number): void;
   /** live: the run grew (new records, a newer view); the cursor keeps its place, or the live edge */
@@ -90,6 +102,9 @@ export function createMission(first: Run, initial: ViewState, live = false): Sto
     stamp: 0,
     live,
     follow: live,
+    stageOnly: false,
+    ringMode: "bidding",
+    rings: [],
 
     seekTime(t) {
       if (run.legacy) return;
@@ -144,6 +159,12 @@ export function createMission(first: Run, initial: ViewState, live = false): Sto
     },
     setScene3d(scene3d) {
       set({ scene3d });
+    },
+    setStageOnly(stageOnly) {
+      set({ stageOnly });
+    },
+    setRingMode(ringMode) {
+      set({ ringMode });
     },
     tick(dt) {
       const s = get();

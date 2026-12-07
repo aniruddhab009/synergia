@@ -2,7 +2,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { api } from "@/api/client";
+import { PresentToggle } from "@/components/PresentToggle";
 import { cn } from "@/lib/cn";
+import { usePresent } from "@/lib/present";
 import { MissionView } from "@/mission/MissionView";
 import { PlanStage, SESSION_SCENE } from "@/mission/PlanStage";
 import { createMission, LiveContext, type LiveSlots, MissionContext, useMission } from "@/mission/store";
@@ -127,10 +129,14 @@ function LiveIdle({
     const rc = new RenderClock();
     return () => (source.world ? rc.at(source.world, performance.now()) : null);
   }, [source]);
+  const present = usePresent();
   return (
-    <div className="grid h-screen min-h-[720px] min-w-[1280px] grid-cols-[minmax(0,1fr)_400px] grid-rows-[48px_minmax(0,1fr)] overflow-hidden bg-page font-sans text-ink min-[1366px]:grid-cols-[minmax(0,1fr)_440px]">
+    <div
+      style={present ? { gridTemplateColumns: "minmax(0,1fr) clamp(440px, 28vw, 560px)" } : undefined}
+      className="grid h-screen min-h-[720px] min-w-[1280px] grid-cols-[minmax(0,1fr)_400px] grid-rows-[48px_minmax(0,1fr)] overflow-hidden bg-page font-sans text-ink min-[1366px]:grid-cols-[minmax(0,1fr)_440px]"
+    >
       <header className="col-span-2 flex h-12 min-w-0 items-center gap-[18px] border-b border-hair bg-panel px-5">
-        <a href="/runs" onClick={linkClick} className="text-[15px] font-semibold">
+        <a href="/runs" onClick={linkClick} className="text-lead font-semibold">
           Synergia
         </a>
         <nav aria-label="Breadcrumb" className="flex items-center text-sm whitespace-nowrap text-faint">
@@ -150,6 +156,7 @@ function LiveIdle({
         >
           Change set-up
         </button>
+        <PresentToggle />
       </header>
       {run ? (
         <div className="relative min-h-0 min-w-0">

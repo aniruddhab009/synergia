@@ -4,6 +4,7 @@ import { api } from "@/api/client";
 import type { SceneManifest } from "@/stage3d/scene";
 import { webgl2Available } from "@/stage3d/webgl";
 import { PlanView } from "./PlanView";
+import { RingBadge } from "./RingBadge";
 import { useMission, useRun } from "./store";
 
 const Stage3D = lazy(() => import("@/stage3d/Stage3D"));
@@ -90,6 +91,7 @@ export function PlanStage({ width, height }: { width: number; height: number }) 
           </Fallback>
         </div>
       ) : null}
+      <RingBadge className="absolute bottom-3 left-1/2 z-[1] -translate-x-1/2" />
     </div>
   );
 }

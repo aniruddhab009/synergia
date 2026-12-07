@@ -3,16 +3,24 @@ import { useRef, useState } from "react";
 import { RobotShape, robotColor } from "@/components/RobotMark";
 import { cn } from "@/lib/cn";
 import { seconds } from "@/lib/format";
+import { usePresent, useStroke } from "@/lib/present";
 import { Kbd } from "./bits";
 import { SPEEDS, useMission, useRun } from "./store";
 
 /** Instants closer than this share one message tick, which keeps every count ("1+7"). */
 const MERGE_S = 0.5;
 const X0 = 92;
-const LANE = 20;
 const num2 = new Intl.NumberFormat("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-export const timelineHeight = (robots: number) => 116 + Math.max(2, robots) * LANE;
+/** The timeline's rows: a lane per robot under the controls, the axis and the key below. Projector mode makes
+ *  the lanes taller for its larger type (§5.2). */
+const geometry = (present: boolean) =>
+  present ? { lane: 26, top: 76, foot: 58, k: 5 } : { lane: 20, top: 66, foot: 50, k: 4 };
+
+export const timelineHeight = (robots: number, present = false) => {
+  const g = geometry(present);
+  return g.top + g.foot + Math.max(2, robots) * g.lane;
+};
 
 /** Axis labels every 1, 2, 5, 10, … seconds: at most about ten across the run. */
 function tickStep(duration: number) {
@@ -73,7 +81,7 @@ function TimeField({ disabled }: { disabled: boolean }) {
 /** One lane per robot with its task spans, round markers, message ticks and the playhead. The selected task's
  *  span is filled in its robot's colour; the rest are a 12% tint with ink-faint text (ink-muted in the light
  *  theme), which keeps 4.5:1. Drag or click to seek; click a span to select its task (time does not move). */
-export function Timeline({ width }: { width: number }) {
+export function Timeline({ width, className }: { width: number; className?: string }) {
   const run = useRun();
   const now = useMission((s) => s.t);
   const focus = useMission((s) => s.task);
@@ -89,9 +97,12 @@ export function Timeline({ width }: { width: number }) {
   const x = (t: number) => X0 + (t / T) * (width - X0 - 28);
   const tOf = (px: number) => ((px - X0) / (width - X0 - 28)) * T;
   const team = run.view.team;
-  const H = timelineHeight(team.length);
-  const laneTop = 66;
+  const present = usePresent();
+  const k = useStroke();
+  const { lane: LANE, top: laneTop, k: baseline } = geometry(present);
+  const H = timelineHeight(team.length, present);
   const axisY = laneTop + team.length * LANE;
+  const bar = LANE - 3;
   const seekable = !run.legacy;
 
   const bursts: { t: number; ns: number[]; lines: string[] }[] = [];
@@ -119,7 +130,11 @@ export function Timeline({ width }: { width: number }) {
   };
 
   return (
-    <section aria-label="Timeline" className="relative border-t border-hair bg-panel" style={{ height: H }}>
+    <section
+      aria-label="Timeline"
+      className={cn("relative border-t border-hair bg-panel", className)}
+      style={{ height: H }}
+    >
       <div className="absolute top-[7px] left-5 flex items-center gap-2">
         <button
           type="button"
@@ -135,7 +150,7 @@ export function Timeline({ width }: { width: number }) {
           )}
         </button>
         <TimeField disabled={!seekable} />
-        <span className="text-[13px] text-faint tnum">/ {seconds(T)}</span>
+        <span className="text-sm text-faint tnum">/ {seconds(T)}</span>
         <select
           aria-label="Speed"
           value={speed}
@@ -182,7 +197,13 @@ export function Timeline({ width }: { width: number }) {
           if (e.currentTarget.hasPointerCapture(e.pointerId)) scrub(e);
         }}
       >
-        <rect x={X0} y={36} width={Math.max(0, width - X0 - 28)} height={axisY - 30} fill="transparent" />
+        <rect
+          x={X0}
+          y={laneTop - 30}
+          width={Math.max(0, width - X0 - 28)}
+          height={axisY - laneTop + 36}
+          fill="transparent"
+        />
         {rounds.map((rd) => {
           const t = rd.commit?.t ?? rd.t;
           if (t == null) return null; // a legacy round has no recorded time: no marker rather than a guess
@@ -197,11 +218,19 @@ export function Timeline({ width }: { width: number }) {
                 seekSeq(rd.commit.seq);
               }}
             >
-              <line x1={x(t)} y1="44" x2={x(t)} y2={axisY} stroke="var(--ink-muted)" strokeOpacity="0.4" />
+              <line
+                x1={x(t)}
+                y1={laneTop - 22}
+                x2={x(t)}
+                y2={axisY}
+                stroke="var(--ink-muted)"
+                strokeOpacity="0.4"
+                strokeWidth={k}
+              />
               <text
                 x={x(t) + (t > 0 && !right ? -6 : right ? -6 : 6)}
-                y="56"
-                fontSize="12"
+                y={laneTop - 10}
+                className="text-xs"
                 fill="var(--ink-muted)"
                 textAnchor={t > 0 || right ? "end" : "start"}
               >
@@ -217,14 +246,14 @@ export function Timeline({ width }: { width: number }) {
           const quiet = !!focus && !on;
           return (
             <g key={r.id}>
-              <g transform={`translate(20,${y + 4})`}>
-                <g opacity={quiet ? 0.45 : 1}>
-                  <RobotShape n={r.n} size={9} />
+              <g transform={`translate(20,${y})`}>
+                <g opacity={quiet ? 0.45 : 1} transform={`translate(0,${bar / 2 - (present ? 6 : 4.5)})`}>
+                  <RobotShape n={r.n} size={present ? 12 : 9} />
                 </g>
                 <text
-                  x="14"
-                  y="9"
-                  fontSize="12"
+                  x={present ? 18 : 14}
+                  y={bar / 2 + baseline}
+                  className="text-xs"
                   fontWeight="600"
                   fill={quiet ? "var(--ink-faint)" : robotColor(r.n)}
                 >
@@ -252,7 +281,7 @@ export function Timeline({ width }: { width: number }) {
                       x={x(s.t0)}
                       y={y}
                       width={w}
-                      height="17"
+                      height={bar}
                       rx="4"
                       fill={
                         sel
@@ -260,19 +289,18 @@ export function Timeline({ width }: { width: number }) {
                           : `color-mix(in oklch, ${robotColor(r.n)} 12%, var(--surface-panel))`
                       }
                       stroke={sel ? "var(--ink)" : s.failed ? "var(--outcome-failed)" : undefined}
-                      strokeWidth={sel || s.failed ? 1.5 : undefined}
+                      strokeWidth={sel || s.failed ? 1.5 * k : undefined}
                     />
                     <clipPath id={`clip-${r.id}-${s.task}`}>
-                      <rect x={x(s.t0)} y={y} width={w - 4} height="17" />
+                      <rect x={x(s.t0)} y={y} width={w - 4} height={bar} />
                     </clipPath>
                     <text
                       x={x(s.t0) + 8}
-                      y={y + 12.5}
-                      fontSize="12"
+                      y={y + bar / 2 + baseline}
                       fontWeight="500"
                       clipPath={`url(#clip-${r.id}-${s.task})`}
                       // light theme: muted, since faint on the darker light-theme tint is 4.4:1 (measured)
-                      className={sel ? "fill-page" : "fill-faint light:fill-muted"}
+                      className={cn("text-xs", sel ? "fill-page" : "fill-faint light:fill-muted")}
                     >
                       {s.task}
                       {tk ? (
@@ -292,21 +320,35 @@ export function Timeline({ width }: { width: number }) {
           <g key={b.t} data-messages={b.ns.join("+")}>
             <title>{b.lines.join("\n")}</title>
             <rect
-              x={x(b.t) - 1}
+              x={x(b.t) - k}
               y={axisY - 1}
-              width="2"
+              width={2 * k}
               height={b.ns.length > 1 || (b.ns[0] ?? 0) > 1 ? 6 : 4}
               fill="var(--ink-faint)"
             />
           </g>
         ))}
         {ticks.map((v) => (
-          <text key={v} x={x(v)} y={axisY + 14} fontSize="12" fill="var(--ink-faint)" textAnchor="middle">
+          <text
+            key={v}
+            x={x(v)}
+            y={axisY + (present ? 17 : 14)}
+            className="text-xs"
+            fill="var(--ink-faint)"
+            textAnchor="middle"
+          >
             {v} s
           </text>
         ))}
-        <line x1={x(now)} y1="40" x2={x(now)} y2={axisY + 2} stroke="var(--ink)" strokeWidth="2" />
-        <circle cx={x(now)} cy="40" r="4" fill="var(--ink)" />
+        <line
+          x1={x(now)}
+          y1={laneTop - 26}
+          x2={x(now)}
+          y2={axisY + 2}
+          stroke="var(--ink)"
+          strokeWidth={2 * k}
+        />
+        <circle cx={x(now)} cy={laneTop - 26} r={4 * k} fill="var(--ink)" />
       </svg>
       {seekable ? (
         <input

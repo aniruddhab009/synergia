@@ -3,6 +3,7 @@ import { OutcomeMark } from "@/components/OutcomeMark";
 import { RobotShape, robotColor } from "@/components/RobotMark";
 import { cn } from "@/lib/cn";
 import { joules, seconds } from "@/lib/format";
+import { useStroke } from "@/lib/present";
 import { assignmentPairs, group4, reached } from "@/replay/run";
 import { Ref, TextButton } from "./bits";
 import { ViewBody } from "./StageBar";
@@ -137,6 +138,7 @@ function Metrics({ m }: { m: Record<string, unknown> }) {
 /** Predicted (the bids' model, uncalibrated) and measured (motor work in the simulation) on separate tracks:
  *  they are different quantities, shown side by side, never as one bar. */
 function Energy({ m }: { m: Record<string, unknown> }) {
+  const k = useStroke();
   const run = useRun();
   const measured = (m.measured_energy_J ?? {}) as Record<string, number>;
   const predicted = run.predictedEnergy();
@@ -177,12 +179,12 @@ function Energy({ m }: { m: Record<string, unknown> }) {
           {ticks.map((t) => (
             <g key={t}>
               <line x1={x(t)} x2={x(t)} y1={0} y2={H - 20} stroke="var(--line-hair)" />
-              <text x={x(t)} y={H - 6} textAnchor="middle" fontSize={10} fill="var(--ink-faint)">
+              <text x={x(t)} y={H - 6} textAnchor="middle" className="text-2xs" fill="var(--ink-faint)">
                 {t}
               </text>
             </g>
           ))}
-          <text x={W + 8} y={H - 6} textAnchor="end" fontSize={10} fill="var(--ink-faint)" dx={18}>
+          <text x={W + 8} y={H - 6} textAnchor="end" className="text-2xs" fill="var(--ink-faint)" dx={18}>
             J
           </text>
           {robots.map((r, i) => {
@@ -209,7 +211,7 @@ function Energy({ m }: { m: Record<string, unknown> }) {
                       r={4.5}
                       fill="var(--surface-page)"
                       stroke={c}
-                      strokeWidth={1.5}
+                      strokeWidth={1.5 * k}
                     />
                   </>
                 ) : null}
@@ -246,7 +248,7 @@ function Energy({ m }: { m: Record<string, unknown> }) {
       <figcaption className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
         <span className="flex items-center gap-1.5">
           <svg aria-hidden="true" width="10" height="10">
-            <circle cx="5" cy="5" r="3.8" fill="none" stroke="currentColor" strokeWidth="1.4" />
+            <circle cx="5" cy="5" r="3.8" fill="none" stroke="currentColor" strokeWidth={1.4 * k} />
           </svg>
           Predicted by the bids, uncalibrated
           {num(m.predicted_energy_J) != null
@@ -392,7 +394,7 @@ export function CheckView() {
                 <summary className="cursor-pointer text-muted hover:text-ink">
                   {narration.length} lines{run.legacy ? "" : " so far"}
                 </summary>
-                <pre className="mt-2 rounded-md border border-hair bg-panel p-2.5 font-mono text-[11px] leading-[1.5] whitespace-pre-wrap text-muted">
+                <pre className="mt-2 rounded-md border border-hair bg-panel p-2.5 font-mono text-2xs leading-[1.5] whitespace-pre-wrap text-muted">
                   {narration.map((r) => String(r.data.line ?? "")).join("\n")}
                 </pre>
               </details>

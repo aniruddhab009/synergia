@@ -2,8 +2,10 @@ import { useId, useMemo } from "react";
 import { RobotShape, robotColor } from "@/components/RobotMark";
 import { cn } from "@/lib/cn";
 import { kg, seconds } from "@/lib/format";
+import { useStroke } from "@/lib/present";
 import { poseAt, trail } from "@/replay/frames";
 import type { Run } from "@/replay/run";
+import { Rings2D } from "./Rings2D";
 import { RobotTag } from "./RobotTag";
 import { useMission, useRun } from "./store";
 
@@ -61,6 +63,7 @@ export function PlanView({ width, height }: { width: number; height: number }) {
   const focus = useMission((s) => s.task);
   const select = useMission((s) => s.select);
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
+  const k = useStroke();
   const box = useMemo(() => extent(run), [run]);
 
   const s = Math.max(1, Math.min(width / (box.x1 - box.x0), height / (box.y1 - box.y0)));
@@ -194,7 +197,7 @@ export function PlanView({ width, height }: { width: number; height: number }) {
           const common = {
             fill: target ? "color-mix(in oklch, var(--ink) 8%, transparent)" : "var(--surface-panel)",
             stroke: target ? "var(--ink)" : "var(--line-rule)",
-            strokeWidth: target ? 1.5 : 1,
+            strokeWidth: (target ? 1.5 : 1) * k,
             strokeDasharray: target ? "5 4" : undefined,
             opacity: quiet("places", p.id) ? 0.45 : 1,
           };
@@ -233,7 +236,7 @@ export function PlanView({ width, height }: { width: number; height: number }) {
                 ])}
                 fill="none"
                 stroke={robotColor(run.n(robot))}
-                strokeWidth={1.5}
+                strokeWidth={1.5 * k}
                 strokeDasharray="7 6"
                 opacity={focus ? 0.3 : 0.55}
                 markerEnd={`url(#${marker(robot)})`}
@@ -256,7 +259,7 @@ export function PlanView({ width, height }: { width: number; height: number }) {
                   ])}
                   fill="none"
                   stroke={robotColor(run.n(winner))}
-                  strokeWidth={1.5}
+                  strokeWidth={1.5 * k}
                   strokeDasharray="7 6"
                   opacity={0.6}
                   markerEnd={`url(#${marker(winner)})`}
@@ -273,13 +276,13 @@ export function PlanView({ width, height }: { width: number; height: number }) {
             )}
             fill="none"
             stroke={robotColor(run.n(winner))}
-            strokeWidth={2.5}
+            strokeWidth={2.5 * k}
             strokeLinecap="round"
             strokeLinejoin="round"
           />
         ) : null}
         {carry ? (
-          <g stroke="var(--ink-faint)" strokeWidth={1}>
+          <g stroke="var(--ink-faint)" strokeWidth={k}>
             <line x1={carry.a[0]} y1={carry.a[1]} x2={carry.b[0]} y2={carry.b[1]} />
             {[carry.a, carry.b].map(([x, y], i) => (
               <line
@@ -335,7 +338,7 @@ export function PlanView({ width, height }: { width: number; height: number }) {
                 r={fr}
                 fill={`color-mix(in oklch, ${robotColor(r.n)} 16%, transparent)`}
                 stroke={robotColor(r.n)}
-                strokeWidth={related.robots.has(r.id) ? 2 : 1}
+                strokeWidth={(related.robots.has(r.id) ? 2 : 1) * k}
               />
               <line
                 x1={x}
@@ -343,7 +346,7 @@ export function PlanView({ width, height }: { width: number; height: number }) {
                 x2={hx}
                 y2={hy}
                 stroke={robotColor(r.n)}
-                strokeWidth={2}
+                strokeWidth={2 * k}
                 strokeLinecap="round"
               />
               <g transform={`translate(${x - 8},${y - 8})`}>
@@ -352,6 +355,15 @@ export function PlanView({ width, height }: { width: number; height: number }) {
             </g>
           );
         })}
+        <Rings2D
+          centre={(id, t) => {
+            const p = robotAt(id, t);
+            return p ? at(p.x, p.y) : null;
+          }}
+          foot={FOOT_M * s}
+          meter={s}
+          k={k}
+        />
       </svg>
 
       {carry ? (
@@ -451,7 +463,7 @@ export function PlanView({ width, height }: { width: number; height: number }) {
 
       <div data-avoid className="absolute bottom-3 left-4 flex items-end gap-2 text-xs text-faint">
         <svg width={s} height={8} aria-hidden="true" className="overflow-visible">
-          <path d={`M0.5 0V7.5H${s - 0.5}V0`} fill="none" stroke="var(--ink-faint)" />
+          <path d={`M0.5 0V7.5H${s - 0.5}V0`} fill="none" stroke="var(--ink-faint)" strokeWidth={k} />
         </svg>
         <span className="bg-page leading-none">1 m</span>
       </div>

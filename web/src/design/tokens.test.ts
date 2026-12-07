@@ -14,7 +14,15 @@ function theme(selector: string) {
   return vars;
 }
 
-const themes = { dark: theme('[data-theme="dark"] {'), light: theme('[data-theme="light"] {') };
+const themes = {
+  dark: theme('[data-theme="dark"] {'),
+  light: theme('[data-theme="light"] {'),
+  // projector mode lifts the dark theme's surfaces (plan §5.2): the text tokens must still pass on them
+  "dark, projector": {
+    ...theme('[data-theme="dark"] {'),
+    ...theme('html[data-present][data-theme="dark"] {'),
+  },
+};
 const surfaces = ["surface-page", "surface-panel", "surface-raised"];
 
 describe.each(Object.entries(themes))("%s theme", (_name, t) => {
@@ -34,6 +42,11 @@ describe.each(Object.entries(themes))("%s theme", (_name, t) => {
     expect(keys).toHaveLength(11);
     for (const k of keys) expect(contrast(t[k]!, t["surface-panel"]!), k).toBeGreaterThanOrEqual(4.5);
   });
+});
+
+it("projector mode lifts each dark surface by 0.03 L (plan §5.2)", () => {
+  for (const k of surfaces)
+    expect(themes["dark, projector"][k]!.l - themes.dark[k]!.l, k).toBeCloseTo(0.03, 5);
 });
 
 it("faint text: v2.1's 0.66 passes where v1's 0.55 failed (plan §5.2)", () => {

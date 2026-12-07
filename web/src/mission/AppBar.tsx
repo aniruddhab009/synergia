@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { OutcomeMark, recordingNote } from "@/components/OutcomeMark";
+import { PresentToggle } from "@/components/PresentToggle";
 import { robotColor } from "@/components/RobotMark";
 import { cn } from "@/lib/cn";
 import { seconds } from "@/lib/format";
@@ -95,7 +96,7 @@ export function AppBar() {
   const outcome = live && !live.ended ? { kind: "unknown" as const, title: "In progress" } : run.view.outcome;
   return (
     <header className="col-span-2 flex h-12 min-w-0 items-center gap-[18px] border-b border-hair bg-panel px-5">
-      <a href="/runs" onClick={linkClick} className="text-[15px] font-semibold">
+      <a href="/runs" onClick={linkClick} className="text-lead font-semibold">
         Synergia
       </a>
       <nav aria-label="Breadcrumb" className="flex items-center text-sm whitespace-nowrap text-faint">
@@ -112,7 +113,7 @@ export function AppBar() {
         live.badge
       ) : (
         <span
-          className="rounded-[5px] border border-rule px-1.5 py-px text-[11px] font-semibold tracking-[0.06em] text-muted uppercase"
+          className="rounded-[5px] border border-rule px-1.5 py-px text-2xs font-semibold tracking-[0.06em] text-muted uppercase"
           title={note ?? "A recorded run, replayed from its files"}
         >
           Replay
@@ -120,9 +121,10 @@ export function AppBar() {
       )}
       <Instruction />
       <ModeSwitch />
+      <PresentToggle />
       <span className="flex flex-col items-end leading-tight">
         <OutcomeMark kind={outcome.kind} title={outcome.title} className="text-sm" />
-        {note ? <span className="text-[11px] text-faint">{note}</span> : null}
+        {note ? <span className="text-2xs text-faint">{note}</span> : null}
       </span>
       {live?.actions}
     </header>

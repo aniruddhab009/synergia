@@ -10,6 +10,7 @@ import { Canvas, type ThreeEvent, useFrame, useThree } from "@react-three/fiber"
 import { type ComponentRef, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Color,
+  type Group,
   LinearSRGBColorSpace,
   NeutralToneMapping,
   type Object3D,
@@ -22,7 +23,9 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { oklchToLinearSrgb, parseOklch } from "@/design/color";
 import { cn } from "@/lib/cn";
 import { kg, seconds } from "@/lib/format";
+import { usePresent, useStroke } from "@/lib/present";
 import { RobotTag } from "@/mission/RobotTag";
+import { dashOf, ringAt, ringEnd } from "@/mission/rings";
 import { useMission, useMissionStore, useRun } from "@/mission/store";
 import { sampleInto, trail } from "@/replay/frames";
 import type { Robot, Run } from "@/replay/run";
@@ -40,19 +43,24 @@ const LIFT = 0.03;
 const reducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
-/** A robot token's colour as three.js wants it (the tokens are OKLCH, which three.js cannot parse). */
-function useTokenColors(el: HTMLElement | null, n: number): Color[] {
+/** A colour token as three.js wants it (the tokens are OKLCH, which three.js cannot parse). */
+function tokenColor(style: CSSStyleDeclaration, name: string): Color {
+  try {
+    const [r, g, b] = oklchToLinearSrgb(parseOklch(style.getPropertyValue(name).trim()));
+    return new Color().setRGB(r, g, b, LinearSRGBColorSpace);
+  } catch {
+    return new Color(0.7, 0.7, 0.7);
+  }
+}
+
+/** The robot tokens, then ink (the commit's ring). */
+function useTokenColors(el: HTMLElement | null, n: number): { robots: Color[]; ink: Color } {
   return useMemo(() => {
     const style = getComputedStyle(el ?? document.documentElement);
-    return Array.from({ length: Math.max(n, 6) }, (_, i) => {
-      const raw = style.getPropertyValue(`--robot-${i + 1}`).trim();
-      try {
-        const [r, g, b] = oklchToLinearSrgb(parseOklch(raw));
-        return new Color().setRGB(r, g, b, LinearSRGBColorSpace);
-      } catch {
-        return new Color(0.7, 0.7, 0.7);
-      }
-    });
+    return {
+      robots: Array.from({ length: Math.max(n, 6) }, (_, i) => tokenColor(style, `--robot-${i + 1}`)),
+      ink: tokenColor(style, "--ink"),
+    };
   }, [el, n]);
 }
 
@@ -298,8 +306,9 @@ function useLinked(run: Run) {
 /** Lines over the floor, in MuJoCo's coordinates (under the same root rotation as the model): planned routes
  *  dashed, the linked robot's observed path solid, and the places each live task uses outlined in its robot's
  *  colour (derived from the allocation: reservations themselves are not recorded in this build). */
-function Overlays({ run, colors }: { run: Run; colors: Color[] }) {
+function Overlays({ run, colors, ink }: { run: Run; colors: Color[]; ink: Color }) {
   const L = useLinked(run);
+  const k = useStroke();
   const f = run.frames;
   const colorOf = (robot: string) => colors[run.n(robot) - 1] ?? colors[0] ?? new Color(0.7, 0.7, 0.7);
   const square = (x: number, y: number, h: number): V3[] => [
@@ -335,7 +344,7 @@ function Overlays({ run, colors }: { run: Run; colors: Color[] }) {
             <Line
               points={pts}
               color={colorOf(robot)}
-              lineWidth={mine ? 2.5 : 1.75}
+              lineWidth={(mine ? 2.5 : 1.75) * k}
               dashed
               dashSize={0.14}
               gapSize={0.1}
@@ -347,7 +356,7 @@ function Overlays({ run, colors }: { run: Run; colors: Color[] }) {
                 key={p.id}
                 points={square(p.x, p.y, 0.8 * p.radius + 0.05)}
                 color={colorOf(robot)}
-                lineWidth={mine ? 2 : 1.25}
+                lineWidth={(mine ? 2 : 1.25) * k}
                 transparent
                 opacity={quiet ? 0.3 : 0.8}
               />
@@ -355,8 +364,133 @@ function Overlays({ run, colors }: { run: Run; colors: Color[] }) {
           </group>
         );
       })}
-      {observed && L.winner ? <Line points={observed} color={colorOf(L.winner)} lineWidth={3.5} /> : null}
+      {observed && L.winner ? <Line points={observed} color={colorOf(L.winner)} lineWidth={3.5 * k} /> : null}
+      <Rings3D
+        centre={(id, t) => {
+          const r = run.robot(id);
+          return r ? L.basePose(r, L.sampled(t)) : null;
+        }}
+        colorOf={colorOf}
+        ink={ink}
+      />
     </group>
+  );
+}
+
+/** One ring's outline: the unit circle, drawn on the floor and scaled to its radius. */
+const CIRCLE: V3[] = Array.from({ length: 97 }, (_, i) => {
+  const a = (i / 96) * 2 * Math.PI;
+  return [Math.cos(a), Math.sin(a), 0];
+});
+/** A robot base's radius, and how far a message ring spreads past it, in metres. */
+const RING_FOOT = 0.35;
+const RING_SPREAD = 0.95;
+const RING_MARGIN = 0.45;
+
+/** A message type's dash and gap on the floor, in metres (solid: null). The 3D line has one dash and one gap,
+ *  so a status report's dash-dot is a long dash here. */
+function dash3d(type: string): [number, number] | null {
+  const d = dashOf(type);
+  if (!d) return null;
+  if (type === "ENDORSE") return [0.012, 0.07];
+  if (type === "STATUS") return [0.24, 0.08];
+  return [(d[0] ?? 2) * 0.03, (d[1] ?? 2) * 0.03];
+}
+
+/** The broadcast rings on the 3D floor (plan §5.4): the 2D view's rings, in metres, each where its message was
+ *  sent (the robots' poses at the record's time). They animate in place;
+ *  the scene is drawn on demand, so each frame of a ring asks for the next while one is in flight. */
+function Rings3D({
+  centre,
+  colorOf,
+  ink,
+}: {
+  centre: (robot: string, t: number) => V3 | null;
+  colorOf: (robot: string) => Color;
+  ink: Color;
+}) {
+  const rings = useMission((s) => s.rings);
+  const k = useStroke();
+  const invalidate = useThree((s) => s.invalidate);
+  const calm = useMemo(reducedMotion, []);
+  const objs = useRef(new Map<number, { g: Group; line: ComponentRef<typeof Line> }>());
+
+  useEffect(() => {
+    if (rings.length) invalidate();
+  }, [rings, invalidate]);
+
+  // where each ring sits and how big it is when full, from the robots at the playhead
+  const placed = rings.map((r) => {
+    if (r.kind === "commit") {
+      const ps = r.robots.map((id) => centre(id, r.t)).filter((p): p is V3 => p !== null);
+      if (!ps.length) return null;
+      const cx = ps.reduce((a, p) => a + p[0], 0) / ps.length;
+      const cy = ps.reduce((a, p) => a + p[1], 0) / ps.length;
+      const R = Math.max(...ps.map(([x, y]) => Math.hypot(x - cx, y - cy))) + RING_FOOT + RING_MARGIN;
+      return { r, at: [cx, cy, LIFT + 0.01] as V3, size: (g: number) => R * g, color: ink };
+    }
+    const sender = r.robots[0] ?? "";
+    const c = centre(sender, r.t);
+    if (!c) return null;
+    return {
+      r,
+      at: [c[0], c[1], LIFT + 0.01] as V3,
+      size: (g: number) => RING_FOOT + g * RING_SPREAD,
+      color: colorOf(sender),
+    };
+  });
+
+  useFrame(() => {
+    const now = performance.now();
+    let flying = false;
+    for (const p of placed) {
+      if (!p) continue;
+      const o = objs.current.get(p.r.id);
+      if (ringEnd(p.r) > now) flying = true;
+      if (!o) continue;
+      const st = ringAt(p.r, now, calm);
+      o.g.visible = !!st;
+      if (!st) continue;
+      const size = Math.max(0.01, p.size(st.grow));
+      o.g.scale.setScalar(size);
+      const m = o.line.material as { opacity: number; dashScale: number };
+      m.opacity = st.alpha;
+      m.dashScale = size; // the circle is a unit circle: keep its dashes a fixed length on the floor
+    }
+    if (flying) invalidate();
+  });
+
+  return (
+    <>
+      {placed.map((p) => {
+        if (!p) return null;
+        const d = dash3d(p.r.type);
+        return (
+          <group
+            key={p.r.id}
+            position={p.at}
+            visible={false}
+            ref={(g) => {
+              const line = g?.children[0] as ComponentRef<typeof Line> | undefined;
+              if (g && line) objs.current.set(p.r.id, { g, line });
+              else objs.current.delete(p.r.id);
+            }}
+          >
+            <Line
+              points={CIRCLE}
+              color={p.color}
+              lineWidth={(p.r.kind === "commit" ? 2.5 : 2) * k}
+              transparent
+              opacity={0}
+              depthWrite={false}
+              dashed={!!d}
+              dashSize={d?.[0] ?? 1}
+              gapSize={d?.[1] ?? 0}
+            />
+          </group>
+        );
+      })}
+    </>
   );
 }
 
@@ -396,6 +530,7 @@ function Labels({
 }) {
   const L = useLinked(run);
   const select = useMission((s) => s.select);
+  const present = usePresent();
   const v = run.view;
   const els = useRef(new Map<string, HTMLElement>());
   const items: { id: string; p: V3; node: React.ReactNode; click?: boolean }[] = [];
@@ -498,7 +633,8 @@ function Labels({
           hidden
           className={cn("absolute top-0 left-0", it.click && "pointer-events-auto")}
         >
-          {it.node}
+          {/* projector mode: the type step takes 12 px to 14, the zoom the rest of the way to 1.4× (§5.2) */}
+          {present ? <div style={{ zoom: 1.2 }}>{it.node}</div> : it.node}
         </div>
       ))}
     </div>
@@ -760,7 +896,7 @@ export default function Stage3D({ width, height, manifest, onReady, onFail }: St
           />
           <Poser scene={scene} />
           <Lights manifest={manifest} />
-          <Overlays run={run} colors={colors} />
+          <Overlays run={run} colors={colors.robots} ink={colors.ink} />
           <Projector anchors={anchors} />
           <CameraRig manifest={manifest} scene={scene} preset={preset} focusAt={focusAt} />
           <Debug scene={scene} />

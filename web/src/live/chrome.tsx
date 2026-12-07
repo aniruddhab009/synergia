@@ -35,7 +35,7 @@ export function LiveBadge({ source }: { source: LiveSource }) {
     <span
       data-live={open ? "open" : "down"}
       title={detail}
-      className="inline-flex shrink-0 items-center gap-1.5 rounded-[5px] border border-rule px-1.5 py-px text-[11px] font-semibold tracking-[0.06em] text-ink uppercase"
+      className="inline-flex shrink-0 items-center gap-1.5 rounded-[5px] border border-rule px-1.5 py-px text-2xs font-semibold tracking-[0.06em] text-ink uppercase"
     >
       <span aria-hidden="true" className={cn("size-1.5 rounded-full", open ? "bg-ok" : "bg-cancelled")} />
       {open ? "Live" : "Reconnecting"}

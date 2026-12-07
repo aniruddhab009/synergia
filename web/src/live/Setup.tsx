@@ -50,7 +50,7 @@ function WorkspaceCard({ w, on, onPick }: { w: Workspace; on: boolean; onPick():
         on ? "border-ink ring-1 ring-ink" : "border-rule hover:border-muted",
       )}
     >
-      <span className="text-[15px] leading-snug font-semibold text-ink">{w.title}</span>
+      <span className="text-lead leading-snug font-semibold text-ink">{w.title}</span>
       <span className="mt-1.5 line-clamp-2 text-sm text-muted">{w.description || "No description."}</span>
       <span className="mt-auto pt-3 text-xs text-faint tnum">
         {w.places} places · {w.objects} objects · {w.team.length} robot{w.team.length === 1 ? "" : "s"}

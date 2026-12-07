@@ -70,6 +70,16 @@
   --outcome-cancelled: oklch(0.52 0.02 255);
 }
 
+/* projector mode (plan §5.2), switched by src/lib/present.ts: surfaces +0.03 L, so a projector's washed-out
+   blacks still separate the page, panels and raised controls; the rule moves with them. Contrast is checked. */
+html[data-present][data-theme="dark"] {
+  --surface-page: oklch(0.19 0.012 255);
+  --surface-panel: oklch(0.22 0.012 255);
+  --surface-raised: oklch(0.26 0.012 255);
+  --line-rule: oklch(0.35 0.012 255);
+}
+/* the light theme's page is already white: its panels and controls step down from it as before */
+
 @theme inline {
   --font-sans: "IBM Plex Sans Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace; /* hashes, signatures and keys only */
@@ -97,7 +107,9 @@
 }
 
 @theme {
-  /* type scale 12/13/14/16/20/24/32/44; weights 400/500/600 only */
+  /* type scale 12/13/14/16/20/24/32/44, plus 11 (chips, keys and code) and 15 (the brand and the composer);
+     weights 400/500/600 only */
+  --text-2xs: 11px;
   --text-xs: 12px;
   --text-sm: 13px;
   --text-base: 14px;
@@ -106,15 +118,35 @@
   --text-xl: 24px;
   --text-2xl: 32px;
   --text-3xl: 44px;
+  --text-lead: 15px;
   --spacing: 4px;
   --radius-control: 6px;
   --radius-panel: 10px;
 }
 
+/* projector mode: every size two steps up the scale (11 and 15 sit between steps and move with them), and
+   drawn lines 1.5× (--stroke, for the SVG rules below; components read it from src/lib/present.ts) */
+:root {
+  --stroke: 1;
+}
+html[data-present] {
+  --stroke: 1.5;
+  --text-2xs: 13px;
+  --text-xs: 14px;
+  --text-sm: 16px;
+  --text-base: 20px;
+  --text-md: 24px;
+  --text-lg: 32px;
+  --text-xl: 44px;
+  --text-2xl: 56px;
+  --text-3xl: 64px;
+  --text-lead: 22px;
+}
+
 @layer base {
   html {
     font-family: var(--font-sans);
-    font-size: 14px;
+    font-size: var(--text-base);
     line-height: 1.45;
     background: var(--surface-page);
     color: var(--ink);
@@ -166,7 +198,7 @@
 .dag .task .dag-robot {
   fill: var(--robot);
   stroke: var(--surface-page);
-  stroke-width: 2;
+  stroke-width: calc(2px * var(--stroke));
   paint-order: stroke;
 }
 .dag .task .dag-status[data-on="false"] {
@@ -175,7 +207,7 @@
 .dag .task .dag-ring {
   fill: var(--surface-page);
   stroke: var(--robot);
-  stroke-width: 1.25;
+  stroke-width: calc(1.25px * var(--stroke));
 }
 .dag .task[data-state="failed"] .dag-ring {
   stroke: var(--outcome-failed);
@@ -183,7 +215,7 @@
 .dag .task .dag-check {
   fill: none;
   stroke: var(--ink);
-  stroke-width: 1.6;
+  stroke-width: calc(1.6px * var(--stroke));
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -192,7 +224,7 @@
 .dag .node > polygon {
   fill: var(--surface-panel);
   stroke: var(--line-rule);
-  stroke-width: 1;
+  stroke-width: calc(1px * var(--stroke));
   transition:
     stroke 120ms,
     fill 120ms,
@@ -212,52 +244,52 @@
 }
 .dag .task[data-state="allocated"] > path {
   stroke: var(--robot);
-  stroke-width: 1.5;
+  stroke-width: calc(1.5px * var(--stroke));
 }
 .dag .task[data-state="active"] > path {
   stroke: var(--robot);
-  stroke-width: 2;
+  stroke-width: calc(2px * var(--stroke));
   fill: color-mix(in oklch, var(--robot) 16%, var(--surface-panel));
 }
 .dag .task[data-state="done"] > path {
   stroke: var(--robot);
-  stroke-width: 1.5;
+  stroke-width: calc(1.5px * var(--stroke));
   fill: color-mix(in oklch, var(--robot) 7%, var(--surface-panel));
 }
 .dag .task[data-state="failed"] > path {
   stroke: var(--outcome-failed);
-  stroke-width: 2;
+  stroke-width: calc(2px * var(--stroke));
 }
 .dag .task[data-state="unassignable"] > path {
   stroke: var(--outcome-infeasible);
-  stroke-width: 1.5;
+  stroke-width: calc(1.5px * var(--stroke));
   stroke-dasharray: 4 3;
 }
 .dag .goal[data-met="true"] > ellipse {
   stroke: var(--outcome-success);
-  stroke-width: 1.5;
+  stroke-width: calc(1.5px * var(--stroke));
 }
 .dag .goal[data-met="false"] > ellipse {
   stroke: var(--outcome-failed);
-  stroke-width: 1.5;
+  stroke-width: calc(1.5px * var(--stroke));
 }
 .dag .edge[data-linked] > path {
   stroke: var(--ink);
-  stroke-width: 1.75;
+  stroke-width: calc(1.75px * var(--stroke));
 }
 .dag .edge[data-linked] > polygon {
   fill: var(--ink);
   stroke: var(--ink);
 }
 .dag .task:hover > path {
-  stroke-width: 2.5;
+  stroke-width: calc(2.5px * var(--stroke));
 }
 .dag .task[data-linked] > path {
-  stroke-width: 3;
+  stroke-width: calc(3px * var(--stroke));
 }
 .dag .task:focus-visible > path {
   stroke: var(--ring);
-  stroke-width: 3;
+  stroke-width: calc(3px * var(--stroke));
 }
 .dag .node[data-quiet] > path,
 .dag .node[data-quiet] > polygon,
