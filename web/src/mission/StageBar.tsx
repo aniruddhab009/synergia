@@ -1,11 +1,13 @@
-import { Maximize2, Minimize2, Radio } from "lucide-react";
-import type { ReactNode } from "react";
+import { FileDown, Maximize2, Minimize2, Radio } from "lucide-react";
+import { lazy, type ReactNode, Suspense } from "react";
 import { cn } from "@/lib/cn";
 import { seconds } from "@/lib/format";
 import type { StageView } from "@/replay/url";
 import { useMission, useRun } from "./store";
 
 export const BAR = 38;
+
+const ExportDialog = lazy(() => import("@/figures/ExportDialog"));
 
 /** The stage's views, with the key that opens each (plan §7.3 to §7.9), in pipeline order. */
 export const VIEWS: { id: StageView; label: string; key: string; hint: string }[] = [
@@ -34,6 +36,8 @@ export function StageBar({ floating = false }: { floating?: boolean }) {
   const rings = useMission((s) => s.ringMode);
   const setRings = useMission((s) => s.setRingMode);
   const flat = dim === "2d" || scene3d.state !== "ready";
+  const exporting = useMission((s) => s.exporting);
+  const setExporting = useMission((s) => s.setExporting);
   const icon =
     "grid size-[30px] place-items-center rounded-[7px] border border-rule bg-panel transition-colors duration-[120ms]";
   return (
@@ -75,6 +79,23 @@ export function StageBar({ floating = false }: { floating?: boolean }) {
       >
         {stageOnly ? <Minimize2 size={14} aria-hidden="true" /> : <Maximize2 size={14} aria-hidden="true" />}
       </button>
+      <button
+        type="button"
+        data-avoid
+        aria-haspopup="dialog"
+        aria-keyshortcuts="e"
+        aria-label="Export figure"
+        title="Export figure: this view at the playhead, for a report (E)"
+        onClick={() => setExporting(true)}
+        className={cn(icon, "text-muted hover:text-ink")}
+      >
+        <FileDown size={14} aria-hidden="true" />
+      </button>
+      {exporting ? (
+        <Suspense fallback={null}>
+          <ExportDialog onClose={() => setExporting(false)} />
+        </Suspense>
+      ) : null}
       {view === "plan" ? (
         <>
           <button

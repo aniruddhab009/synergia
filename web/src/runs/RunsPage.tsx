@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { OutcomeMark, recordingNote } from "@/components/OutcomeMark";
 import { PresentToggle } from "@/components/PresentToggle";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { seconds } from "@/lib/format";
 import { ApiFailure, type RunSummary, useRuns } from "@/replay/load";
 import { linkClick } from "@/router";
@@ -23,7 +24,8 @@ export function TopBar({ children }: { children?: ReactNode }) {
           Live mission
         </a>
       )}
-      <PresentToggle className={children ? "ml-auto" : undefined} />
+      <ThemeToggle className={children ? "ml-auto" : undefined} />
+      <PresentToggle />
     </header>
   );
 }

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useStore } from "zustand";
 import { api } from "@/api/client";
 import { PresentToggle } from "@/components/PresentToggle";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { cn } from "@/lib/cn";
 import { usePresent } from "@/lib/present";
 import { MissionView } from "@/mission/MissionView";
@@ -156,6 +157,7 @@ function LiveIdle({
         >
           Change set-up
         </button>
+        <ThemeToggle />
         <PresentToggle />
       </header>
       {run ? (

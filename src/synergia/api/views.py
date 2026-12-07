@@ -161,8 +161,10 @@ def task_dag_dot(graph: dict, places: dict, objects: dict) -> str:
     e = html.escape
     rank = "TB" if len(waves(graph)) >= 3 else "LR"
     lines = ["digraph G {", f'rankdir={rank}; bgcolor="transparent"; nodesep=0.35; ranksep=0.5; pad=0.15;',
-             'node [fontname="IBM Plex Sans", fontsize=11, shape=box, style=rounded, margin="0.14,0.07"];',
-             'edge [fontname="IBM Plex Sans", fontsize=9, arrowsize=0.7];',
+             # Graphviz sizes boxes with metrics for its base fonts only (an unknown name falls back to Times,
+             # narrower than Plex): lay out as Helvetica, the closest it knows; the browser draws Plex (§8.2)
+             'node [fontname="Helvetica", fontsize=11, shape=box, style=rounded, margin="0.18,0.07"];',
+             'edge [fontname="Helvetica", fontsize=9, arrowsize=0.7];',
              'start [id="start", class="start", shape=circle, width=0.7, fixedsize=true, label="Start"];',
              'goal [id="goal", class="goal", shape=doublecircle, width=0.6, fixedsize=true, label="Goal"];']
     has_pred = {b for _, b in graph["edges"]}
@@ -182,6 +184,50 @@ def task_dag_dot(graph: dict, places: dict, objects: dict) -> str:
         lines.append(f'"{a}" -> "{b}" [id="dep-{a}-{b}", class="dep {a} {b}", label="{e(why)}"];')
     if not graph["tasks"]:
         lines.append('start -> goal [class="exit"];')
+    lines.append("}")
+    return "\n".join(lines)
+
+
+def allocation_dot(rd: dict, tasks: dict, robots: list[dict], places: dict, objects: dict) -> str:
+    """One round's bids and award as Graphviz DOT, class-based like `task_dag_dot` (§8.2): robots on the left,
+    the round's tasks on the right, an edge per feasible bid labelled with its predicted energy, the awarded
+    ones marked `won`. No colours: the browser styles by class (robot colour on the awarded edges, markers for
+    greyscale), on screen and in an exported figure alike."""
+    e = html.escape
+    bids = [b for b in rd.get("bids") or [] if b.get("feasible")]
+    award = rd.get("assignment") or {}
+    who = {r["id"]: r for r in robots}
+    rids = [r for r in rd.get("participants") or [] if r in who] or sorted({b["robot"] for b in rd.get("bids") or []})
+    tids = sorted({b["task"] for b in rd.get("bids") or []} | set(award), key=lambda t: (len(t), t))
+    lines = ["digraph A {", 'rankdir=LR; bgcolor="transparent"; nodesep=0.22; ranksep=0.95; pad=0.15; newrank=true;',
+             # laid out as Helvetica (metrics Graphviz knows), drawn in Plex: see task_dag_dot
+             'node [fontname="Helvetica", fontsize=11, shape=box, style=rounded, margin="0.18,0.07"];',
+             'edge [fontname="Helvetica", fontsize=10.5, arrowhead=none];',
+             "{ rank=same;"]
+    for r in rids:
+        info = who.get(r, {})
+        lift = f"lifts {info['payload_kg']:g} kg" if info.get("payload_kg") is not None else ""
+        sub = "".join(f"<br/>{e(x)}" for x in ((info.get("arm") or "").split(" + ")[0], lift) if x)
+        lines.append(f'"r_{r}" [id="robot-{r}", class="robot {r}", label=<<b>{e(r)}</b>{sub}>];')
+    lines += [f'"r_{a}" -> "r_{b}" [style=invis];' for a, b in zip(rids, rids[1:])]
+    lines += ["}", "{ rank=same;"]
+    for t in tids:
+        td = tasks.get(t) or {}
+        name = obj_name(objects, td["object"]) if td.get("object") else ""
+        route = f"{place_name(places, td['src'])} → {place_name(places, td['dst'])}" if td.get("src") else ""
+        cls = f"task {t}" + (f" awarded {award[t]}" if t in award else " untaken")
+        lines.append(f'"t_{t}" [id="alloc-{t}", class="{cls}", label=<<b>{e(t)}</b>  {e(name)}<br/>{e(route)}>];')
+    lines += [f'"t_{a}" -> "t_{b}" [style=invis];' for a, b in zip(tids, tids[1:])]
+    lines.append("}")
+    for b in sorted(bids, key=lambda x: (x["robot"], x["task"])):
+        r, t = b["robot"], b["task"]
+        won = award.get(t) == r
+        j = b.get("energy_J")
+        if j is None and b.get("energy_mJ") is not None:
+            j = b["energy_mJ"] / 1000
+        label = f"{'✓ ' if won else ''}{j:.1f} J" if j is not None else ("✓" if won else "")
+        lines.append(f'"r_{r}" -> "t_{t}" [id="bid-{r}-{t}", class="bid {r} {t}{" won" if won else ""}", '
+                     f'label="{e(label)}"{", penwidth=2.4" if won else ""}];')
     lines.append("}")
     return "\n".join(lines)
 
@@ -366,6 +412,9 @@ def run_view(run_dir: Path) -> dict:
             "award_matches_top": bool(ranking) and ranking[0]["assignment"] == rd.get("assignment"),
             "commit": commit,
         })
+
+    for r in out_rounds:
+        r["allocation_dot"] = allocation_dot(r, tasks, robots, raw_places, raw_objects) if r["bids"] else None
 
     # task events: seq-keyed from the event log, else the legacy events.jsonl
     task_events = [{"t": r["t"], "seq": r["seq"], "robot": r["data"].get("robot"), "task": r["data"].get("task"),

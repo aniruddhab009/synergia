@@ -497,6 +497,8 @@ class Round(BaseModel):
     why: str
     award_matches_top: bool = Field(description="False is the award re-check's red notice (§7.6).")
     commit: Commit | None
+    allocation_dot: str | None = Field(
+        description="The round's bids and award as class-based Graphviz DOT (§8.2); null without bids.")
 
 
 class TaskEvent(BaseModel):

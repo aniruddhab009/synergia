@@ -53,6 +53,15 @@ Then open http://127.0.0.1:5173/runs. `pnpm e2e` starts both by itself; set `SYN
 - `src/mission/`: the mission view (top bar, pipeline, stage, inspector, record peek, timeline) and its store. Selection and time are independent (§6.3). The stage shows one of seven views, in pipeline order: the plan (`PlanView`), the goal as understood (`GoalView`), the task graph (`TasksView`, Graphviz through `@viz-js/viz`, lazy-loaded), the messages (`MessagesView`), the bids (`BidsView`), the robots with the event log (`RobotsView`) and the check (`CheckView`).
 - URL: `/runs/<id>?seq=<n>&t=<s>&task=<id>&q=why|signed|outcome&rec=<n>&view=goal|tasks|messages|bids|robots|check`. `t` places the playhead between records, `rec` is the record open in the peek, and `view` is the stage view (the plan when absent).
 
+## Report figures
+
+"Export figure" in the stage bar (or E) makes a figure of the stage at the playhead, in the light theme: the task graph, a round's allocation, the 2D plan, or a still of the 3D stage. It is shown at print size with its check: the smallest label in points (at least 7), labels cut off at the edge, robot markers (shape and colour, so it survives greyscale), and any character the embedded fonts lack. Graphs and the plan save as SVG (IBM Plex embedded) or PDF (`svg2pdf.js` + `jsPDF`, loaded on demand), at 8.5 cm (one column) or 17.5 cm (full width); the still saves as PNG at 2× or 4× the stage, with its caption and print resolution in the file. The run, round and time go in the file's metadata and the caption, never in the artwork.
+
+- `src/figures/`: `bake.ts` turns themed SVG and HTML labels into plain SVG (colours as sRGB, no classes or CSS variables), draws the marks the Plex Latin subsets lack (→ ✓ ✗ ≥) as paths, and checks the result; `build.ts` makes each figure type; `fonts.ts` and `woff.ts` load the fonts and convert them for the PDF; `png.ts` writes the PNG's tags.
+- `e2e/figures.spec.ts` (flow 8) exports every type at both widths and sets the figures into an A4 proof, `test-results/figures/proof.pdf`.
+
+The light theme is a switch in every top bar (saved in the browser; `?theme=light` or `?theme=dark` sets it from a link). Dark stays the default.
+
 ## Design gallery
 
 `/dev/gallery` shows the mission view mock in direction C (the art direction chosen on 7 Dec; reference frame and notes in `docs/explorations/2026-12-07/`). It is the Allocation stage of the `uc2_ex2_success` run at the recorded 10.42 s playhead, in four frames: dark and light at 1440×900, dark at 1280×800, and dark at 1440×900 in Expert mode. Below the frames are the design tokens with their computed contrast. `/dev/gallery?frame=dark-1440` (or `light-1440`, `dark-1280`, `dark-1440-expert`) shows one frame alone. The Explain/Expert switch and the record peek (Esc closes it) work; other controls are inert. The mock is built for laptop and desktop screens. Phone and projector layouts come later.

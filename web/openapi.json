@@ -1574,6 +1574,18 @@
       },
       "Round": {
         "properties": {
+          "allocation_dot": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The round's bids and award as class-based Graphviz DOT (\u00a78.2); null without bids.",
+            "title": "Allocation Dot"
+          },
           "assignment": {
             "additionalProperties": {
               "type": "string"
@@ -1683,7 +1695,8 @@
           "deciding",
           "why",
           "award_matches_top",
-          "commit"
+          "commit",
+          "allocation_dot"
         ],
         "title": "Round",
         "type": "object"

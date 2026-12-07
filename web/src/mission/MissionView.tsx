@@ -50,6 +50,7 @@ function useShortcuts(run: Run, onHelp: (open?: boolean) => void, helpOpen: bool
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
       const s: MissionState = store.getState();
+      if (s.exporting) return; // the figure dialog is modal: its own keys only
       if (e.key === "Escape") {
         if (helpOpen) onHelp(false);
         else if (s.rec !== undefined) s.openRecord(undefined);
@@ -62,6 +63,11 @@ function useShortcuts(run: Run, onHelp: (open?: boolean) => void, helpOpen: bool
       if (editable(e.target)) return;
       if (e.key === "?") {
         onHelp(true);
+        e.preventDefault();
+        return;
+      }
+      if (e.key.toLowerCase() === "e" && !e.shiftKey) {
+        s.setExporting(true);
         e.preventDefault();
         return;
       }
@@ -184,6 +190,7 @@ function ShortcutHelp({ onClose }: { onClose: () => void }) {
       "Plan, Goal, Tasks, Messages, Bids, Robots or Check on the stage",
     ],
     [<Kbd key="f">F</Kbd>, "The stage alone, for a projector (again, or Esc, to bring the inspector back)"],
+    [<Kbd key="x">E</Kbd>, "Export the stage's view as a figure for a report"],
     [<Kbd key="l">L</Kbd>, "Back to live, after seeking in a live mission"],
     [<Kbd key="e">Esc</Kbd>, "Close the record, then release the task"],
     [<Kbd key="q">?</Kbd>, "This list"],

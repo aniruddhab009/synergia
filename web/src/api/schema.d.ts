@@ -1114,6 +1114,11 @@ export interface components {
         };
         /** Round */
         Round: {
+            /**
+             * Allocation Dot
+             * @description The round's bids and award as class-based Graphviz DOT (§8.2); null without bids.
+             */
+            allocation_dot: string | null;
             /** Assignment */
             assignment: {
                 [key: string]: string;

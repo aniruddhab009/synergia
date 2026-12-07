@@ -45,6 +45,8 @@ export interface MissionState {
   follow: boolean;
   /** the stage takes the inspector's room as well (F, for a projector: §5.3) */
   stageOnly: boolean;
+  /** the Export figure dialog is open (E: plan §8.3) */
+  exporting: boolean;
   ringMode: RingMode;
   /** broadcast rings in flight on the stage (transient: nothing of them stays at rest) */
   rings: Ring[];
@@ -65,6 +67,7 @@ export interface MissionState {
   setDim(d: PlanDim): void;
   setScene3d(s: Scene3D): void;
   setStageOnly(on: boolean): void;
+  setExporting(on: boolean): void;
   setRingMode(m: RingMode): void;
   setCopy(e?: AwardEdit): void;
   /** advance by `dt` seconds of mission time during play */
@@ -108,6 +111,7 @@ export function createMission(first: Run, initial: ViewState, live = false): Sto
     live,
     follow: live,
     stageOnly: false,
+    exporting: false,
     ringMode: "bidding",
     rings: [],
     copy: undefined,
@@ -165,6 +169,9 @@ export function createMission(first: Run, initial: ViewState, live = false): Sto
     },
     setScene3d(scene3d) {
       set({ scene3d });
+    },
+    setExporting(exporting) {
+      set({ exporting });
     },
     setStageOnly(stageOnly) {
       set({ stageOnly });
