@@ -61,7 +61,7 @@ jobs:
       # the release (plan §12): the build inside the package; on main (or a manual run) the offline zip too,
       # with the robot models and demo runs, for the fresh-Windows gate. PRs only check the copy, to keep
       # artifact storage small.
-      - run: pnpm licenses list --prod --json > third-party-licenses.json
+      - run: mkdir -p ../release && pnpm licenses list --prod --json > ../release/web-licenses.json
       - run: python scripts/build_release.py
         if: github.event_name == 'pull_request'
         working-directory: .

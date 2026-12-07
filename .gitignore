@@ -11,4 +11,3 @@ src/synergia/api/static/
 .venv311/
 .cache/
 /release/
-web/third-party-licenses.json
