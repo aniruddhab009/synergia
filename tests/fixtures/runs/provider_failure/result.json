@@ -1,0 +1,8 @@
+{
+  "cause": "provider_failure",
+  "errors": [
+    "ConnectionError: provider unreachable (fixture stub)"
+  ],
+  "message": "goal not understood: ConnectionError: provider unreachable (fixture stub)",
+  "status": "REJECTED"
+}

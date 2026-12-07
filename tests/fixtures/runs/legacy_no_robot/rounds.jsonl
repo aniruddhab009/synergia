@@ -1,0 +1,1 @@
+{"assignment": {}, "bids": [{"at": [0.0, -0.6], "feasible": false, "reason": "payload 0.75 kg < required 3.75 kg (3.0 kg x safety factor)", "robot": "R1", "task": "t1"}], "block": "084c6270d6139b00c74c612b270546ae67589b3fbdc9e3367c82454f267b46ab", "decided_by": ["R1"], "objective": {"energy_mJ": 0, "tasks": 0, "time_ms": 0}, "participants": ["R1"], "round": 1}

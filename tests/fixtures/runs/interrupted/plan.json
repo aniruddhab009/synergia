@@ -1,0 +1,5 @@
+[
+  "transfer_to_slot(box_b, pick_b, station_2)",
+  "transfer_to_slot(cyl_c, pick_c, station_3)",
+  "transfer_to_slot(block_a, pick_a, pick_b)"
+]

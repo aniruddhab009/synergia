@@ -1,0 +1,50 @@
+{
+  "assignment": {},
+  "edges": [],
+  "failed": {},
+  "goal": {
+    "goal": [
+      {
+        "args": [
+          "box_1",
+          "station_1"
+        ],
+        "pred": "at"
+      }
+    ],
+    "unparsed": []
+  },
+  "ledger_check": "1 blocks, chain intact, all signatures and fields valid and awards re-derived from the signed bids",
+  "ledgers_identical": true,
+  "message": "no robot can do it: t1: no eligible robot (R1: payload 0.75 kg < required 3.75 kg (3.0 kg x safety factor))",
+  "messages": 3,
+  "metrics": {
+    "compile_plan_s": 0.001,
+    "measured_energy_J": {
+      "R1": 0.45
+    },
+    "messages": 3,
+    "predicted_energy_J": 0.0,
+    "rounds": 1,
+    "sim_time_s": 0.5
+  },
+  "plan": [
+    "transfer_to_slot(box_1, pick_1, station_1)"
+  ],
+  "status": "REJECTED",
+  "tasks": {
+    "t1": "transfer_to_slot(box_1, pick_1, station_1)"
+  },
+  "unassignable": {
+    "t1": "no eligible robot (R1: payload 0.75 kg < required 3.75 kg (3.0 kg x safety factor))"
+  },
+  "verdict": {
+    "atoms": {
+      "at(box_1, station_1)": false
+    },
+    "details": {
+      "at(box_1, station_1)": "160.0 cm from station_1 centre, z=0.065, held=False"
+    },
+    "success": false
+  }
+}

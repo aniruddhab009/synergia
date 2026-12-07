@@ -8,6 +8,7 @@
 - `messages.jsonl` stores each message's exact signed bytes (`payload_hex`). `taskgraph.canonical.json` holds the exact bytes behind the task graph hash.
 - `run.json` adds the shuffle seed, time limit, physics timestep and control period, the team, the scene, model and graph hashes, and the git revision. It also records whether the recording is complete. `complete: true` is written last, after everything else is on disk.
 - `result.json` has a structured `cause`: `provider_failure`, `instruction_rejected`, `needs_confirmation`, `unplannable`, `no_eligible_robot`, `partly_unassignable`, `goal_not_met`, `success`, `internal_error` or `cancelled`. The status strings are unchanged. A mission stopped with the session is now written with status `CANCELLED`. One that crashes is written with status `ERROR`. Before, neither had a `result.json`.
+- Test fixtures (`tests/fixtures/`) hold one real run for each outcome. They also hold tampered copies, three genuine v0.5.0 runs, and the exact signed or hashed bytes of each run, so the browser's verifier can be tested against the same bytes as Python's.
 - Readers (`synergia.runs.read_events`, `read_frames`, `recording_info`) never raise on a damaged run. They return everything up to the last intact record. Runs written before this version are reported as `legacy`, never as interrupted.
 
 ## 0.5.0: safety, verifiable runs, reproducible planning, furniture (6 Dec 2026)

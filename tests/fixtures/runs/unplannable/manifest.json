@@ -1,0 +1,41 @@
+{
+  "bodies": [
+    "fruit_1",
+    "R1/base_link",
+    "R1/arm/link0",
+    "R1/arm/link1",
+    "R1/arm/link2",
+    "R1/arm/link3",
+    "R1/arm/link4",
+    "R1/arm/link5",
+    "R1/arm/link6",
+    "R1/arm/link7",
+    "R1/arm/hand",
+    "R1/arm/left_finger",
+    "R1/arm/right_finger"
+  ],
+  "body_ids": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13
+  ],
+  "byte_order": "little",
+  "format": "SYNP",
+  "header": "4s magic 'SYNP', u16 version, u16 flags (bit 0 = reset), u32 session_epoch, u32 frame_no, f64 t_sim, f64 world_time, u64 server_mono_ns, u16 n",
+  "header_bytes": 42,
+  "model_hash": "6d841cf767ad3860e88422b9d09ece20eeae47cb232e3cd9a479fcf06a428347",
+  "pose": "f32 x, y, z, qx, qy, qz, qw per body; MuJoCo world frame (z up, metres)",
+  "pose_bytes": 28,
+  "rate_hz": 50,
+  "version": 1
+}

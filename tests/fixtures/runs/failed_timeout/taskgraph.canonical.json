@@ -1,0 +1,1 @@
+{"edges":[],"tasks":[{"args":["box_b","pick_b","station_2"],"dst":"station_2","grippers":["wide","adaptive"],"id":"t1","mass_kg":2.5,"object":"box_b","operator":"transfer_to_slot","payload_kg":3.125,"src":"pick_b"}]}

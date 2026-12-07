@@ -1,0 +1,43 @@
+{
+  "edges": [],
+  "hash": "5a7262c507e793714b09e9569b4a7967b3671e24deb79d4f96b1d48be0e7c8d1",
+  "tasks": [
+    {
+      "args": [
+        "block_a",
+        "pick_a",
+        "station_1"
+      ],
+      "dst": "station_1",
+      "grippers": [
+        "parallel",
+        "wide",
+        "adaptive"
+      ],
+      "id": "t1",
+      "mass_kg": 0.4,
+      "object": "block_a",
+      "operator": "transfer_to_slot",
+      "payload_kg": 0.5,
+      "src": "pick_a"
+    },
+    {
+      "args": [
+        "box_b",
+        "pick_b",
+        "station_2"
+      ],
+      "dst": "station_2",
+      "grippers": [
+        "wide",
+        "adaptive"
+      ],
+      "id": "t2",
+      "mass_kg": 2.5,
+      "object": "box_b",
+      "operator": "transfer_to_slot",
+      "payload_kg": 3.125,
+      "src": "pick_b"
+    }
+  ]
+}

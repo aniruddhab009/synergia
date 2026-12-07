@@ -1,0 +1,67 @@
+{
+  "edges": [
+    [
+      "t1",
+      "t3"
+    ]
+  ],
+  "hash": "12fca7deea7c07bea3c8745838877da2ac17b7e4eb32cfab61e3ea00bad4a1b8",
+  "tasks": [
+    {
+      "args": [
+        "box_b",
+        "pick_b",
+        "station_2"
+      ],
+      "dst": "station_2",
+      "grippers": [
+        "wide",
+        "adaptive"
+      ],
+      "id": "t1",
+      "mass_kg": 2.5,
+      "object": "box_b",
+      "operator": "transfer_to_slot",
+      "payload_kg": 3.125,
+      "src": "pick_b"
+    },
+    {
+      "args": [
+        "cyl_c",
+        "pick_c",
+        "station_3"
+      ],
+      "dst": "station_3",
+      "grippers": [
+        "cylindrical",
+        "wide",
+        "adaptive"
+      ],
+      "id": "t2",
+      "mass_kg": 1.0,
+      "object": "cyl_c",
+      "operator": "transfer_to_slot",
+      "payload_kg": 1.25,
+      "src": "pick_c"
+    },
+    {
+      "args": [
+        "block_a",
+        "pick_a",
+        "pick_b"
+      ],
+      "dst": "pick_b",
+      "grippers": [
+        "parallel",
+        "wide",
+        "adaptive"
+      ],
+      "id": "t3",
+      "mass_kg": 0.4,
+      "object": "block_a",
+      "operator": "transfer_to_slot",
+      "payload_kg": 0.5,
+      "src": "pick_a"
+    }
+  ]
+}

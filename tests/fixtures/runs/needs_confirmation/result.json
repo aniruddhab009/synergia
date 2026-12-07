@@ -1,0 +1,23 @@
+{
+  "cause": "needs_confirmation",
+  "confirm": [
+    "not understood: 'dance'. Only the understood part would be carried out"
+  ],
+  "goal": {
+    "goal": [
+      {
+        "args": [
+          "box_b",
+          "station_3"
+        ],
+        "pred": "at"
+      }
+    ],
+    "unparsed": [
+      "dance"
+    ]
+  },
+  "message": "not understood: 'dance'. Only the understood part would be carried out",
+  "negated": [],
+  "status": "NEEDS_CONFIRMATION"
+}

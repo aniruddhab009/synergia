@@ -1,0 +1,2 @@
+{"event": "start", "robot": "R1", "t": 0.0, "task": "t1"}
+{"event": "done", "reason": "", "robot": "R1", "t": 25.78, "task": "t1"}

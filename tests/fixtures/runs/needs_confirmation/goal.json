@@ -1,0 +1,14 @@
+{
+  "goal": [
+    {
+      "args": [
+        "box_b",
+        "station_3"
+      ],
+      "pred": "at"
+    }
+  ],
+  "unparsed": [
+    "dance"
+  ]
+}

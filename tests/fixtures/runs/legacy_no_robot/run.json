@@ -1,0 +1,22 @@
+{
+  "catalogue_version": 1,
+  "compiler": "keyword",
+  "energy_model": {
+    "c_r": 0.196,
+    "manip_J": 4.0,
+    "manip_s": 3.5
+  },
+  "mission": null,
+  "objects": {
+    "box_1": "pick_1"
+  },
+  "scene": "uc1_heavy",
+  "text": "put box 1 on station 1",
+  "unavailable_objects": {},
+  "versions": {
+    "mujoco": "4.1.0",
+    "python": "3.12.12",
+    "synergia": "0.5.0"
+  },
+  "world_time_s": 0.0
+}

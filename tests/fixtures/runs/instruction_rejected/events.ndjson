@@ -1,0 +1,19 @@
+{"data":{"compiler":"keyword","lost":{},"objects":{"block_a":"pick_a","box_b":"pick_b","cyl_c":"pick_c"},"text":"do not move box b to station 2"},"kind":"start","seq":1,"t":0.0}
+{"data":{"line":""},"kind":"narration","seq":2,"t":0.0}
+{"data":{"line":"[1] THE ROBOT TEAM"},"kind":"narration","seq":3,"t":0.0}
+{"data":{"line":"------------------"},"kind":"narration","seq":4,"t":0.0}
+{"data":{"line":"  robot  model                               payload gripper         speed  start"},"kind":"narration","seq":5,"t":0.0}
+{"data":{"line":"  R1     ViperX 300 S on TidyBot base         0.75kg parallel      0.50m/s  (-1.6, -0.7)"},"kind":"narration","seq":6,"t":0.0}
+{"data":{"line":"  R2     UR5e + 2F-85 on TidyBot base         5.00kg adaptive      0.45m/s  (+0.0, -0.7)"},"kind":"narration","seq":7,"t":0.0}
+{"data":{"line":"  R3     Kinova Gen3 + 2F-85 on TidyBot base   4.00kg adaptive      0.50m/s  (+1.6, -0.7)"},"kind":"narration","seq":8,"t":0.0}
+{"data":{"R1":{"arm":"ViperX 300 S","grippers":["parallel"],"mass_kg":66.0,"model":"Trossen ViperX 300 S (TidyBot base)","now":[-1.6,-0.7],"payload_kg":0.75,"profile":"vx300s","role":"Light pick-and-place robot","speed_mps":0.5,"start":[-1.6,-0.7],"summary":"small, light items such as blocks and fruit; two-finger gripper"},"R2":{"arm":"UR5e + 2F-85","grippers":["adaptive"],"mass_kg":81.0,"model":"Universal Robots UR5e + Robotiq 2F-85 (TidyBot base)","now":[0.0,-0.7],"payload_kg":5.0,"profile":"ur5e","role":"Medium-duty handling robot","speed_mps":0.45,"start":[0.0,-0.7],"summary":"any shape, heavier parcels and boxes; adaptive gripper"},"R3":{"arm":"Kinova Gen3 + 2F-85","grippers":["adaptive"],"mass_kg":69.0,"model":"Kinova Gen3 + Robotiq 2F-85 (TidyBot base)","now":[1.6,-0.7],"payload_kg":4.0,"profile":"gen3","role":"Adaptive-grip handling robot","speed_mps":0.5,"start":[1.6,-0.7],"summary":"almost any shape: cans, bottles, boxes, blocks; adaptive gripper"}},"kind":"team","seq":9,"t":0.0}
+{"data":{"line":""},"kind":"narration","seq":10,"t":0.0}
+{"data":{"line":"[2] UNDERSTANDING THE INSTRUCTION"},"kind":"narration","seq":11,"t":0.0}
+{"data":{"line":"---------------------------------"},"kind":"narration","seq":12,"t":0.0}
+{"data":{"line":"  input     : \"do not move box b to station 2\""},"kind":"narration","seq":13,"t":0.0}
+{"data":{"line":"  compiler  : keyword"},"kind":"narration","seq":14,"t":0.0}
+{"data":{"line":"  REJECTED: the instruction says what NOT to do ('do not move box b to station 2'). Robots only carry out goals: say where things should end up instead."},"kind":"narration","seq":15,"t":0.0}
+{"data":{"line":"  REJECTED: nothing in the instruction maps to the catalogue"},"kind":"narration","seq":16,"t":0.0}
+{"data":{"compiler":"keyword","confirm":[],"confirmed":false,"errors":["the instruction says what NOT to do ('do not move box b to station 2'). Robots only carry out goals: say where things should end up instead.","nothing in the instruction maps to the catalogue"],"goal":null,"negated":["do not move box b to station 2"],"ok":false},"kind":"understood","seq":17,"t":0.0}
+{"data":{"cause":"instruction_rejected","errors":["the instruction says what NOT to do ('do not move box b to station 2'). Robots only carry out goals: say where things should end up instead.","nothing in the instruction maps to the catalogue"],"message":"goal not understood: the instruction says what NOT to do ('do not move box b to station 2'). Robots only carry out goals: say where things should end up instead.; nothing in the instruction maps to the catalogue","negated":["do not move box b to station 2"],"status":"REJECTED"},"kind":"result","seq":18,"t":0.0}
+{"kind":"end","last_seq":18,"t":0.0}

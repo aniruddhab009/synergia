@@ -1,0 +1,115 @@
+{
+  "decor": [],
+  "description": "UC2 Ex2: heterogeneous team (ViperX 300 S, UR5e, Kinova Gen3); block, box, cylinder.",
+  "name": "uc2_ex2",
+  "objects": {
+    "block_a": {
+      "aliases": [
+        "block a",
+        "block"
+      ],
+      "at": "pick_a",
+      "kind": "block",
+      "mass": 0.4
+    },
+    "box_b": {
+      "aliases": [
+        "box b",
+        "box"
+      ],
+      "at": "pick_b",
+      "kind": "box",
+      "mass": 2.5
+    },
+    "cyl_c": {
+      "aliases": [
+        "cylinder c",
+        "cylinder"
+      ],
+      "at": "pick_c",
+      "kind": "cylinder",
+      "mass": 1.0
+    }
+  },
+  "places": {
+    "pick_a": {
+      "aliases": [
+        "pickup a"
+      ],
+      "kind": "slot",
+      "pos": [
+        -1.6,
+        0.8
+      ],
+      "radius": 0.12
+    },
+    "pick_b": {
+      "aliases": [
+        "pickup b"
+      ],
+      "kind": "slot",
+      "pos": [
+        0.0,
+        0.8
+      ],
+      "radius": 0.12
+    },
+    "pick_c": {
+      "aliases": [
+        "pickup c"
+      ],
+      "kind": "slot",
+      "pos": [
+        1.6,
+        0.8
+      ],
+      "radius": 0.12
+    },
+    "station_1": {
+      "aliases": [
+        "station 1",
+        "s1"
+      ],
+      "kind": "slot",
+      "pos": [
+        -1.6,
+        2.3
+      ],
+      "radius": 0.12
+    },
+    "station_2": {
+      "aliases": [
+        "station 2",
+        "s2"
+      ],
+      "kind": "slot",
+      "pos": [
+        0.0,
+        2.3
+      ],
+      "radius": 0.12
+    },
+    "station_3": {
+      "aliases": [
+        "station 3",
+        "s3"
+      ],
+      "kind": "slot",
+      "pos": [
+        1.6,
+        2.3
+      ],
+      "radius": 0.12
+    }
+  },
+  "robots": {
+    "R1": {
+      "pos": [
+        0.0,
+        -0.7
+      ],
+      "profile": "vx300s"
+    }
+  },
+  "theme": ""
+}

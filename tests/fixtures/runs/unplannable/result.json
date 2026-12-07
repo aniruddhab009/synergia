@@ -1,0 +1,22 @@
+{
+  "cause": "unplannable",
+  "goal": {
+    "goal": [
+      {
+        "args": [
+          "pick_1"
+        ],
+        "pred": "free"
+      },
+      {
+        "args": [
+          "tray_1"
+        ],
+        "pred": "free"
+      }
+    ],
+    "unparsed": []
+  },
+  "message": "no plan reaches the goal; check that every target slot can be freed",
+  "status": "UNPLANNABLE"
+}

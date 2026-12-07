@@ -1,0 +1,43 @@
+{
+  "bodies": [
+    "block_a",
+    "box_b",
+    "cyl_c",
+    "R1/base_link",
+    "R1/arm/base_link",
+    "R1/arm/shoulder_link",
+    "R1/arm/upper_arm_link",
+    "R1/arm/upper_forearm_link",
+    "R1/arm/lower_forearm_link",
+    "R1/arm/wrist_link",
+    "R1/arm/gripper_link",
+    "R1/arm/gripper_prop_link",
+    "R1/arm/left_finger_link",
+    "R1/arm/right_finger_link"
+  ],
+  "body_ids": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+  ],
+  "byte_order": "little",
+  "format": "SYNP",
+  "header": "4s magic 'SYNP', u16 version, u16 flags (bit 0 = reset), u32 session_epoch, u32 frame_no, f64 t_sim, f64 world_time, u64 server_mono_ns, u16 n",
+  "header_bytes": 42,
+  "model_hash": "080cf2c95fc5beb1d138b7816005939aa81d1d30b8fe377bc77f1316fda71ca2",
+  "pose": "f32 x, y, z, qx, qy, qz, qw per body; MuJoCo world frame (z up, metres)",
+  "pose_bytes": 28,
+  "rate_hz": 50,
+  "version": 1
+}
