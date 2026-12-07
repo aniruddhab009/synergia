@@ -819,7 +819,7 @@ Estimates are developer-days [proposal]. With three people working in parallel a
 
 ### Phase 0: Evidence and foundations (4 days)
 
-- [ ] `runs/recorder.py`:
+- [x] `runs/recorder.py`: *(#8, follow-ups #9)*
   - `events.ndjson` (seq, t, incremental flush);
   - the `run.json` additions;
   - the finalisation order and the `complete` flag written last;
@@ -831,7 +831,7 @@ Estimates are developer-days [proposal]. With three people working in parallel a
   - pytest coverage, including the interruption test (§11.4).
 
   **This merges first; every later phase depends on it.**
-- [ ] Fixture runs committed under `tests/fixtures/runs/`:
+- [x] Fixture runs committed under `tests/fixtures/runs/`: *(#10)*
 
   | Fixture | Purpose |
   |---|---|
@@ -847,14 +847,14 @@ Estimates are developer-days [proposal]. With three people working in parallel a
   | Interrupted recording | Truncated mid-mission |
 
   Plus the **canonical-byte fixtures** (§9.3), committed now.
-- [ ] `web/` scaffold:
+- [x] `web/` scaffold: *(#11)*
   - Node 26 / pnpm 12;
   - Vite 8, React 19.3.1 + compiler, TypeScript 7;
   - Tailwind 4 tokens (§5.2), Plex fonts, shadcn init;
   - Biome, Vitest, Playwright;
   - the `/dev/gallery` route.
-- [ ] `api/` skeleton: app factory, health, schemas, OpenAPI → TypeScript with the drift check; CI `web` job.
-- [ ] **Design slice:**
+- [x] `api/` skeleton: app factory, health, schemas, OpenAPI → TypeScript with the drift check; CI `web` job. *(#11)*
+- [ ] **Design slice:** *(the mock is built: direction C in `/dev/gallery`, #12. The two-reader gate below is not recorded as run.)*
   - the §5.1 brief reviewed against `frontend-design`;
   - a **static 1280×720 mock of the award inspector filled with the real `uc2_ex2` fixture data**, in the gallery, dark and light.
   - **Gate:** two non-authors, given the mock, can name the agreeing peers, the deciding criterion and where the outcome evidence is. Wording is fixed here.
@@ -863,11 +863,13 @@ Estimates are developer-days [proposal]. With three people working in parallel a
 
 - [x] `ReplaySource`, the event store, selectors, the `selection`/`cursor` model, URL state. *(1B. The URL adds `t`, the playhead between records, and `rec`, the record open in the peek: `seq` alone cannot place a playhead at 10.42 s when the records around it are at 0 and 13.36 s.)*
 - [x] Mission view shell (§5.3), timeline (lanes, markers, count ticks, ◀ ▶, typed time). *(1B)*
-- [x] Panels ③ to ⑧ from `api/views.py`, as views in the stage (a switch at its top-left; the inspector and timeline never move):
+- [x] Panels ③ to ⑧ from `api/views.py`, as views in the stage (a switch at its top-left, in pipeline order: Plan · Goal · Tasks · Messages · Bids · Robots · Check; the inspector and timeline never move):
+  - understanding (§7.3); *(1D, the Goal view. The raw LLM reply is not recorded in this build, so the disclosure holds the compiler's recorded output and says so. The 3D goal ghost is Phase 2.)*
   - DAG via viz-js (class mode); *(1C. States are set as attributes on the laid-out SVG; the DOT has no status line, so the robot marker and a done/failed badge sit on the node's corners.)*
   - sequence chart; *(1C)*
   - bid matrix; *(1C. Energy in J, as the API gives it, not mJ.)*
   - [x] **the award inspector** (§7.6); *(1B)*
+  - execution (§7.7); *(1D, the Robots view: cards and the event log, latest first. Measured energy is recorded once per run, not over time, so a card shows it from the end of the run; traffic waits are not recorded in this build and the view says so. The log is short enough that `content-visibility` stands in for a virtualised list. Live growth is Phase 3.)*
   - check panel. *(1C)*
 - [x] 2D plan view (§7.9). *(1B)*
 - [x] The outcome mapping, mode chip, empty/error states. *(1B)*

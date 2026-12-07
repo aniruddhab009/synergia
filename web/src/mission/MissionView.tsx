@@ -7,10 +7,12 @@ import { AppBar, Pipeline } from "./AppBar";
 import { BidsView } from "./BidsView";
 import { Kbd } from "./bits";
 import { CheckView } from "./CheckView";
+import { GoalView } from "./GoalView";
 import { Inspector } from "./Inspector";
 import { MessagesView } from "./MessagesView";
 import { PlanView } from "./PlanView";
 import { PEEK_W, placePeek, RecordPeek } from "./RecordPeek";
+import { RobotsView } from "./RobotsView";
 import { BAR, StageBar, VIEWS } from "./StageBar";
 import {
   createMission,
@@ -147,9 +149,9 @@ function ShortcutHelp({ onClose }: { onClose: () => void }) {
     ],
     [
       <>
-        <Kbd>P</Kbd> <Kbd>T</Kbd> <Kbd>M</Kbd> <Kbd>B</Kbd> <Kbd>C</Kbd>
+        <Kbd>P</Kbd> <Kbd>G</Kbd> <Kbd>T</Kbd> <Kbd>M</Kbd> <Kbd>B</Kbd> <Kbd>R</Kbd> <Kbd>C</Kbd>
       </>,
-      "Plan, Tasks, Messages, Bids or Check on the stage",
+      "Plan, Goal, Tasks, Messages, Bids, Robots or Check on the stage",
     ],
     [<Kbd key="e">Esc</Kbd>, "Close the record, then release the task"],
     [<Kbd key="q">?</Kbd>, "This list"],
@@ -159,13 +161,13 @@ function ShortcutHelp({ onClose }: { onClose: () => void }) {
       ref={ref}
       aria-labelledby="shortcut-title"
       onClose={onClose}
-      className="m-auto w-[380px] rounded-[10px] border border-rule bg-raised p-5 text-sm text-ink backdrop:bg-black/50"
+      className="m-auto w-[460px] rounded-[10px] border border-rule bg-raised p-5 text-sm text-ink backdrop:bg-black/50"
     >
       <h2 id="shortcut-title" className="text-md font-semibold">
         Keyboard shortcuts
       </h2>
       <p className="mt-1 text-xs text-muted">Single keys work whenever you are not typing in a field.</p>
-      <dl className="mt-3 grid grid-cols-[110px_1fr] gap-y-2">
+      <dl className="mt-3 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-2">
         {rows.map(([k, v]) => (
           <div key={v} className="contents">
             <dt className="flex items-center gap-1">{k}</dt>
@@ -272,12 +274,16 @@ function Frame() {
       >
         <StageBar floating={view === "plan"} />
         <div className="flex min-h-0 flex-1 flex-col">
-          {view === "tasks" ? (
+          {view === "goal" ? (
+            <GoalView />
+          ) : view === "tasks" ? (
             <TasksView width={size.w} height={size.h - BAR} />
           ) : view === "messages" ? (
             <MessagesView width={size.w} />
           ) : view === "bids" ? (
             <BidsView />
+          ) : view === "robots" ? (
+            <RobotsView />
           ) : view === "check" ? (
             <CheckView />
           ) : (
