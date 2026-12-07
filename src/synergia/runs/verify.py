@@ -36,9 +36,19 @@ def verify_run(run_dir: str | Path) -> tuple[bool, list[str]]:
 
     tg = path / "taskgraph.json"
     if tg.exists() and graph_hash:
-        if json.loads(tg.read_text(encoding="utf-8")).get("hash") != graph_hash:
+        import hashlib
+
+        from synergia.contracts import canonical_json
+        data = json.loads(tg.read_text(encoding="utf-8"))
+        content = {"tasks": data.get("tasks", []), "edges": data.get("edges", [])}   # as TaskGraph.to_dict
+        recomputed = hashlib.sha256(canonical_json(content).encode()).hexdigest()
+        if recomputed != graph_hash:
             ok = False
-            out.append("FAIL task graph: taskgraph.json does not match the graph the robots signed")
+            out.append("FAIL task graph: the tasks and edges in taskgraph.json do not hash to the graph "
+                       "the robots signed")
+        elif data.get("hash") not in (None, graph_hash):
+            ok = False
+            out.append("FAIL task graph: the hash stored in taskgraph.json is not the graph the robots signed")
         else:
             out.append("ok   task graph: matches the graph the robots signed")
 

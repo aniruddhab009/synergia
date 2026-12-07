@@ -157,7 +157,12 @@ class CarrierAdapter:
         phase = self._phases[0] if self._phases and self._state == SkillState.RUNNING else ""
         return SkillStatus(self._state, self._task.id if self._task else None, phase, self._reason)
 
-    def stop(self) -> None:
+    def stop(self, world=None, reason: str = "") -> None:
+        """Cancel the current skill. With the world, also drop any held object and report the
+        task as failed with `reason`."""
+        if world is not None and self._state == SkillState.RUNNING:
+            self._fail(world, reason or "stopped")
+            return
         self._state = SkillState.IDLE
         self._phases = []
 

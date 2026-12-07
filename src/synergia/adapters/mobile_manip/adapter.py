@@ -170,7 +170,12 @@ class MobileManipulatorAdapter:
         phase = "_".join(map(str, self._phases[0])) if running else ""
         return SkillStatus(self._state, self._task.id if self._task else None, phase, self._reason)
 
-    def stop(self) -> None:
+    def stop(self, world=None, reason: str = "") -> None:
+        """Cancel the current skill. With the world, also drop any held object and release the
+        robot's place reservations and route, and report the task as failed with `reason`."""
+        if world is not None and self._state == SkillState.RUNNING:
+            self._fail(world, reason or "stopped")
+            return
         self._state, self._phases = SkillState.IDLE, []
 
     def reset_status(self) -> None:

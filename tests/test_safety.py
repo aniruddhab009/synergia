@@ -117,3 +117,51 @@ def test_saved_run_verifies_from_its_files_and_tampering_is_caught(tmp_path):
     ok, lines = verify_run(bad)
     assert not ok and any("FAIL ledger" in x for x in lines)
     shutil.rmtree(s.run_dir)
+
+
+@pytest.mark.sim
+def test_changed_task_graph_with_its_old_hash_is_caught(tmp_path):
+    """The graph hash is recomputed from the tasks and edges, not just compared as stored strings."""
+    s = run("put the apple on tray 1", "carrier_uc1_ex1", write=True)
+    bad = tmp_path / "run"
+    shutil.copytree(s.run_dir, bad)
+    shutil.rmtree(s.run_dir)
+    tg = json.loads((bad / "taskgraph.json").read_text(encoding="utf-8"))
+    tg["tasks"][0]["dst"] = "tray_2"                # change the graph, keep its stored hash
+    (bad / "taskgraph.json").write_text(json.dumps(tg), encoding="utf-8")
+    ok, lines = verify_run(bad)
+    assert not ok and any(x.startswith("FAIL task graph") for x in lines), lines
+
+
+def test_run_directories_never_collide(tmp_path, monkeypatch):
+    import datetime as dt
+
+    from synergia.runs import rundir
+
+    fixed = dt.datetime(2026, 12, 7, 12, 0, 0, 0, tzinfo=dt.timezone.utc)
+
+    class Frozen(dt.datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return fixed
+
+    monkeypatch.setattr(rundir._dt, "datetime", Frozen)
+    paths = {rundir.RunDir("uc1_ex1", root=tmp_path).path for _ in range(3)}
+    assert len(paths) == 3 and all(p.is_dir() for p in paths)
+
+
+@pytest.mark.sim
+def test_mission_deadline_cancels_running_skills():
+    """When max_sim_s expires mid-task, the task is failed and the robot is free for the next mission."""
+    from synergia.catalogue import load_catalogue
+    from synergia.contracts import SkillState
+    from synergia.pipeline import build_world, run_mission
+
+    cat = load_catalogue()
+    world = build_world(make_scene("carrier_uc1_ex1", cat, None), cat)
+    s = run_mission("put the apple on tray 1", world, cat, write=False, max_sim_s=2.0)
+    assert s.status != "SUCCESS"
+    assert all(a.status().state != SkillState.RUNNING for a in world.adapters.values())
+    assert all(a._held is None for a in world.adapters.values())
+    s = run_mission("put the apple on tray 1", world, cat, write=False)   # nothing left running blocks it
+    assert s.status == "SUCCESS", s.message

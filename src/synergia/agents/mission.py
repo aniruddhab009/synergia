@@ -46,6 +46,7 @@ def run_agent_mission(world, graph: TaskGraph, max_sim_s: float = 900.0, shuffle
     running_prev: dict[str, str] = {}
     ref = agents[robots[0]]
     deadline = t_start + max_sim_s
+    timed_out = True
     while world.time < deadline:
         for r in robots:
             agents[r].tick(world)
@@ -76,10 +77,26 @@ def run_agent_mission(world, graph: TaskGraph, max_sim_s: float = 900.0, shuffle
                     on_event(log.events[-1])
         running_prev = dict(ref.running)
         if ref.finished() or (ref.stuck() and all(a.my_task is None for a in agents.values())):
+            timed_out = False
             break
         world.step_control()
         if on_tick:
             on_tick(world)
+    if timed_out:
+        # The deadline expired with tasks still running: cancel them so they do not keep executing
+        # after the result is reported (or block the next mission), and record them as failed.
+        reason = f"mission deadline of {max_sim_s:.0f} s expired"
+        for tid, r in sorted(ref.running.items()):
+            world.adapters[r].stop(world, reason)
+            world.adapters[r].reset_status()
+            ref.failed[tid] = reason
+            log.events.append({"t": round(world.time - t_start, 3), "robot": r, "task": tid,
+                               "event": "failed", "reason": reason})
+            if on_event:
+                on_event(log.events[-1])
+        for a in agents.values():
+            a.my_task = None
+        ref.running.clear()
     world.settle(0.5, on_tick) if on_tick else world.settle(0.5)
 
     log.messages = bus.log

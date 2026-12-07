@@ -21,10 +21,19 @@ def _default(o: Any):
 
 class RunDir:
     def __init__(self, scene_name: str, tag: str = "", root: Path | None = None):
-        stamp = _dt.datetime.now(_dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-        name = f"{stamp}_{scene_name}" + (f"_{tag}" if tag else "")
-        self.path = (root or REPO_ROOT / "runs") / name
-        self.path.mkdir(parents=True, exist_ok=False)
+        # microseconds, plus a counter if two runs still collide; creation stays exclusive
+        stamp = _dt.datetime.now(_dt.timezone.utc).strftime("%Y%m%dT%H%M%S_%fZ")
+        base = (root or REPO_ROOT / "runs") / (f"{stamp}_{scene_name}" + (f"_{tag}" if tag else ""))
+        base.parent.mkdir(parents=True, exist_ok=True)
+        for i in range(1000):
+            self.path = base if i == 0 else base.with_name(f"{base.name}_{i}")
+            try:
+                self.path.mkdir(exist_ok=False)
+                break
+            except FileExistsError:
+                continue
+        else:
+            raise FileExistsError(f"could not create a unique run directory for {base}")
 
     def write(self, rel: str, obj: Any) -> Path:
         p = self.path / rel
