@@ -1,3 +1,4 @@
+import { Maximize2, Minimize2, Radio } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { seconds } from "@/lib/format";
@@ -28,7 +29,13 @@ export function StageBar({ floating = false }: { floating?: boolean }) {
   const dim = useMission((s) => s.dim);
   const setDim = useMission((s) => s.setDim);
   const scene3d = useMission((s) => s.scene3d);
+  const stageOnly = useMission((s) => s.stageOnly);
+  const setStageOnly = useMission((s) => s.setStageOnly);
+  const rings = useMission((s) => s.ringMode);
+  const setRings = useMission((s) => s.setRingMode);
   const flat = dim === "2d" || scene3d.state !== "ready";
+  const icon =
+    "grid size-[30px] place-items-center rounded-[7px] border border-rule bg-panel transition-colors duration-[120ms]";
   return (
     <div
       className={cn(
@@ -56,8 +63,35 @@ export function StageBar({ floating = false }: { floating?: boolean }) {
           </button>
         ))}
       </fieldset>
+      <button
+        type="button"
+        data-avoid
+        aria-pressed={stageOnly}
+        aria-keyshortcuts="f"
+        aria-label="The stage alone"
+        title={stageOnly ? "Bring the inspector back (F)" : "The stage alone, for a projector (F)"}
+        onClick={() => setStageOnly(!stageOnly)}
+        className={cn(icon, stageOnly ? "text-ink" : "text-muted hover:text-ink")}
+      >
+        {stageOnly ? <Minimize2 size={14} aria-hidden="true" /> : <Maximize2 size={14} aria-hidden="true" />}
+      </button>
       {view === "plan" ? (
         <>
+          <button
+            type="button"
+            data-avoid
+            aria-pressed={rings === "all"}
+            aria-label="Message rings during execution too"
+            title={
+              rings === "all"
+                ? "Message rings for every message, status reports during execution too"
+                : "Message rings during bidding only (press for execution's status reports too)"
+            }
+            onClick={() => setRings(rings === "all" ? "bidding" : "all")}
+            className={cn(icon, rings === "all" ? "bg-raised text-ink" : "text-muted hover:text-ink")}
+          >
+            <Radio size={14} aria-hidden="true" />
+          </button>
           <fieldset data-avoid className="flex rounded-[7px] border border-rule bg-panel p-0.5 text-xs">
             <legend className="sr-only">Plan view drawn as</legend>
             {(["3d", "2d"] as const).map((d) => (

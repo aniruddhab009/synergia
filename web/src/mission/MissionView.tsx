@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { cn } from "@/lib/cn";
+import { usePresent } from "@/lib/present";
 import { STAGES } from "@/replay/log";
 import type { Run } from "@/replay/run";
 import { formatView, parseView } from "@/replay/url";
@@ -13,6 +15,7 @@ import { MessagesView } from "./MessagesView";
 import { PlanStage } from "./PlanStage";
 import { PEEK_W, placePeek, RecordPeek } from "./RecordPeek";
 import { RobotsView } from "./RobotsView";
+import { useRingEmitter } from "./rings";
 import { BAR, StageBar, VIEWS } from "./StageBar";
 import {
   createMission,
@@ -51,6 +54,7 @@ function useShortcuts(run: Run, onHelp: (open?: boolean) => void, helpOpen: bool
         if (helpOpen) onHelp(false);
         else if (s.rec !== undefined) s.openRecord(undefined);
         else if (s.task && !editable(e.target)) s.select(undefined);
+        else if (s.stageOnly && !editable(e.target)) s.setStageOnly(false);
         else return;
         e.preventDefault();
         return;
@@ -58,6 +62,11 @@ function useShortcuts(run: Run, onHelp: (open?: boolean) => void, helpOpen: bool
       if (editable(e.target)) return;
       if (e.key === "?") {
         onHelp(true);
+        e.preventDefault();
+        return;
+      }
+      if (e.key.toLowerCase() === "f" && !e.shiftKey) {
+        s.setStageOnly(!s.stageOnly);
         e.preventDefault();
         return;
       }
@@ -174,6 +183,7 @@ function ShortcutHelp({ onClose }: { onClose: () => void }) {
       </>,
       "Plan, Goal, Tasks, Messages, Bids, Robots or Check on the stage",
     ],
+    [<Kbd key="f">F</Kbd>, "The stage alone, for a projector (again, or Esc, to bring the inspector back)"],
     [<Kbd key="l">L</Kbd>, "Back to live, after seeking in a live mission"],
     [<Kbd key="e">Esc</Kbd>, "Close the record, then release the task"],
     [<Kbd key="q">?</Kbd>, "This list"],
@@ -214,11 +224,14 @@ function Frame() {
   const derivedSeq = useMission((s) => s.derived.seq);
   const view = useMission((s) => s.view);
   const scene3d = useMission((s) => s.scene3d.state);
+  const stageOnly = useMission((s) => s.stageOnly);
+  const present = usePresent();
   const live = useLive();
   const [help, setHelp] = useState(false);
   const onHelp = useCallback((open = true) => setHelp(open), []);
   useShortcuts(run, onHelp, help);
   usePlayLoop();
+  useRingEmitter();
   useUrlSync(!live);
 
   const root = useRef<HTMLDivElement>(null);
@@ -279,23 +292,36 @@ function Frame() {
     void derivedSeq;
     void view;
     void scene3d;
+    void stageOnly;
     layout();
-  }, [layout, mode, task, derivedSeq, view, scene3d]);
+  }, [layout, mode, task, derivedSeq, view, scene3d, stageOnly]);
 
-  const TL = timelineHeight(run.view.team.length);
+  const TL = timelineHeight(run.view.team.length, present);
+  // projector mode gives the inspector room for its larger type; F gives the stage the inspector's room
+  const cols = stageOnly
+    ? "minmax(0,1fr) 0px"
+    : present
+      ? "minmax(0,1fr) clamp(440px, 28vw, 560px)"
+      : undefined;
   return (
     <div
       ref={root}
       data-mode={mode}
       className="relative grid h-screen min-h-[800px] min-w-[1280px] grid-cols-[minmax(0,1fr)_400px] overflow-hidden bg-page font-sans text-ink min-[1366px]:grid-cols-[minmax(0,1fr)_440px]"
-      style={{ gridTemplateRows: `48px 40px minmax(0,1fr) ${TL}px` }}
+      style={{
+        gridTemplateRows: `48px 40px minmax(0,1fr) ${TL}px`,
+        gridTemplateColumns: cols,
+      }}
     >
       <AppBar />
       <Pipeline />
       <section
         ref={stageCell}
         aria-label="Stage"
-        className="relative flex min-h-0 min-w-0 flex-col overflow-hidden bg-page ring-1 ring-rule ring-inset"
+        className={cn(
+          "relative flex min-h-0 min-w-0 flex-col overflow-hidden bg-page ring-1 ring-rule ring-inset",
+          stageOnly && "col-span-2",
+        )}
       >
         <StageBar floating={view === "plan"} />
         <div className="flex min-h-0 flex-1 flex-col">
@@ -317,8 +343,8 @@ function Frame() {
         </div>
         {live?.banner}
       </section>
-      <Inspector onScroll={layout} />
-      <Timeline width={size.w} />
+      {stageOnly ? null : <Inspector onScroll={layout} />}
+      <Timeline width={size.w} className={stageOnly ? "col-span-2" : undefined} />
 
       {rec != null && run.record(rec) ? (
         <>

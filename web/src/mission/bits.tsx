@@ -33,7 +33,7 @@ export function Ref({ seq, className }: { seq: number | null | undefined; classN
 /** A key cap in the shortcut strip and in sentences. */
 export function Kbd({ children }: { children: ReactNode }) {
   return (
-    <kbd className="inline-grid h-5 min-w-5 place-items-center rounded-[5px] border border-rule px-[5px] font-sans text-[11px] leading-none font-medium text-muted">
+    <kbd className="inline-grid h-5 min-w-5 place-items-center rounded-[5px] border border-rule px-[5px] font-sans text-2xs leading-none font-medium text-muted">
       {children}
     </kbd>
   );

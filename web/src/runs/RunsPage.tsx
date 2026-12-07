@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { OutcomeMark, recordingNote } from "@/components/OutcomeMark";
+import { PresentToggle } from "@/components/PresentToggle";
 import { seconds } from "@/lib/format";
 import { ApiFailure, type RunSummary, useRuns } from "@/replay/load";
 import { linkClick } from "@/router";
@@ -7,7 +8,7 @@ import { linkClick } from "@/router";
 export function TopBar({ children }: { children?: ReactNode }) {
   return (
     <header className="flex h-12 items-center gap-[18px] border-b border-hair bg-panel px-5">
-      <a href="/runs" onClick={linkClick} className="text-[15px] font-semibold">
+      <a href="/runs" onClick={linkClick} className="text-lead font-semibold">
         Synergia
       </a>
       <nav aria-label="Breadcrumb" className="text-sm text-faint">
@@ -22,6 +23,7 @@ export function TopBar({ children }: { children?: ReactNode }) {
           Live mission
         </a>
       )}
+      <PresentToggle className={children ? "ml-auto" : undefined} />
     </header>
   );
 }

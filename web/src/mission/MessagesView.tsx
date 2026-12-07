@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { RobotShape, robotColor, SHAPES } from "@/components/RobotMark";
 import { cn } from "@/lib/cn";
 import { joules, seconds } from "@/lib/format";
+import { useStroke } from "@/lib/present";
 import { assignmentPairs, type Message } from "@/replay/run";
 import { Ref } from "./bits";
 import { RoundPicker, useDefaultRound, ViewBody } from "./StageBar";
@@ -64,6 +65,7 @@ function mentions(m: Message, task: string): boolean {
 }
 
 export function MessagesView({ width }: { width: number }) {
+  const k = useStroke();
   const run = useRun();
   const d = useMission((s) => s.derived);
   const focus = useMission((s) => s.task);
@@ -240,7 +242,7 @@ export function MessagesView({ width }: { width: number }) {
                       y1={ROW / 2}
                       y2={ROW / 2}
                       stroke={color}
-                      strokeWidth={1.5}
+                      strokeWidth={1.5 * k}
                       strokeDasharray={later ? "4 3" : undefined}
                     />
                     {team.map((id, j) =>
@@ -254,7 +256,7 @@ export function MessagesView({ width }: { width: number }) {
                           }
                           fill="none"
                           stroke={color}
-                          strokeWidth={1.5}
+                          strokeWidth={1.5 * k}
                         />
                       ),
                     )}

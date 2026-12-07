@@ -217,7 +217,7 @@ export function GoalView() {
                   The model's raw reply is not recorded in this build: this is what the compiler made of it.
                 </p>
               ) : null}
-              <pre className="mt-2 rounded-md border border-hair bg-panel p-2.5 font-mono text-[11px] leading-[1.5] whitespace-pre-wrap text-muted">
+              <pre className="mt-2 rounded-md border border-hair bg-panel p-2.5 font-mono text-2xs leading-[1.5] whitespace-pre-wrap text-muted">
                 {JSON.stringify(rec?.data ?? u, null, 2)}
               </pre>
             </details>
