@@ -309,8 +309,11 @@ class MissionRecorder:
         return self.seq
 
     def update_run(self, **fields: Any) -> None:
-        """Fields for run.json that become known during the mission (written when it is finalised)."""
+        """Fields for run.json that become known during the mission (graph_hash). run.json is rewritten at
+        once (atomically, still complete: false), so an interrupted run keeps them too."""
         self.run_info.update(fields)
+        if self.active:
+            self.rd.write_atomic("run.json", self.run_info)
 
     # -- wrappers the pipeline installs around its callbacks
     def wrap_stage(self, stage: Callable[[str, dict], None]) -> Callable[..., None]:
@@ -431,14 +434,23 @@ def read_events(run_dir: str | Path, since: int = 0) -> EventLog:
     return EventLog([r for r in records if r["seq"] > since], expected - 1, ended, damaged)
 
 
-def _gunzip_tolerant(path: Path) -> bytes:
-    out = bytearray()
+def _gunzip_tolerant(path: Path, step: int = 4096) -> bytes:
+    """Everything that decompresses from a gzip file, even when it is truncated (no trailer, a cut block)
+    or damaged further on. A streaming decompressor is fed small pieces, so output already produced is
+    kept: gzip.open would raise at the end of a truncated file and drop the last chunk it decoded."""
     try:
-        with gzip.open(path, "rb") as f:
-            while chunk := f.read(1 << 16):
-                out += chunk
-    except (OSError, EOFError, zlib.error):
-        pass
+        raw = path.read_bytes()
+    except OSError:
+        return b""
+    out = bytearray()
+    d = zlib.decompressobj(16 + zlib.MAX_WBITS)          # gzip header and trailer
+    for i in range(0, len(raw), step):
+        try:
+            out += d.decompress(raw[i:i + step])
+        except zlib.error:
+            break
+        if d.eof:                                        # one member: the recorder writes exactly one
+            break
     return bytes(out)
 
 
