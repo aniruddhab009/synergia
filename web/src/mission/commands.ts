@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { type Command, useCommands } from "@/palette/commands";
 import { STAGES } from "@/replay/log";
 import type { Run } from "@/replay/run";
+import { navigate } from "@/router";
 import { VIEWS } from "./StageBar";
 import { useMission, useMissionStore } from "./store";
 
@@ -123,6 +124,18 @@ export function useMissionCommands(run: Run, onHelp: () => void) {
       keywords: ["runs", "drawer", "open", "switch"],
       run: () => s().setRunsDrawer(true),
     },
+    ...(live
+      ? []
+      : [
+          {
+            id: "compare",
+            group: "Actions",
+            label: "Compare this run with another…",
+            hint: "as run A",
+            keywords: ["compare", "diff", "versus", "intervention"],
+            run: () => navigate(`/compare?a=${encodeURIComponent(run.id)}`),
+          },
+        ]),
     {
       id: "mode",
       group: "Actions",

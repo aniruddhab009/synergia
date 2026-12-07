@@ -47,7 +47,16 @@ pnpm --dir web dev
 
 Then open http://127.0.0.1:5173/runs. `pnpm e2e` starts both by itself; set `SYNERGIA_PY` to the Python that has Synergia installed if it is not `python`.
 
-**Replay only:** `synergia serve --replay-only` serves every recorded run (replay, 3D, verification, figures) with no simulator: no session starts and no MuJoCo world is built; a run's 3D scene is compiled for its geometry only and never stepped. Starting a live session or a mission answers 409 `replay_only`, and the set-up page says so before anyone fills it in. `tests/test_api_replay_only.py` holds this: every endpoint is called with world building and `mj_step` made to fail.
+**Replay only:** `synergia serve --replay-only` serves every recorded run (replay, 3D, verification, figures, comparison) with no simulator: no session starts and no MuJoCo world is built; a run's 3D scene is compiled for its geometry only and never stepped. Starting a live session or a mission answers 409 `replay_only`, and the set-up page says so before anyone fills it in. `tests/test_api_replay_only.py` holds this: every endpoint is called with world building and `mj_step` made to fail.
+
+## Comparing runs
+
+`/compare?a=<run>&b=<run>&intervention=<field>` (from "Compare runs" on the runs page, or ⌘K) puts two recorded runs side by side (plan §10, `src/compare/`, `GET /api/compare`).
+
+- **The admission check comes first.** It reads twelve fields from each `run.json`: the workspace, compiled model and task graph hashes, the team, `shuffle_seed`, `max_sim_s`, the timestep and control period, the catalogue version, the energy model, `evaluator_version` and `git_rev`. The comparison is **controlled** only when the one declared intervention is the only difference; a **repeat** when nothing differs; otherwise **exploratory**, listing what else differs or was not recorded (runs recorded before 0.6 have no `evaluator_version`). A declared team change lets the workspace and model hashes differ only when the workspace files are otherwise identical.
+- **The table:** outcome, goal atoms met, rounds, messages by type with their signed bytes, the first award both runs made in the same round to different robots (each side opens that commit record), completion time only when both succeeded, the allocator's predicted energy (uncalibrated) apart from the measured motor work.
+- Always: "2 runs: illustration, not evidence".
+- Fixtures: `compare_seed3` and `compare_seed11` (matched, `shuffle_seed` declared), `compare_seed11_short` (also `max_sim_s`).
 
 ## Finding things
 

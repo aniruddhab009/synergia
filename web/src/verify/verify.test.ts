@@ -31,6 +31,9 @@ const EXPECTED: Record<string, string> = {
   partly_unassignable: "verified",
   legacy_success: "verified",
   legacy_no_robot: "verified",
+  compare_seed3: "verified",
+  compare_seed11: "verified",
+  compare_seed11_short: "verified",
   tampered_award: "not_verified",
   tampered_graph_old_hash: "not_verified",
   // Python passes these two: it re-encodes messages from parsed fields and skips a missing file

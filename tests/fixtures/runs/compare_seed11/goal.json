@@ -1,0 +1,26 @@
+{
+  "goal": [
+    {
+      "args": [
+        "block_a",
+        "pick_b"
+      ],
+      "pred": "at"
+    },
+    {
+      "args": [
+        "box_b",
+        "station_2"
+      ],
+      "pred": "at"
+    },
+    {
+      "args": [
+        "cyl_c",
+        "station_3"
+      ],
+      "pred": "at"
+    }
+  ],
+  "unparsed": []
+}

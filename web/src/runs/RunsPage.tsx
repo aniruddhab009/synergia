@@ -21,9 +21,14 @@ export function TopBar({ children }: { children?: ReactNode }) {
         )}
       </nav>
       {children ? null : (
-        <a href="/mission" onClick={linkClick} className="ml-auto text-sm text-muted hover:text-ink">
-          Live mission
-        </a>
+        <>
+          <a href="/compare" onClick={linkClick} className="ml-auto text-sm text-muted hover:text-ink">
+            Compare runs
+          </a>
+          <a href="/mission" onClick={linkClick} className="text-sm text-muted hover:text-ink">
+            Live mission
+          </a>
+        </>
       )}
       <PaletteButton className={children ? "ml-auto" : undefined} />
       <ThemeToggle />

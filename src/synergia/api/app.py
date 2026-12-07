@@ -21,7 +21,7 @@ from synergia.runs import RECORDER_VERSION
 
 from . import ws
 from .hub import EventHub
-from .routes import missions, runs, scene, session, verify, workspaces
+from .routes import compare, missions, runs, scene, session, verify, workspaces
 from .routes.missions import IdempotencyStore
 from .schemas import ApiError, Health, Versions
 
@@ -89,6 +89,7 @@ def create_app(replay_only: bool = False, static_dir: Path | None = None, runs_d
 
     app.include_router(runs.router)
     app.include_router(verify.router)
+    app.include_router(compare.router)
     app.include_router(scene.router)
     app.include_router(session.router)
     app.include_router(workspaces.router)

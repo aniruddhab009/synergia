@@ -902,12 +902,12 @@ Estimates are developer-days [proposal]. With three people working in parallel a
 
 - [x] Browser verification by message type over stored bytes (§9.3), `canonical-int.ts`, `/api/verify` same-bytes, the tamper demonstration, the three verdicts (Phase 4A). *Optional stretch:* `pyjson.ts` for legacy message and graph checks, shipped only if byte-exact on every fixture (not attempted: legacy messages and graphs stay "checked by Python only").
 - [x] Figure export (§8) + the insertion test in the report template. *(Phase 4B: "Export figure" (E) for the task graph, a round's allocation, the 2D plan and a 3D still; SVG with Plex embedded and PDF at 8.5 or 17.5 cm, PNG at 2× or 4×; a light-theme switch in every top bar. The report template is not in the repository, so the insertion test stands in for it: `web/e2e/figures.spec.ts` checks every figure as it prints (labels ≥ 7 pt, nothing clipped, robot markers, no missing glyph) and sets them into an A4 proof at final width, `web/test-results/figures/proof.pdf`.)*
-- [x] Runs drawer, ⌘K "Open run…", `--replay-only`.
-- [ ] Run comparison (§10) on a matched fixture pair (two `shuffle_seed`s as a placeholder intervention) and a mismatched pair.
-- [ ] **Exit:**
-  - the verification fixtures all give the expected verdicts in both languages;
-  - one figure is in the report;
-  - the comparison shows a matched pair's single declared change and names the conflicting field for a mismatched pair.
+- [x] Runs drawer, ⌘K "Open run…", `--replay-only`. *(Phase 4C: cmdk palette with "Open run…" and every view, stage, task, round and action; the runs drawer from the run ID; `--replay-only` builds no world, held by `tests/test_api_replay_only.py`.)*
+- [x] Run comparison (§10) on a matched fixture pair (two `shuffle_seed`s as a placeholder intervention) and a mismatched pair. *(Phase 4D: `/compare`, `GET /api/compare`; fixtures `compare_seed3`, `compare_seed11` (matched) and `compare_seed11_short` (also `max_sim_s`); the recorder now writes `evaluator_version`, so older runs list it as not recorded.)*
+- [x] **Exit:**
+  - the verification fixtures all give the expected verdicts in both languages; *(`tests/test_api_verify.py` and `web/e2e/verify.spec.ts`, on every fixture including the comparison runs)*
+  - one figure is in the report; *(the A4 proof stands in for the owner's report template, which is not in the repository)*
+  - the comparison shows a matched pair's single declared change and names the conflicting field for a mismatched pair. *(`tests/test_api_compare.py`, `web/e2e/compare.spec.ts`)*
 
 ### Phase 5: Parity, release, switch-over (3.5 days)
 

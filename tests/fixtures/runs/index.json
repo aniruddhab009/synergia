@@ -11,6 +11,43 @@
     "text": "put box b on station 3",
     "verify": "no_ledger"
   },
+  "compare_seed11": {
+    "cause": "success",
+    "frames": false,
+    "generated_by": "synergia 0.5.0, recorder v1",
+    "purpose": "Comparison pair, run B: run A with only shuffle_seed changed (3 -> 11). The matched pair.",
+    "recording": "complete",
+    "scene": "uc2_ex2",
+    "shuffle_seed": 11,
+    "status": "SUCCESS",
+    "text": "put box b on station 2, cylinder c on station 3 and block a on pickup b",
+    "verify": "verified"
+  },
+  "compare_seed11_short": {
+    "cause": "success",
+    "frames": false,
+    "generated_by": "synergia 0.5.0, recorder v1",
+    "max_sim_s": 120.0,
+    "purpose": "Comparison, mismatched with run A: shuffle_seed 11 and also max_sim_s 120 (two changes).",
+    "recording": "complete",
+    "scene": "uc2_ex2",
+    "shuffle_seed": 11,
+    "status": "SUCCESS",
+    "text": "put box b on station 2, cylinder c on station 3 and block a on pickup b",
+    "verify": "verified"
+  },
+  "compare_seed3": {
+    "cause": "success",
+    "frames": false,
+    "generated_by": "synergia 0.5.0, recorder v1",
+    "purpose": "Comparison pair, run A: the UC2 mission with the bus's delivery shuffle seeded 3.",
+    "recording": "complete",
+    "scene": "uc2_ex2",
+    "shuffle_seed": 3,
+    "status": "SUCCESS",
+    "text": "put box b on station 2, cylinder c on station 3 and block a on pickup b",
+    "verify": "verified"
+  },
   "failed_timeout": {
     "cause": "goal_not_met",
     "frames": true,
