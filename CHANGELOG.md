@@ -16,6 +16,12 @@
 - `synergia serve` starts the new API on 127.0.0.1:8600. It has a health endpoint only so far. Install it with `pip install -e ".[web]"`.
 - The TypeScript API types are generated from the API's OpenAPI document. CI fails if either is out of date.
 
+**Replay API** (UI revamp plan v2.1, Phase 1). Read-only. `synergia ui` (Streamlit) is unchanged.
+- `GET /api/runs` lists the recorded runs, newest first. Each run shows its outcome and its recording state (complete, incomplete or legacy) separately, as the plan's §6.4 requires. An interrupted recording never claims an outcome. A legacy rejection names a cause only where its message proves one.
+- `GET /api/runs/{id}` returns the run's view: the goal, the team, the tasks and their dependency graph (class-based DOT, styled by the browser), each allocation round, the task events and the evaluator's verdict. A round holds the bids with their record numbers, the robots' ranking, the runner-up, the deciding criterion, and the signed commit with every endorsement.
+- `/events?since=`, `/verify`, `/manifest` and `/frames` serve the event log, a pass through the ledger verifier, and the recorded poses as stored. The event log can be read in pages and up to a torn last line.
+- `synergia serve --runs <folder>` serves another folder of runs (default `runs/`). Run ids are checked, and nothing outside the folder is served.
+
 ## 0.5.0: safety, verifiable runs, reproducible planning, furniture (6 Dec 2026)
 
 **Instructions.**

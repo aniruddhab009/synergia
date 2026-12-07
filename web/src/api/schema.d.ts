@@ -24,6 +24,127 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Runs
+         * @description Every recorded run, newest first (run folders are named by their UTC start time).
+         */
+        get: operations["list_runs_api_runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Run
+         * @description One run: everything the replay shows that does not depend on the cursor.
+         */
+        get: operations["get_run_api_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runs/{run_id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Events
+         * @description The run's records after `since`, through the last intact one (a torn line ends the log, §3.1).
+         */
+        get: operations["get_events_api_runs__run_id__events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runs/{run_id}/frames": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Frames
+         * @description The recorded pose frames as stored: frames.bin.gz for a finished run, frames.bin for an interrupted one.
+         *     `X-Frames-Encoding` says which; the browser decompresses gzip itself.
+         */
+        get: operations["frames_api_runs__run_id__frames_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runs/{run_id}/manifest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Manifest
+         * @description The pose stream's manifest: the body order and the frame layout (§3.3).
+         */
+        get: operations["manifest_api_runs__run_id__manifest_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runs/{run_id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Verify
+         * @description Python's independent re-check of the run's ledger, task graph and signed messages.
+         */
+        get: operations["verify_api_runs__run_id__verify_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -41,6 +162,147 @@ export interface components {
             message: string;
             /** Run Id */
             run_id?: string | null;
+        };
+        /** Bid */
+        Bid: {
+            /**
+             * Energy J
+             * @description Predicted, uncalibrated.
+             */
+            energy_J: number | null;
+            /** Feasible */
+            feasible: boolean;
+            /** Plain Reason */
+            plain_reason: string | null;
+            /**
+             * Reason
+             * @description The robot's logged reason when it could not bid.
+             */
+            reason: string | null;
+            /** Robot */
+            robot: string;
+            /**
+             * Seq
+             * @description The BID_SET record; null for a legacy run.
+             */
+            seq: number | null;
+            /** Task */
+            task: string;
+            /** Time S */
+            time_s: number | null;
+        };
+        /** Commit */
+        Commit: {
+            /** Award Hash */
+            award_hash: string | null;
+            /** Bids Digest */
+            bids_digest: string | null;
+            /** Endorse Seqs */
+            endorse_seqs: {
+                [key: string]: number;
+            };
+            /** Endorsements */
+            endorsements: {
+                [key: string]: string;
+            };
+            /** Hash */
+            hash: string | null;
+            /** Index */
+            index: number | null;
+            /** Of */
+            of: number;
+            /** Prev */
+            prev: string | null;
+            /** Same */
+            same: number;
+            /** Seq */
+            seq: number | null;
+            /** T */
+            t: number | null;
+        };
+        /** Deciding */
+        Deciding: {
+            /** Committed */
+            committed: number | null;
+            /**
+             * Criterion
+             * @description The first criterion, in the robots' order, that separates the award from the runner-up.
+             * @enum {string}
+             */
+            criterion: "tasks" | "energy" | "time" | "robot order" | "tie" | "only" | "none";
+            /** Runner Up */
+            runner_up: number | null;
+        };
+        /** Edge */
+        Edge: {
+            /** A */
+            a: string;
+            /** B */
+            b: string;
+            /**
+             * Reason
+             * @description Why a must finish before b, in words.
+             */
+            reason: string;
+        };
+        /** EventPage */
+        EventPage: {
+            /**
+             * Damaged
+             * @description The log stops at a torn or out-of-order line.
+             */
+            damaged: boolean;
+            /**
+             * Ended
+             * @description The log ends with its end marker.
+             */
+            ended: boolean;
+            /**
+             * Last Seq
+             * @description The last intact record of the whole log.
+             */
+            last_seq: number;
+            /** Records */
+            records: components["schemas"]["EventRecord"][];
+        };
+        /** EventRecord */
+        EventRecord: {
+            /** Data */
+            data?: {
+                [key: string]: unknown;
+            };
+            /** Kind */
+            kind: string;
+            /** Ref */
+            ref?: {
+                [key: string]: unknown;
+            } | null;
+            /** Seq */
+            seq: number;
+            /** T */
+            t?: number | null;
+        };
+        /** GoalAtom */
+        GoalAtom: {
+            /** Args */
+            args: string[];
+            /** Pred */
+            pred: string;
+            /**
+             * Sentence
+             * @description In words, e.g. 'box b on station 2'.
+             */
+            sentence: string;
+            /**
+             * Text
+             * @description As written in the goal, e.g. 'at(box_b, station_2)'.
+             */
+            text: string;
+        };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
         };
         /** Health */
         Health: {
@@ -60,6 +322,391 @@ export interface components {
              */
             status: string;
             versions: components["schemas"]["Versions"];
+        };
+        /** LedgerSummary */
+        LedgerSummary: {
+            /** Blocks */
+            blocks: number;
+            /** Check */
+            check: string;
+            /** Identical On All Robots */
+            identical_on_all_robots: boolean | null;
+        };
+        /**
+         * Outcome
+         * @description The mission outcome (§6.4). One axis; the recording state is the other, and they are never merged.
+         */
+        Outcome: {
+            /**
+             * Cause
+             * @description The recorded cause, or for a legacy run the one its status implies.
+             */
+            cause: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "success" | "failed" | "infeasible" | "partial" | "not_started" | "infra" | "cancelled" | "needs_confirmation" | "unknown" | "rejected";
+            /**
+             * Nothing Moved
+             * @description True when the mission stopped before any robot moved.
+             */
+            nothing_moved: boolean;
+            /**
+             * Reason
+             * @description Why, from the run's own record (verbatim where it is a message).
+             */
+            reason: string;
+            /**
+             * Title
+             * @description The outcome in plain words, e.g. 'Goal reached'.
+             */
+            title: string;
+        };
+        /** Place */
+        Place: {
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /** Ranked */
+        Ranked: {
+            /** Assignment */
+            assignment: {
+                [key: string]: string;
+            };
+            /** Energy J */
+            energy_J: number;
+            /** Tasks */
+            tasks: number;
+            /** Time S */
+            time_s: number;
+        };
+        /** Recording */
+        Recording: {
+            /** Has Events */
+            has_events: boolean;
+            /** Has Frames */
+            has_frames: boolean;
+            /** Has Result */
+            has_result: boolean;
+            /**
+             * Last Seq
+             * @description The last intact record of events.ndjson; 0 without one.
+             */
+            last_seq: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "complete" | "incomplete" | "legacy";
+        };
+        /** Robot */
+        Robot: {
+            /** Arm */
+            arm: string;
+            /** Grippers */
+            grippers: string[];
+            /** Id */
+            id: string;
+            /** Mass Kg */
+            mass_kg: number | null;
+            /**
+             * N
+             * @description 1-based index: picks the robot's colour and shape (§5.2).
+             */
+            n: number;
+            /** Payload Kg */
+            payload_kg: number | null;
+            /** Profile */
+            profile: string;
+            /** Role */
+            role: string;
+            /** Speed Mps */
+            speed_mps: number | null;
+            /** Start */
+            start: number[];
+        };
+        /** Round */
+        Round: {
+            /** Assignment */
+            assignment: {
+                [key: string]: string;
+            };
+            /**
+             * Award Matches Top
+             * @description False is the award re-check's red notice (§7.6).
+             */
+            award_matches_top: boolean;
+            /** Bids */
+            bids: components["schemas"]["Bid"][];
+            commit: components["schemas"]["Commit"] | null;
+            deciding: components["schemas"]["Deciding"];
+            /** Participants */
+            participants: string[];
+            /**
+             * Ranking
+             * @description The top 6 whole-round assignments; null when too many.
+             */
+            ranking: components["schemas"]["Ranked"][] | null;
+            /** Ranking Unavailable */
+            ranking_unavailable: boolean;
+            /** Ready */
+            ready: string[];
+            /** Round */
+            round: number;
+            runner_up: components["schemas"]["Ranked"] | null;
+            /**
+             * T
+             * @description When the round committed; null for a legacy run.
+             */
+            t: number | null;
+            /** Why */
+            why: string;
+        };
+        /** RunSummary */
+        RunSummary: {
+            /**
+             * Duration S
+             * @description Simulated mission time, when the mission ran.
+             */
+            duration_s: number | null;
+            /**
+             * Id
+             * @description The run's folder name.
+             */
+            id: string;
+            /** Messages */
+            messages: number | null;
+            outcome: components["schemas"]["Outcome"];
+            recording: components["schemas"]["Recording"];
+            /** Robots */
+            robots: string[];
+            /** Scene */
+            scene: string;
+            /** Status */
+            status: string | null;
+            /**
+             * Text
+             * @description The instruction as typed.
+             */
+            text: string;
+            /** Workspace Title */
+            workspace_title: string;
+        };
+        /**
+         * RunView
+         * @description Everything the replay shows that does not depend on the cursor. The browser derives the rest from the
+         *     event log at the cursor seq (§6.2).
+         */
+        RunView: {
+            /**
+             * Dag Dot
+             * @description The task graph as class-based Graphviz DOT (§8.2).
+             */
+            dag_dot: string | null;
+            /**
+             * Duration S
+             * @description Simulated mission time, when the mission ran.
+             */
+            duration_s: number | null;
+            /** Edges */
+            edges: components["schemas"]["Edge"][];
+            /** Failed */
+            failed: {
+                [key: string]: string;
+            };
+            /**
+             * Id
+             * @description The run's folder name.
+             */
+            id: string;
+            ledger: components["schemas"]["LedgerSummary"] | null;
+            /** Message */
+            message: string;
+            /**
+             * Message Ticks
+             * @description Message counts per type at each recorded t.
+             */
+            message_ticks: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+            /** Messages */
+            messages: number | null;
+            /** Metrics */
+            metrics: {
+                [key: string]: unknown;
+            } | null;
+            /** Objects */
+            objects: {
+                [key: string]: components["schemas"]["SceneObject"];
+            };
+            outcome: components["schemas"]["Outcome"];
+            /** Places */
+            places: {
+                [key: string]: components["schemas"]["Place"];
+            };
+            recording: components["schemas"]["Recording"];
+            /** Robots */
+            robots: string[];
+            /** Rounds */
+            rounds: components["schemas"]["Round"][];
+            /** Scene */
+            scene: string;
+            /** Status */
+            status: string | null;
+            /** Task Events */
+            task_events: components["schemas"]["TaskEvent"][];
+            /** Tasks */
+            tasks: {
+                [key: string]: components["schemas"]["Task"];
+            };
+            /**
+             * Team
+             * @description The robots in full, in ID order.
+             */
+            team: components["schemas"]["Robot"][];
+            /**
+             * Text
+             * @description The instruction as typed.
+             */
+            text: string;
+            /** Unassignable */
+            unassignable: {
+                [key: string]: string;
+            };
+            understanding: components["schemas"]["Understanding"] | null;
+            verdict: components["schemas"]["Verdict"] | null;
+            /** Waves */
+            waves: string[][];
+            /** Workspace Title */
+            workspace_title: string;
+        };
+        /** SceneObject */
+        SceneObject: {
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+            /** Mass Kg */
+            mass_kg: number | null;
+            /**
+             * Start
+             * @description The place the object starts on.
+             */
+            start: string | null;
+        };
+        /** Task */
+        Task: {
+            /** Dst */
+            dst: string;
+            /** Grippers */
+            grippers: string[];
+            /** Id */
+            id: string;
+            /** Mass Kg */
+            mass_kg: number | null;
+            /** Object */
+            object: string;
+            /** Required Payload Kg */
+            required_payload_kg: number | null;
+            /** Src */
+            src: string;
+            /** Title */
+            title: string;
+        };
+        /** TaskEvent */
+        TaskEvent: {
+            /** Event */
+            event: string | null;
+            /** Reason */
+            reason: string;
+            /** Robot */
+            robot: string | null;
+            /** Seq */
+            seq: number | null;
+            /** T */
+            t: number | null;
+            /** Task */
+            task: string | null;
+        };
+        /** Understanding */
+        Understanding: {
+            /** Compiler */
+            compiler: string | null;
+            /** Confirm */
+            confirm: unknown[];
+            /** Errors */
+            errors: unknown[];
+            /** Goal */
+            goal: components["schemas"]["GoalAtom"][];
+            /** Negated */
+            negated: unknown[];
+            /** Unparsed */
+            unparsed: string[];
+        };
+        /** ValidationError */
+        ValidationError: {
+            /** Context */
+            ctx?: Record<string, never>;
+            /** Input */
+            input?: unknown;
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+        };
+        /** Verdict */
+        Verdict: {
+            /** Atoms */
+            atoms: {
+                [key: string]: boolean;
+            };
+            /** Details */
+            details: {
+                [key: string]: string;
+            };
+            /** Distance Cm */
+            distance_cm: {
+                [key: string]: number | null;
+            };
+            /**
+             * Goal Of
+             * @description object -> its goal atom
+             */
+            goal_of: {
+                [key: string]: string;
+            };
+            /** Seq */
+            seq: number | null;
+            /** Success */
+            success: boolean;
+        };
+        /**
+         * Verification
+         * @description Python's independent re-check of the run's files (`synergia verify`), §9.3.
+         */
+        Verification: {
+            /** Lines */
+            lines: string[];
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "verified" | "not_verified" | "no_ledger";
         };
         /** Versions */
         Versions: {
@@ -111,6 +758,228 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    list_runs_api_runs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunSummary"][];
+                };
+            };
+        };
+    };
+    get_run_api_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunView"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_events_api_runs__run_id__events_get: {
+        parameters: {
+            query?: {
+                since?: number;
+            };
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventPage"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    frames_api_runs__run_id__frames_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    manifest_api_runs__run_id__manifest_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_api_runs__run_id__verify_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Verification"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

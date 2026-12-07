@@ -13,19 +13,22 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 import synergia
+from synergia import REPO_ROOT
 from synergia.runs import RECORDER_VERSION
 
+from .routes import runs
 from .schemas import ApiError, Health, Versions
 
 HOST, PORT = "127.0.0.1", 8600
 STATIC = Path(__file__).resolve().parent / "static"          # the web build, copied in by CI (git-ignored)
 
 
-def create_app(replay_only: bool = False, static_dir: Path | None = STATIC) -> FastAPI:
+def create_app(replay_only: bool = False, static_dir: Path | None = STATIC, runs_dir: Path | None = None) -> FastAPI:
     app = FastAPI(title="SYNERGIA", version=synergia.__version__, docs_url="/api/docs",
                   openapi_url="/api/openapi.json", redoc_url=None)
     app.state.replay_only = replay_only
     app.state.model_hash = None                                # set when a live session starts (Phase 3)
+    app.state.runs_dir = Path(runs_dir) if runs_dir is not None else REPO_ROOT / "runs"
 
     @app.exception_handler(StarletteHTTPException)
     async def _error(_request, exc: StarletteHTTPException):
@@ -40,6 +43,8 @@ def create_app(replay_only: bool = False, static_dir: Path | None = STATIC) -> F
                       versions=Versions(synergia=synergia.__version__, mujoco=mujoco.__version__,
                                         python=platform.python_version(), fastapi=fastapi.__version__,
                                         recorder=RECORDER_VERSION))
+
+    app.include_router(runs.router)
 
     if static_dir is not None and (static_dir / "index.html").exists():
         app.mount("/assets", StaticFiles(directory=static_dir / "assets"), name="assets")

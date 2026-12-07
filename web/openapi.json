@@ -42,6 +42,407 @@
         "title": "ApiError",
         "type": "object"
       },
+      "Bid": {
+        "properties": {
+          "energy_J": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Predicted, uncalibrated.",
+            "title": "Energy J"
+          },
+          "feasible": {
+            "title": "Feasible",
+            "type": "boolean"
+          },
+          "plain_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plain Reason"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The robot's logged reason when it could not bid.",
+            "title": "Reason"
+          },
+          "robot": {
+            "title": "Robot",
+            "type": "string"
+          },
+          "seq": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The BID_SET record; null for a legacy run.",
+            "title": "Seq"
+          },
+          "task": {
+            "title": "Task",
+            "type": "string"
+          },
+          "time_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time S"
+          }
+        },
+        "required": [
+          "robot",
+          "task",
+          "feasible",
+          "energy_J",
+          "time_s",
+          "reason",
+          "plain_reason",
+          "seq"
+        ],
+        "title": "Bid",
+        "type": "object"
+      },
+      "Commit": {
+        "properties": {
+          "award_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Award Hash"
+          },
+          "bids_digest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bids Digest"
+          },
+          "endorse_seqs": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Endorse Seqs",
+            "type": "object"
+          },
+          "endorsements": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Endorsements",
+            "type": "object"
+          },
+          "hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hash"
+          },
+          "index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Index"
+          },
+          "of": {
+            "title": "Of",
+            "type": "integer"
+          },
+          "prev": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prev"
+          },
+          "same": {
+            "title": "Same",
+            "type": "integer"
+          },
+          "seq": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seq"
+          },
+          "t": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "T"
+          }
+        },
+        "required": [
+          "seq",
+          "t",
+          "index",
+          "hash",
+          "prev",
+          "award_hash",
+          "bids_digest",
+          "endorsements",
+          "endorse_seqs",
+          "same",
+          "of"
+        ],
+        "title": "Commit",
+        "type": "object"
+      },
+      "Deciding": {
+        "properties": {
+          "committed": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Committed"
+          },
+          "criterion": {
+            "description": "The first criterion, in the robots' order, that separates the award from the runner-up.",
+            "enum": [
+              "tasks",
+              "energy",
+              "time",
+              "robot order",
+              "tie",
+              "only",
+              "none"
+            ],
+            "title": "Criterion",
+            "type": "string"
+          },
+          "runner_up": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runner Up"
+          }
+        },
+        "required": [
+          "criterion",
+          "committed",
+          "runner_up"
+        ],
+        "title": "Deciding",
+        "type": "object"
+      },
+      "Edge": {
+        "properties": {
+          "a": {
+            "title": "A",
+            "type": "string"
+          },
+          "b": {
+            "title": "B",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why a must finish before b, in words.",
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "a",
+          "b",
+          "reason"
+        ],
+        "title": "Edge",
+        "type": "object"
+      },
+      "EventPage": {
+        "properties": {
+          "damaged": {
+            "description": "The log stops at a torn or out-of-order line.",
+            "title": "Damaged",
+            "type": "boolean"
+          },
+          "ended": {
+            "description": "The log ends with its end marker.",
+            "title": "Ended",
+            "type": "boolean"
+          },
+          "last_seq": {
+            "description": "The last intact record of the whole log.",
+            "title": "Last Seq",
+            "type": "integer"
+          },
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/EventRecord"
+            },
+            "title": "Records",
+            "type": "array"
+          }
+        },
+        "required": [
+          "records",
+          "last_seq",
+          "ended",
+          "damaged"
+        ],
+        "title": "EventPage",
+        "type": "object"
+      },
+      "EventRecord": {
+        "properties": {
+          "data": {
+            "additionalProperties": true,
+            "title": "Data",
+            "type": "object"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "t": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "T"
+          }
+        },
+        "required": [
+          "seq",
+          "kind"
+        ],
+        "title": "EventRecord",
+        "type": "object"
+      },
+      "GoalAtom": {
+        "properties": {
+          "args": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Args",
+            "type": "array"
+          },
+          "pred": {
+            "title": "Pred",
+            "type": "string"
+          },
+          "sentence": {
+            "description": "In words, e.g. 'box b on station 2'.",
+            "title": "Sentence",
+            "type": "string"
+          },
+          "text": {
+            "description": "As written in the goal, e.g. 'at(box_b, station_2)'.",
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pred",
+          "args",
+          "text",
+          "sentence"
+        ],
+        "title": "GoalAtom",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
       "Health": {
         "properties": {
           "model_hash": {
@@ -76,6 +477,1097 @@
           "replay_only"
         ],
         "title": "Health",
+        "type": "object"
+      },
+      "LedgerSummary": {
+        "properties": {
+          "blocks": {
+            "title": "Blocks",
+            "type": "integer"
+          },
+          "check": {
+            "title": "Check",
+            "type": "string"
+          },
+          "identical_on_all_robots": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Identical On All Robots"
+          }
+        },
+        "required": [
+          "check",
+          "blocks",
+          "identical_on_all_robots"
+        ],
+        "title": "LedgerSummary",
+        "type": "object"
+      },
+      "Outcome": {
+        "description": "The mission outcome (\u00a76.4). One axis; the recording state is the other, and they are never merged.",
+        "properties": {
+          "cause": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The recorded cause, or for a legacy run the one its status implies.",
+            "title": "Cause"
+          },
+          "kind": {
+            "enum": [
+              "success",
+              "failed",
+              "infeasible",
+              "partial",
+              "not_started",
+              "infra",
+              "cancelled",
+              "needs_confirmation",
+              "unknown",
+              "rejected"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "nothing_moved": {
+            "description": "True when the mission stopped before any robot moved.",
+            "title": "Nothing Moved",
+            "type": "boolean"
+          },
+          "reason": {
+            "description": "Why, from the run's own record (verbatim where it is a message).",
+            "title": "Reason",
+            "type": "string"
+          },
+          "title": {
+            "description": "The outcome in plain words, e.g. 'Goal reached'.",
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "cause",
+          "title",
+          "reason",
+          "nothing_moved"
+        ],
+        "title": "Outcome",
+        "type": "object"
+      },
+      "Place": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "kind",
+          "x",
+          "y"
+        ],
+        "title": "Place",
+        "type": "object"
+      },
+      "Ranked": {
+        "properties": {
+          "assignment": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Assignment",
+            "type": "object"
+          },
+          "energy_J": {
+            "title": "Energy J",
+            "type": "number"
+          },
+          "tasks": {
+            "title": "Tasks",
+            "type": "integer"
+          },
+          "time_s": {
+            "title": "Time S",
+            "type": "number"
+          }
+        },
+        "required": [
+          "assignment",
+          "tasks",
+          "energy_J",
+          "time_s"
+        ],
+        "title": "Ranked",
+        "type": "object"
+      },
+      "Recording": {
+        "properties": {
+          "has_events": {
+            "title": "Has Events",
+            "type": "boolean"
+          },
+          "has_frames": {
+            "title": "Has Frames",
+            "type": "boolean"
+          },
+          "has_result": {
+            "title": "Has Result",
+            "type": "boolean"
+          },
+          "last_seq": {
+            "description": "The last intact record of events.ndjson; 0 without one.",
+            "title": "Last Seq",
+            "type": "integer"
+          },
+          "state": {
+            "enum": [
+              "complete",
+              "incomplete",
+              "legacy"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "last_seq",
+          "has_events",
+          "has_frames",
+          "has_result"
+        ],
+        "title": "Recording",
+        "type": "object"
+      },
+      "Robot": {
+        "properties": {
+          "arm": {
+            "title": "Arm",
+            "type": "string"
+          },
+          "grippers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Grippers",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "mass_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mass Kg"
+          },
+          "n": {
+            "description": "1-based index: picks the robot's colour and shape (\u00a75.2).",
+            "title": "N",
+            "type": "integer"
+          },
+          "payload_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payload Kg"
+          },
+          "profile": {
+            "title": "Profile",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "speed_mps": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speed Mps"
+          },
+          "start": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Start",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "n",
+          "profile",
+          "arm",
+          "role",
+          "payload_kg",
+          "grippers",
+          "speed_mps",
+          "mass_kg",
+          "start"
+        ],
+        "title": "Robot",
+        "type": "object"
+      },
+      "Round": {
+        "properties": {
+          "assignment": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Assignment",
+            "type": "object"
+          },
+          "award_matches_top": {
+            "description": "False is the award re-check's red notice (\u00a77.6).",
+            "title": "Award Matches Top",
+            "type": "boolean"
+          },
+          "bids": {
+            "items": {
+              "$ref": "#/components/schemas/Bid"
+            },
+            "title": "Bids",
+            "type": "array"
+          },
+          "commit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Commit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "deciding": {
+            "$ref": "#/components/schemas/Deciding"
+          },
+          "participants": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Participants",
+            "type": "array"
+          },
+          "ranking": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Ranked"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The top 6 whole-round assignments; null when too many.",
+            "title": "Ranking"
+          },
+          "ranking_unavailable": {
+            "title": "Ranking Unavailable",
+            "type": "boolean"
+          },
+          "ready": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Ready",
+            "type": "array"
+          },
+          "round": {
+            "title": "Round",
+            "type": "integer"
+          },
+          "runner_up": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Ranked"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "t": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the round committed; null for a legacy run.",
+            "title": "T"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "round",
+          "t",
+          "participants",
+          "ready",
+          "assignment",
+          "bids",
+          "ranking",
+          "ranking_unavailable",
+          "runner_up",
+          "deciding",
+          "why",
+          "award_matches_top",
+          "commit"
+        ],
+        "title": "Round",
+        "type": "object"
+      },
+      "RunSummary": {
+        "properties": {
+          "duration_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Simulated mission time, when the mission ran.",
+            "title": "Duration S"
+          },
+          "id": {
+            "description": "The run's folder name.",
+            "title": "Id",
+            "type": "string"
+          },
+          "messages": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Messages"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/Outcome"
+          },
+          "recording": {
+            "$ref": "#/components/schemas/Recording"
+          },
+          "robots": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Robots",
+            "type": "array"
+          },
+          "scene": {
+            "title": "Scene",
+            "type": "string"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "text": {
+            "description": "The instruction as typed.",
+            "title": "Text",
+            "type": "string"
+          },
+          "workspace_title": {
+            "title": "Workspace Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "scene",
+          "workspace_title",
+          "text",
+          "status",
+          "outcome",
+          "recording",
+          "duration_s",
+          "robots",
+          "messages"
+        ],
+        "title": "RunSummary",
+        "type": "object"
+      },
+      "RunView": {
+        "description": "Everything the replay shows that does not depend on the cursor. The browser derives the rest from the\nevent log at the cursor seq (\u00a76.2).",
+        "properties": {
+          "dag_dot": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The task graph as class-based Graphviz DOT (\u00a78.2).",
+            "title": "Dag Dot"
+          },
+          "duration_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Simulated mission time, when the mission ran.",
+            "title": "Duration S"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/Edge"
+            },
+            "title": "Edges",
+            "type": "array"
+          },
+          "failed": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Failed",
+            "type": "object"
+          },
+          "id": {
+            "description": "The run's folder name.",
+            "title": "Id",
+            "type": "string"
+          },
+          "ledger": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "message_ticks": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "type": "object"
+            },
+            "description": "Message counts per type at each recorded t.",
+            "title": "Message Ticks",
+            "type": "object"
+          },
+          "messages": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Messages"
+          },
+          "metrics": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metrics"
+          },
+          "objects": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SceneObject"
+            },
+            "title": "Objects",
+            "type": "object"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/Outcome"
+          },
+          "places": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Place"
+            },
+            "title": "Places",
+            "type": "object"
+          },
+          "recording": {
+            "$ref": "#/components/schemas/Recording"
+          },
+          "robots": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Robots",
+            "type": "array"
+          },
+          "rounds": {
+            "items": {
+              "$ref": "#/components/schemas/Round"
+            },
+            "title": "Rounds",
+            "type": "array"
+          },
+          "scene": {
+            "title": "Scene",
+            "type": "string"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "task_events": {
+            "items": {
+              "$ref": "#/components/schemas/TaskEvent"
+            },
+            "title": "Task Events",
+            "type": "array"
+          },
+          "tasks": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Task"
+            },
+            "title": "Tasks",
+            "type": "object"
+          },
+          "team": {
+            "description": "The robots in full, in ID order.",
+            "items": {
+              "$ref": "#/components/schemas/Robot"
+            },
+            "title": "Team",
+            "type": "array"
+          },
+          "text": {
+            "description": "The instruction as typed.",
+            "title": "Text",
+            "type": "string"
+          },
+          "unassignable": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Unassignable",
+            "type": "object"
+          },
+          "understanding": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Understanding"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Verdict"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "waves": {
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": "Waves",
+            "type": "array"
+          },
+          "workspace_title": {
+            "title": "Workspace Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "scene",
+          "workspace_title",
+          "text",
+          "status",
+          "outcome",
+          "recording",
+          "duration_s",
+          "robots",
+          "messages",
+          "message",
+          "places",
+          "objects",
+          "team",
+          "understanding",
+          "tasks",
+          "edges",
+          "waves",
+          "dag_dot",
+          "rounds",
+          "task_events",
+          "failed",
+          "unassignable",
+          "message_ticks",
+          "verdict",
+          "metrics",
+          "ledger"
+        ],
+        "title": "RunView",
+        "type": "object"
+      },
+      "SceneObject": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "mass_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mass Kg"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The place the object starts on.",
+            "title": "Start"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "kind",
+          "mass_kg",
+          "start"
+        ],
+        "title": "SceneObject",
+        "type": "object"
+      },
+      "Task": {
+        "properties": {
+          "dst": {
+            "title": "Dst",
+            "type": "string"
+          },
+          "grippers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Grippers",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "mass_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mass Kg"
+          },
+          "object": {
+            "title": "Object",
+            "type": "string"
+          },
+          "required_payload_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Required Payload Kg"
+          },
+          "src": {
+            "title": "Src",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "src",
+          "dst",
+          "mass_kg",
+          "required_payload_kg",
+          "grippers",
+          "title"
+        ],
+        "title": "Task",
+        "type": "object"
+      },
+      "TaskEvent": {
+        "properties": {
+          "event": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "robot": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Robot"
+          },
+          "seq": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seq"
+          },
+          "t": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "T"
+          },
+          "task": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task"
+          }
+        },
+        "required": [
+          "t",
+          "seq",
+          "robot",
+          "task",
+          "event",
+          "reason"
+        ],
+        "title": "TaskEvent",
+        "type": "object"
+      },
+      "Understanding": {
+        "properties": {
+          "compiler": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compiler"
+          },
+          "confirm": {
+            "items": {},
+            "title": "Confirm",
+            "type": "array"
+          },
+          "errors": {
+            "items": {},
+            "title": "Errors",
+            "type": "array"
+          },
+          "goal": {
+            "items": {
+              "$ref": "#/components/schemas/GoalAtom"
+            },
+            "title": "Goal",
+            "type": "array"
+          },
+          "negated": {
+            "items": {},
+            "title": "Negated",
+            "type": "array"
+          },
+          "unparsed": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unparsed",
+            "type": "array"
+          }
+        },
+        "required": [
+          "compiler",
+          "goal",
+          "unparsed",
+          "negated",
+          "confirm",
+          "errors"
+        ],
+        "title": "Understanding",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "Verdict": {
+        "properties": {
+          "atoms": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "title": "Atoms",
+            "type": "object"
+          },
+          "details": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Details",
+            "type": "object"
+          },
+          "distance_cm": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Distance Cm",
+            "type": "object"
+          },
+          "goal_of": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "object -> its goal atom",
+            "title": "Goal Of",
+            "type": "object"
+          },
+          "seq": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seq"
+          },
+          "success": {
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "success",
+          "atoms",
+          "details",
+          "goal_of",
+          "distance_cm",
+          "seq"
+        ],
+        "title": "Verdict",
+        "type": "object"
+      },
+      "Verification": {
+        "description": "Python's independent re-check of the run's files (`synergia verify`), \u00a79.3.",
+        "properties": {
+          "lines": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "verdict": {
+            "enum": [
+              "verified",
+              "not_verified",
+              "no_ledger"
+            ],
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "verdict",
+          "lines"
+        ],
+        "title": "Verification",
         "type": "object"
       },
       "Versions": {
@@ -149,6 +1641,304 @@
         "summary": "Health",
         "tags": [
           "system"
+        ]
+      }
+    },
+    "/api/runs": {
+      "get": {
+        "description": "Every recorded run, newest first (run folders are named by their UTC start time).",
+        "operationId": "list_runs_api_runs_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RunSummary"
+                  },
+                  "title": "Response List Runs Api Runs Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Runs",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/api/runs/{run_id}": {
+      "get": {
+        "description": "One run: everything the replay shows that does not depend on the cursor.",
+        "operationId": "get_run_api_runs__run_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Run",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/api/runs/{run_id}/events": {
+      "get": {
+        "description": "The run's records after `since`, through the last intact one (a torn line ends the log, \u00a73.1).",
+        "operationId": "get_events_api_runs__run_id__events_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Since",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Events",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/api/runs/{run_id}/frames": {
+      "get": {
+        "description": "The recorded pose frames as stored: frames.bin.gz for a finished run, frames.bin for an interrupted one.\n`X-Frames-Encoding` says which; the browser decompresses gzip itself.",
+        "operationId": "frames_api_runs__run_id__frames_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Frames",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/api/runs/{run_id}/manifest": {
+      "get": {
+        "description": "The pose stream's manifest: the body order and the frame layout (\u00a73.3).",
+        "operationId": "manifest_api_runs__run_id__manifest_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Manifest",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/api/runs/{run_id}/verify": {
+      "get": {
+        "description": "Python's independent re-check of the run's ledger, task graph and signed messages.",
+        "operationId": "verify_api_runs__run_id__verify_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Verification"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Verify",
+        "tags": [
+          "runs"
         ]
       }
     }

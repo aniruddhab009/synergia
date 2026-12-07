@@ -57,6 +57,7 @@ def main(argv: list[str] | None = None) -> int:
     sv = sub.add_parser("serve", help="the new web app's server (127.0.0.1 only; needs the `web` extra)")
     sv.add_argument("--port", type=int, default=8600)
     sv.add_argument("--replay-only", action="store_true", help="serve recorded runs without a simulator")
+    sv.add_argument("--runs", default=None, help="folder of recorded runs to serve (default: runs/)")
     a = ap.parse_args(argv)
 
     if a.cmd == "run":
@@ -122,7 +123,9 @@ def main(argv: list[str] | None = None) -> int:
         except ImportError as ex:
             print(f"the web server needs the `web` extra: pip install -e \".[web]\" ({ex})")
             return 1
-        uvicorn.run(create_app(replay_only=a.replay_only), host=HOST, port=a.port)
+        from pathlib import Path
+        uvicorn.run(create_app(replay_only=a.replay_only, runs_dir=Path(a.runs) if a.runs else None),
+                    host=HOST, port=a.port)
         return 0
 
     if a.cmd == "verify":
