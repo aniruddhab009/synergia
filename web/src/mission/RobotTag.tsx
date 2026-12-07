@@ -37,6 +37,7 @@ export function RobotTag({
     <button
       type="button"
       data-avoid
+      data-tag={robot.id}
       data-linked={linked || undefined}
       disabled={!own}
       onClick={() => own && onSelect(own === focus ? undefined : own)}

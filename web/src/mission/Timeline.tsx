@@ -71,7 +71,7 @@ function TimeField({ disabled }: { disabled: boolean }) {
         setBad(false);
       }}
       className={cn(
-        "h-7 w-[64px] rounded-[5px] border border-transparent bg-transparent px-1 text-right text-md font-medium text-ink tnum hover:border-rule focus:border-rule focus:bg-page",
+        "h-7 w-[calc(6ch+10px)] rounded-[5px] border border-transparent bg-transparent px-1 text-right text-md font-medium text-ink tnum hover:border-rule focus:border-rule focus:bg-page",
         bad && "border-fail",
       )}
     />
