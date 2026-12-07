@@ -19,6 +19,7 @@ from synergia.catalogue import Catalogue, load_catalogue
 from synergia.compiler import LLMClient, compile_goal, load_provider
 from synergia.planner import PlanningError, build_task_graph, solve
 from synergia.runs import RunDir
+from synergia.runs.recorder import CANONICAL_GRAPH, MissionRecorder, canonical_graph_bytes, payload_hex
 from synergia.scene import Scene, load_scene, scene_from_dict, scene_to_dict, with_team
 from synergia import narrate
 from synergia.agents import run_agent_mission
@@ -31,12 +32,17 @@ VIEWER_URL = f"http://localhost:{VIEWER_PORT}/"
 Stage = Callable[[str, dict], None]          # live structured hook: (stage name, data)
 
 
+class Cancelled(Exception):
+    """The live session was stopped while a mission was running."""
+
+
 @dataclass
 class RunSummary:
-    status: str                  # SUCCESS / FAILED / REJECTED / UNPLANNABLE / PARTIAL
+    status: str                  # SUCCESS / FAILED / REJECTED / UNPLANNABLE / PARTIAL / NEEDS_CONFIRMATION
     message: str
     run_dir: str
     details: dict
+    cause: str = ""              # why it ended, finer than status (see _finish)
 
 
 def make_scene(workspace: "str | dict | Scene", cat: Catalogue, team: list[str] | None = None) -> Scene:
@@ -116,16 +122,32 @@ def run_mission(text: str, world: World, cat: Catalogue, provider: str | None = 
     w = rd.write if rd else (lambda *a, **k: None)
     llm = LLMClient(load_provider(provider, model)) if provider else None
     compiler = "keyword" if llm is None else f"{llm.provider.name}:{llm.provider.model}"
-    w("run.json", {"text": text, "scene": scene.name, "catalogue_version": cat.version, "compiler": compiler,
-                   "energy_model": cat.energy,
-                   "mission": mission_no, "world_time_s": round(world.time, 3),
-                   "objects": {o.name: o.at for o in scene.objects.values()}, "unavailable_objects": lost,
-                   "versions": {"synergia": synergia.__version__, "mujoco": mujoco.__version__,
-                                "python": platform.python_version()}})
     w("scene.json", scene_to_dict(scene))         # the workspace as planned against (also for custom ones)
-    stage("start", {"text": text, "compiler": compiler, "run_dir": str(rd.path) if rd else "",
-                    "objects": {o.name: o.at for o in scene.objects.values()}, "lost": lost})
+    # run.json (written by the recorder, with complete: false) and the ordered record of the mission
+    rec = MissionRecorder(rd, world, {
+        "text": text, "scene": scene.name, "catalogue_version": cat.version, "compiler": compiler,
+        "energy_model": cat.energy,
+        "mission": mission_no, "world_time_s": round(world.time, 3),
+        "objects": {o.name: o.at for o in scene.objects.values()}, "unavailable_objects": lost,
+        "versions": {"synergia": synergia.__version__, "mujoco": mujoco.__version__,
+                     "python": platform.python_version()}},
+        scene=scene, shuffle_seed=shuffle_seed, max_sim_s=max_sim_s)
+    stage, say, on_tick = rec.wrap_stage(stage), rec.wrap_say(say), rec.wrap_tick(on_tick)
+    try:
+        stage("start", {"text": text, "compiler": compiler, "run_dir": str(rd.path) if rd else "",
+                        "objects": {o.name: o.at for o in scene.objects.values()}, "lost": lost})
+        return _plan_and_execute(text, world, cat, scene, lost, llm, compiler, rd, w, rec, say, stage, on_tick,
+                                 max_sim_s, shuffle_seed, confirm)
+    except Exception as ex:
+        _abort(rd, w, rec, ex)
+        raise
+    except BaseException:                           # Ctrl+C, interpreter exit: leave the recording incomplete
+        rec.close()
+        raise
 
+
+def _plan_and_execute(text, world, cat, scene, lost, llm, compiler, rd, w, rec, say, stage, on_tick,
+                      max_sim_s, shuffle_seed, confirm) -> RunSummary:
     t0 = time.perf_counter()
     team = team_info(world, cat)
     narrate.team(say, scene, cat, world.adapters)
@@ -142,32 +164,38 @@ def run_mission(text: str, world: World, cat: Catalogue, provider: str | None = 
     if comp is None:
         say(f"  REJECTED: the language model call failed: {err}")
         stage("understood", {"ok": False, "errors": [err], "compiler": compiler})
-        return _finish(rd, w, stage, "REJECTED", "goal not understood: " + err, {"errors": [err]})
+        # with the keyword parser nothing was called over the network: an exception there is a bug
+        return _finish(rd, w, stage, "REJECTED", "goal not understood: " + err, {"errors": [err]},
+                       "provider_failure" if llm is not None else "internal_error", rec)
     narrate.understood(say, text, comp)
-    for i, rec in enumerate(comp.records):
-        w(f"llm/{i:02d}.json", rec)
+    for i, llm_record in enumerate(comp.records):
+        w(f"llm/{i:02d}.json", llm_record)
     stage("understood", {"ok": comp.ok, "errors": comp.errors, "compiler": comp.source,
                          "goal": comp.goal.to_dict() if comp.ok else None,
                          "negated": comp.negated, "confirm": comp.confirm, "confirmed": bool(confirm)})
     if not comp.ok:
         return _finish(rd, w, stage, "REJECTED", "goal not understood: " + "; ".join(comp.errors),
-                       {"errors": comp.errors, "negated": comp.negated})
+                       {"errors": comp.errors, "negated": comp.negated}, "instruction_rejected", rec)
     w("goal.json", comp.goal.to_dict())
     if comp.needs_confirmation and not confirm:
         say("  WAITING FOR CONFIRMATION: " + " | ".join(comp.confirm))
         return _finish(rd, w, stage, "NEEDS_CONFIRMATION", "; ".join(comp.confirm),
-                       {"goal": comp.goal.to_dict(), "confirm": comp.confirm, "negated": comp.negated})
+                       {"goal": comp.goal.to_dict(), "confirm": comp.confirm, "negated": comp.negated},
+                       "needs_confirmation", rec)
 
     try:
         steps = solve(scene, cat, comp.goal)
     except PlanningError as ex:
         say(f"  UNPLANNABLE: {ex}")
         stage("plan", {"ok": False, "error": str(ex)})
-        return _finish(rd, w, stage, "UNPLANNABLE", str(ex), {"goal": comp.goal.to_dict()})
+        return _finish(rd, w, stage, "UNPLANNABLE", str(ex), {"goal": comp.goal.to_dict()}, "unplannable", rec)
     graph = build_task_graph(steps, scene, cat)
     narrate.decomposed(say, steps, graph)
     w("plan.json", [str(s) for s in steps])
     w("taskgraph.json", graph.to_dict() | {"hash": graph.hash})
+    if rd:
+        rd.write_bytes(CANONICAL_GRAPH, canonical_graph_bytes(graph))     # the exact bytes the robots' graph hash covers
+    rec.update_run(graph_hash=graph.hash)
     stage("plan", {"ok": True, "steps": [str(s) for s in steps], "graph": graph.to_dict() | {"hash": graph.hash}})
     t_compile = time.perf_counter() - t0
 
@@ -182,9 +210,10 @@ def run_mission(text: str, world: World, cat: Catalogue, provider: str | None = 
 
     def on_commit(b, same, n):
         narrate.commit(say, b, same, n)
-        stage("commit", {"round": b.round, "award": dict(b.award), "participants": list(b.participants),
-                         "award_hash": b.award_hash[:12], "index": b.index, "hash": b.hash[:12],
-                         "prev": b.prev[:12], "same": same, "of": n})
+        live = {"round": b.round, "award": dict(b.award), "participants": list(b.participants),
+                "award_hash": b.award_hash[:12], "index": b.index, "hash": b.hash[:12],
+                "prev": b.prev[:12], "same": same, "of": n}
+        stage("commit", live, record=live | {"block": b.to_dict()})    # the record keeps the full, verifiable block
 
     def on_event(e):
         narrate.event(say, e, graph)
@@ -206,32 +235,56 @@ def run_mission(text: str, world: World, cat: Catalogue, provider: str | None = 
         for e in log.events:
             rd.append("events.jsonl", e)
         for m in log.messages:
-            rd.append("messages.jsonl", m)
+            rd.append("messages.jsonl", m | {"payload_hex": payload_hex(m)})
     w("ledger.json", {"check": log.ledger_check, "identical_on_all_robots": log.ledgers_identical,
                       "graph_hash": graph.hash, "public_keys": log.public_keys, "blocks": log.ledger})
     if log.unassignable and not log.done:
-        status = "REJECTED"
+        status, cause = "REJECTED", "no_eligible_robot"
         msg = "no robot can do it: " + "; ".join(f"{t}: {why}" for t, why in log.unassignable.items())
     elif verdict.success:
-        status, msg = "SUCCESS", f"goal reached in {log.sim_time:.1f} s simulated"
+        status, cause, msg = "SUCCESS", "success", f"goal reached in {log.sim_time:.1f} s simulated"
     elif log.unassignable:
-        status, msg = "PARTIAL", "some tasks had no eligible robot"
+        status, cause, msg = "PARTIAL", "partly_unassignable", "some tasks had no eligible robot"
     else:
-        status, msg = "FAILED", "; ".join(f"{k}: {v}" for k, v in verdict.details.items() if not verdict.atoms[k])
+        status, cause = "FAILED", "goal_not_met"
+        msg = "; ".join(f"{k}: {v}" for k, v in verdict.details.items() if not verdict.atoms[k])
     details = {"goal": comp.goal.to_dict(), "plan": [str(s) for s in steps], "edges": graph.edges,
                "tasks": {t.id: f"{t.operator}({', '.join(t.args)})" for t in graph.tasks},
                "assignment": {t: r for rd_ in log.rounds for t, r in rd_["assignment"].items()},
                "unassignable": log.unassignable, "failed": log.failed, "verdict": verdict.to_dict(),
                "metrics": metrics, "ledger_check": log.ledger_check, "ledgers_identical": log.ledgers_identical,
                "messages": len(log.messages)}
-    return _finish(rd, w, stage, status, msg, details)
+    return _finish(rd, w, stage, status, msg, details, cause, rec)
 
 
-def _finish(rd, w, stage, status, msg, details) -> RunSummary:
-    w("result.json", {"status": status, "message": msg} | details)
-    s = RunSummary(status, msg, str(rd.path) if rd else "", details)
-    stage("result", {"status": status, "message": msg, "run_dir": s.run_dir} | details)
+def _finish(rd, w, stage, status, msg, details, cause, rec) -> RunSummary:
+    """cause: why the mission ended, set where it is known. status alone does not say it: REJECTED covers
+    a provider failure, a rejected instruction and a task no robot can do."""
+    w("result.json", {"status": status, "message": msg, "cause": cause} | details)
+    s = RunSummary(status, msg, str(rd.path) if rd else "", details, cause)
+    stage("result", {"status": status, "message": msg, "run_dir": s.run_dir, "cause": cause} | details)
+    rec.finalise()
     return s
+
+
+def _abort(rd, w, rec, ex: Exception) -> None:
+    """The mission raised (an internal error, or the session was stopped): record why, finalise the
+    recording, and let the exception continue. Never hides the original exception."""
+    if rd is None or rec.finalised:
+        return
+    if rec.result_recorded:                         # it failed while finalising: leave it incomplete
+        rec.close()
+        return
+    if isinstance(ex, Cancelled):
+        status, cause, msg = "CANCELLED", "cancelled", "the session was stopped during the mission"
+    else:
+        status, cause, msg = "ERROR", "internal_error", f"{type(ex).__name__}: {ex}"
+    try:
+        w("result.json", {"status": status, "message": msg, "cause": cause})
+        rec.record("result", {"status": status, "message": msg, "cause": cause})
+        rec.finalise()
+    except Exception:
+        rec.close()
 
 
 class RealTime:
