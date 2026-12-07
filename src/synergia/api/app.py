@@ -21,7 +21,7 @@ from synergia.runs import RECORDER_VERSION
 
 from . import ws
 from .hub import EventHub
-from .routes import missions, runs, scene, session
+from .routes import missions, runs, scene, session, workspaces
 from .routes.missions import IdempotencyStore
 from .schemas import ApiError, Health, Versions
 
@@ -61,6 +61,7 @@ def create_app(replay_only: bool = False, static_dir: Path | None = None, runs_d
     app.state.live_lock = asyncio.Lock()
     app.state.live_realtime = live_realtime
     app.state.idempotency = IdempotencyStore()
+    app.state.session_workspace = None                         # the live session's workspace dict
 
     @app.exception_handler(StarletteHTTPException)
     async def _error(_request, exc: StarletteHTTPException):
@@ -89,6 +90,7 @@ def create_app(replay_only: bool = False, static_dir: Path | None = None, runs_d
     app.include_router(runs.router)
     app.include_router(scene.router)
     app.include_router(session.router)
+    app.include_router(workspaces.router)
     app.include_router(missions.router)
     app.include_router(ws.router)
 

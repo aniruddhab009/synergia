@@ -105,6 +105,17 @@ def scene_for_run(root: Path, path: Path, model_hash: str) -> dict:
     return {**meta, "glb": glb_url(model_hash)}
 
 
+def scene_for_model(root: Path, model, model_hash: str, robots: list[str]) -> dict:
+    """The manifest of a model already compiled here (the live session's world), exported once per hash."""
+    with _lock(model_hash):
+        meta = cached(root, model_hash)
+        if meta is None:
+            out = export_scene(model, model_hash, robots)
+            store(root, model_hash, out.glb, out.manifest)
+            meta = out.manifest
+    return {**meta, "glb": glb_url(model_hash)}
+
+
 UNAVAILABLE = {404: {"model": ApiError}, 409: {"model": ApiError}}
 
 

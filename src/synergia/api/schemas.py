@@ -61,9 +61,52 @@ class MissionHistory(BaseModel):
     confirm: list[Any] = Field(description="What a NEEDS_CONFIRMATION mission asks the user to confirm.")
 
 
+class Suggestion(BaseModel):
+    title: str
+    text: str = Field(description="The instruction, ready to send; it parses offline with the keyword parser.")
+    source: Literal["workspace", "generated"] = Field(description="The workspace's own task, or one generated "
+                                                                  "for an object with none.")
+
+
+class WorkspaceRobot(BaseModel):
+    id: str
+    profile: str
+
+
+class Workspace(BaseModel):
+    """One workspace of the library (configs/scenes), as the set-up screen's gallery shows it (§7.1)."""
+    name: str
+    title: str
+    category: str
+    description: str
+    places: int
+    objects: int
+    team: list[WorkspaceRobot] = Field(description="The workspace's own team, used when none is chosen.")
+    tasks: list[Suggestion]
+
+
+class RobotProfileInfo(BaseModel):
+    """A robot that can join a team (configs/catalogue)."""
+    profile: str
+    label: str
+    role: str
+    summary: str
+    payload_kg: float
+    grippers: list[str]
+    speed_mps: float
+
+
+class ProviderInfo(BaseModel):
+    """A language-model provider (configs/llm.yaml). Keys are never sent; `ready` says whether one is set."""
+    name: str
+    model: str
+    ready: bool = Field(description="Its key is set and a model is chosen: it can understand instructions.")
+
+
 class SessionInfo(BaseModel):
     session_epoch: int = Field(description="Changes with every new session; pose frames carry it.")
     scene: str
+    workspace: str | None = Field(description="The library workspace it started from; null for an edited one.")
     title: str
     status: str = Field(description="idle, running or 'returning to docks'.")
     busy: bool = Field(description="A mission is queued or running: POST /api/missions answers 409.")
@@ -74,7 +117,9 @@ class SessionInfo(BaseModel):
     last_seq: int = Field(description="The last record of that run the server has streamed.")
     model_hash: str
     bodies: list[str] = Field(description="The moving bodies, in pose-frame order.")
+    rate_hz: float = Field(description="Pose frames per second of simulated time.")
     team: dict[str, Any]
+    suggestions: list[Suggestion] = Field(description="Ready-made instructions for the world as it is now.")
     history: list[MissionHistory]
     error: str | None
 
