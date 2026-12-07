@@ -2,7 +2,9 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { decodeFrames, frameAt, type Manifest, poseAt, trail } from "./frames";
+import type { RunView } from "./load";
 import { EventLog, foldTo, type LogRecord, Replayer } from "./log";
+import { Run } from "./run";
 import { formatView, parseView } from "./url";
 
 // The committed fixture runs (tests/fixtures/runs), read the way the API serves them: every intact record
@@ -193,5 +195,46 @@ describe("URL state", () => {
   it("writes keys in one order", () => {
     expect(formatView({ rec: 3, task: "t2", seq: 9 })).toBe("?seq=9&task=t2&rec=3");
     expect(formatView({})).toBe("");
+  });
+});
+
+describe("the evaluator's verdict belongs to the move that ends at the goal", () => {
+  // a swap through a buffer: t1 parks tray a on the buffer, t3 takes it on to station 2
+  const view = {
+    tasks: {
+      t1: { id: "t1", object: "tray_a", src: "station_1", dst: "buffer" },
+      t3: { id: "t3", object: "tray_a", src: "buffer", dst: "station_2" },
+    },
+    understanding: {
+      goal: [
+        {
+          pred: "at",
+          args: ["tray_a", "station_2"],
+          text: "at(tray_a, station_2)",
+          sentence: "tray a on station 2",
+        },
+      ],
+    },
+    verdict: {
+      success: true,
+      seq: 9,
+      atoms: { "at(tray_a, station_2)": true },
+      details: { "at(tray_a, station_2)": "1.2 cm from centre" },
+      distance_cm: { "at(tray_a, station_2)": 1.2 },
+      goal_of: { tray_a: "at(tray_a, station_2)" },
+    },
+    task_events: [],
+  } as unknown as RunView;
+  const run = new Run(view, [], null);
+
+  it("marks the final move, and only it", () => {
+    expect(run.verdictFor("t3")).toMatchObject({ final: true, met: true, cm: 1.2 });
+    expect(run.verdictFor("t1")).toMatchObject({ final: false, sentence: "tray a on station 2" });
+  });
+
+  it("falls back on the atom's text when the understanding is not recorded", () => {
+    const bare = new Run({ ...view, understanding: null } as unknown as RunView, [], null);
+    expect(bare.verdictFor("t1")?.final).toBe(false);
+    expect(bare.verdictFor("t3")?.final).toBe(true);
   });
 });

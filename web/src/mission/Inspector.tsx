@@ -401,7 +401,9 @@ function OutcomeStep({ taskId, mode, d }: { taskId: string; mode: Mode; d: Deriv
   const v = run.verdictFor(taskId);
   const verdictSeq = run.view.verdict?.seq;
   const evReached = !!ev && reached(ev.seq, d, run.legacy);
-  const checked = d.checked && !!v;
+  // an earlier move of an object the goal sends elsewhere: the evaluator's verdict is not about this task
+  const onTheWay = !!v && !v.final;
+  const checked = d.checked && !!v && !onTheWay;
   const obj = run.objectLabel(t.object);
   const dst = run.placeLabel(t.dst);
   const failed = ev?.event === "failed";
@@ -437,12 +439,14 @@ function OutcomeStep({ taskId, mode, d }: { taskId: string; mode: Mode; d: Deriv
   // ahead: the task has not finished at the playhead
   if (!evReached && !checked)
     return (
-      <Step q="outcome" ahead title="Goal check, ahead">
+      <Step q="outcome" ahead title={onTheWay ? "Outcome, ahead" : "Goal check, ahead"}>
         <Body>
           {ev ? (
             <>
-              {ev.robot ?? robot} {failed ? "fails" : "finishes"} {taskId} at {seconds(ev.t ?? 0)}, and the
-              evaluator then checks {obj} on {dst}.{" "}
+              {ev.robot ?? robot} {failed ? "fails" : "finishes"} {taskId} at {seconds(ev.t ?? 0)}
+              {onTheWay
+                ? `: a step on the way, since the goal is ${v?.sentence}.`
+                : `, and the evaluator then checks ${obj} on ${dst}.`}{" "}
               <Jump seq={ev.seq} t={ev.t} what={`${taskId} ${ev.event}`} />
             </>
           ) : (
@@ -475,7 +479,15 @@ function OutcomeStep({ taskId, mode, d }: { taskId: string; mode: Mode; d: Deriv
       >
         <Body>
           {failed && ev?.reason ? `${ev.reason}. ` : null}
-          {verdictSeq != null ? (
+          {onTheWay ? (
+            <>
+              A step on the way: {obj} has to end up elsewhere, since the goal is {v?.sentence}.
+              {d.checked ? ` The evaluator found that goal ${v?.met ? "met" : "not met"}.` : null}{" "}
+              {verdictSeq != null ? (
+                <Jump seq={verdictSeq} t={run.log.timeOf(verdictSeq)} what="the final evaluation" />
+              ) : null}
+            </>
+          ) : verdictSeq != null ? (
             <>
               The evaluator checks {obj} on {dst} at the end of the run.{" "}
               <Jump seq={verdictSeq} t={run.log.timeOf(verdictSeq)} what="the final evaluation" />

@@ -127,15 +127,22 @@ export class Run {
     return this.bodyIndex.get(name) ?? -1;
   }
 
-  /** The goal atom a task's object answers to, and what the evaluator recorded for it. */
+  /** The goal atom a task's object answers to, and what the evaluator recorded for it. `final` says whether
+   *  this task is the move that puts the object where the goal wants it: in a multi-step plan (a swap through
+   *  a buffer, say) an earlier move of the same object is a step on the way, and the evaluator's distance is
+   *  not about its destination. */
   verdictFor(taskId: string) {
     const t = this.task(taskId);
     const v = this.view.verdict;
     if (!t || !v) return null;
     const atom = v.goal_of[t.object];
     if (!atom) return null;
+    const goal = this.view.understanding?.goal.find((g) => g.text === atom);
+    const place = goal ? goal.args.at(-1) : /,\s*([^,()]+)\)\s*$/.exec(atom)?.[1];
     return {
       atom,
+      sentence: goal?.sentence || atom,
+      final: place === t.dst,
       met: v.atoms[atom] ?? false,
       detail: v.details[atom] ?? "",
       cm: v.distance_cm[atom] ?? null,
