@@ -430,19 +430,6 @@
         "title": "GoalAtom",
         "type": "object"
       },
-      "HTTPValidationError": {
-        "properties": {
-          "detail": {
-            "items": {
-              "$ref": "#/components/schemas/ValidationError"
-            },
-            "title": "Detail",
-            "type": "array"
-          }
-        },
-        "title": "HTTPValidationError",
-        "type": "object"
-      },
       "Health": {
         "properties": {
           "model_hash": {
@@ -507,6 +494,184 @@
           "identical_on_all_robots"
         ],
         "title": "LedgerSummary",
+        "type": "object"
+      },
+      "MissionAccepted": {
+        "properties": {
+          "confirm": {
+            "title": "Confirm",
+            "type": "boolean"
+          },
+          "idempotency_key": {
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "mission": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The mission's number in this session; null only with run_id null.",
+            "title": "Mission"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its run folder; null only if the recorder had not started within 15 s (the `run` message on /ws then names it).",
+            "title": "Run Id"
+          },
+          "session_epoch": {
+            "title": "Session Epoch",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mission",
+          "run_id",
+          "session_epoch",
+          "idempotency_key",
+          "confirm"
+        ],
+        "title": "MissionAccepted",
+        "type": "object"
+      },
+      "MissionHistory": {
+        "properties": {
+          "confirm": {
+            "description": "What a NEEDS_CONFIRMATION mission asks the user to confirm.",
+            "items": {},
+            "title": "Confirm",
+            "type": "array"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "no": {
+            "title": "No",
+            "type": "integer"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The mission's run folder; null when it was not recorded.",
+            "title": "Run Id"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "no",
+          "text",
+          "status",
+          "message",
+          "run_id",
+          "provider",
+          "model",
+          "confirm"
+        ],
+        "title": "MissionHistory",
+        "type": "object"
+      },
+      "MissionRequest": {
+        "properties": {
+          "confirm": {
+            "default": false,
+            "description": "Run the understood part of a mission that asked for confirmation.",
+            "title": "Confirm",
+            "type": "boolean"
+          },
+          "confirms": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "With confirm: the run ID of the mission that asked. Its text, provider and model are used; `text` must match it.",
+            "title": "Confirms"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A language-model provider; null for the keyword parser.",
+            "title": "Provider"
+          },
+          "text": {
+            "description": "The instruction, as typed.",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "MissionRequest",
         "type": "object"
       },
       "Outcome": {
@@ -1266,6 +1431,216 @@
         "title": "SceneObject",
         "type": "object"
       },
+      "SessionInfo": {
+        "properties": {
+          "bodies": {
+            "description": "The moving bodies, in pose-frame order.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Bodies",
+            "type": "array"
+          },
+          "busy": {
+            "description": "A mission is queued or running: POST /api/missions answers 409.",
+            "title": "Busy",
+            "type": "boolean"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/MissionHistory"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "last_seq": {
+            "description": "The last record of that run the server has streamed.",
+            "title": "Last Seq",
+            "type": "integer"
+          },
+          "model_hash": {
+            "title": "Model Hash",
+            "type": "string"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The session's current or last run.",
+            "title": "Run Id"
+          },
+          "scene": {
+            "title": "Scene",
+            "type": "string"
+          },
+          "session_epoch": {
+            "description": "Changes with every new session; pose frames carry it.",
+            "title": "Session Epoch",
+            "type": "integer"
+          },
+          "sim_time": {
+            "title": "Sim Time",
+            "type": "number"
+          },
+          "speed": {
+            "title": "Speed",
+            "type": "number"
+          },
+          "stage_pause_s": {
+            "title": "Stage Pause S",
+            "type": "number"
+          },
+          "status": {
+            "description": "idle, running or 'returning to docks'.",
+            "title": "Status",
+            "type": "string"
+          },
+          "team": {
+            "additionalProperties": true,
+            "title": "Team",
+            "type": "object"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_epoch",
+          "scene",
+          "title",
+          "status",
+          "busy",
+          "sim_time",
+          "speed",
+          "stage_pause_s",
+          "run_id",
+          "last_seq",
+          "model_hash",
+          "bodies",
+          "team",
+          "history",
+          "error"
+        ],
+        "title": "SessionInfo",
+        "type": "object"
+      },
+      "SessionPatch": {
+        "properties": {
+          "speed": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 8.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speed"
+          },
+          "stage_pause_s": {
+            "anyOf": [
+              {
+                "maximum": 30.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage Pause S"
+          }
+        },
+        "title": "SessionPatch",
+        "type": "object"
+      },
+      "SessionStart": {
+        "properties": {
+          "replace_running": {
+            "default": false,
+            "description": "Replace the session even while a mission runs (the mission is cancelled and recorded as such). Without it: 409.",
+            "title": "Replace Running",
+            "type": "boolean"
+          },
+          "speed": {
+            "default": 1.0,
+            "description": "Simulation speed against wall time.",
+            "exclusiveMinimum": 0.0,
+            "maximum": 8.0,
+            "title": "Speed",
+            "type": "number"
+          },
+          "stage_pause_s": {
+            "default": 0.0,
+            "description": "Demo pacing: hold after each decision stage.",
+            "maximum": 30.0,
+            "minimum": 0.0,
+            "title": "Stage Pause S",
+            "type": "number"
+          },
+          "team": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 6,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Robot profiles, 1 to 6 (e.g. ['panda', 'ur5e']); null keeps the workspace's own team.",
+            "title": "Team"
+          },
+          "title": {
+            "default": "",
+            "description": "Shown instead of the workspace name; empty for the name.",
+            "maxLength": 200,
+            "title": "Title",
+            "type": "string"
+          },
+          "workspace": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "additionalProperties": true,
+                "type": "object"
+              }
+            ],
+            "description": "A workspace name from configs/scenes (e.g. 'uc2_ex2'), or a whole workspace as the set-up screen edited or imported it.",
+            "title": "Workspace"
+          }
+        },
+        "required": [
+          "workspace"
+        ],
+        "title": "SessionStart",
+        "type": "object"
+      },
       "Task": {
         "properties": {
           "dst": {
@@ -1458,46 +1833,6 @@
         "title": "Understanding",
         "type": "object"
       },
-      "ValidationError": {
-        "properties": {
-          "ctx": {
-            "title": "Context",
-            "type": "object"
-          },
-          "input": {
-            "title": "Input"
-          },
-          "loc": {
-            "items": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "integer"
-                }
-              ]
-            },
-            "title": "Location",
-            "type": "array"
-          },
-          "msg": {
-            "title": "Message",
-            "type": "string"
-          },
-          "type": {
-            "title": "Error Type",
-            "type": "string"
-          }
-        },
-        "required": [
-          "loc",
-          "msg",
-          "type"
-        ],
-        "title": "ValidationError",
-        "type": "object"
-      },
       "Verdict": {
         "properties": {
           "atoms": {
@@ -1623,6 +1958,506 @@
         ],
         "title": "Versions",
         "type": "object"
+      },
+      "WsBacklog": {
+        "description": "The answer to `since`: the records after it, in chunks (`more` is true on all but the last).",
+        "properties": {
+          "ended": {
+            "title": "Ended",
+            "type": "boolean"
+          },
+          "kind": {
+            "const": "backlog",
+            "title": "Kind",
+            "type": "string"
+          },
+          "last_seq": {
+            "title": "Last Seq",
+            "type": "integer"
+          },
+          "more": {
+            "title": "More",
+            "type": "boolean"
+          },
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/EventRecord"
+            },
+            "title": "Records",
+            "type": "array"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          }
+        },
+        "required": [
+          "kind",
+          "run_id",
+          "last_seq",
+          "ended",
+          "more",
+          "records"
+        ],
+        "title": "WsBacklog",
+        "type": "object"
+      },
+      "WsEcho": {
+        "description": "The answer to `ping`, sent ahead of queued events.",
+        "properties": {
+          "client_ms": {
+            "title": "Client Ms",
+            "type": "number"
+          },
+          "kind": {
+            "const": "echo",
+            "title": "Kind",
+            "type": "string"
+          },
+          "server_mono_ns": {
+            "title": "Server Mono Ns",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "client_ms",
+          "server_mono_ns"
+        ],
+        "title": "WsEcho",
+        "type": "object"
+      },
+      "WsEnd": {
+        "description": "The run stopped recording (complete: finalised; false: interrupted).",
+        "properties": {
+          "complete": {
+            "title": "Complete",
+            "type": "boolean"
+          },
+          "kind": {
+            "const": "end",
+            "title": "Kind",
+            "type": "string"
+          },
+          "last_seq": {
+            "title": "Last Seq",
+            "type": "integer"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "run_id",
+          "last_seq",
+          "complete"
+        ],
+        "title": "WsEnd",
+        "type": "object"
+      },
+      "WsError": {
+        "description": "A client message the server could not use; the connection stays open.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "kind": {
+            "const": "error",
+            "title": "Kind",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "code",
+          "message"
+        ],
+        "title": "WsError",
+        "type": "object"
+      },
+      "WsEvent": {
+        "description": "One record, exactly as written to the run's events.ndjson.",
+        "properties": {
+          "kind": {
+            "const": "event",
+            "title": "Kind",
+            "type": "string"
+          },
+          "record": {
+            "$ref": "#/components/schemas/EventRecord"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "run_id",
+          "record"
+        ],
+        "title": "WsEvent",
+        "type": "object"
+      },
+      "WsHello": {
+        "description": "First message on every connection.",
+        "properties": {
+          "ended": {
+            "title": "Ended",
+            "type": "boolean"
+          },
+          "kind": {
+            "const": "hello",
+            "title": "Kind",
+            "type": "string"
+          },
+          "last_seq": {
+            "title": "Last Seq",
+            "type": "integer"
+          },
+          "protocol": {
+            "title": "Protocol",
+            "type": "integer"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "server_mono_ns": {
+            "title": "Server Mono Ns",
+            "type": "integer"
+          },
+          "session_epoch": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Epoch"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "required": [
+          "kind",
+          "protocol",
+          "session_epoch",
+          "run_id",
+          "last_seq",
+          "ended",
+          "status",
+          "server_mono_ns"
+        ],
+        "title": "WsHello",
+        "type": "object"
+      },
+      "WsPing": {
+        "description": "Clock alignment (\u00a73.4), every 2 s: `client_ms` is the client's own clock, echoed back.",
+        "properties": {
+          "client_ms": {
+            "title": "Client Ms",
+            "type": "number"
+          },
+          "kind": {
+            "const": "ping",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "client_ms"
+        ],
+        "title": "WsPing",
+        "type": "object"
+      },
+      "WsProtocol": {
+        "description": "The /ws protocol. JSON text messages are `server` (to the browser) and `client` (from it); binary\nmessages are pose frames in the recorder's format (\u00a73.3), latest-only.",
+        "properties": {
+          "client": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "ping": "#/components/schemas/WsPing",
+                  "since": "#/components/schemas/WsSince"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/WsSince"
+                },
+                {
+                  "$ref": "#/components/schemas/WsPing"
+                }
+              ]
+            },
+            "title": "Client",
+            "type": "array"
+          },
+          "close_codes": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Close Codes",
+            "type": "object"
+          },
+          "protocol": {
+            "title": "Protocol",
+            "type": "integer"
+          },
+          "server": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "backlog": "#/components/schemas/WsBacklog",
+                  "echo": "#/components/schemas/WsEcho",
+                  "end": "#/components/schemas/WsEnd",
+                  "error": "#/components/schemas/WsError",
+                  "event": "#/components/schemas/WsEvent",
+                  "hello": "#/components/schemas/WsHello",
+                  "resync": "#/components/schemas/WsResync",
+                  "run": "#/components/schemas/WsRun",
+                  "session": "#/components/schemas/WsSession",
+                  "status": "#/components/schemas/WsStatus"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/WsHello"
+                },
+                {
+                  "$ref": "#/components/schemas/WsSession"
+                },
+                {
+                  "$ref": "#/components/schemas/WsRun"
+                },
+                {
+                  "$ref": "#/components/schemas/WsEvent"
+                },
+                {
+                  "$ref": "#/components/schemas/WsBacklog"
+                },
+                {
+                  "$ref": "#/components/schemas/WsResync"
+                },
+                {
+                  "$ref": "#/components/schemas/WsEnd"
+                },
+                {
+                  "$ref": "#/components/schemas/WsStatus"
+                },
+                {
+                  "$ref": "#/components/schemas/WsEcho"
+                },
+                {
+                  "$ref": "#/components/schemas/WsError"
+                }
+              ]
+            },
+            "title": "Server",
+            "type": "array"
+          }
+        },
+        "required": [
+          "protocol",
+          "server",
+          "client",
+          "close_codes"
+        ],
+        "title": "WsProtocol",
+        "type": "object"
+      },
+      "WsResync": {
+        "description": "`since` is older than the server keeps: read GET /api/runs/{run_id}/events?since= then send `since` again.",
+        "properties": {
+          "kind": {
+            "const": "resync",
+            "title": "Kind",
+            "type": "string"
+          },
+          "ring_from": {
+            "title": "Ring From",
+            "type": "integer"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "since": {
+            "title": "Since",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "run_id",
+          "since",
+          "ring_from"
+        ],
+        "title": "WsResync",
+        "type": "object"
+      },
+      "WsRun": {
+        "description": "A new run started recording in the session; its seq starts at 1.",
+        "properties": {
+          "kind": {
+            "const": "run",
+            "title": "Kind",
+            "type": "string"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "session_epoch": {
+            "title": "Session Epoch",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "run_id",
+          "session_epoch"
+        ],
+        "title": "WsRun",
+        "type": "object"
+      },
+      "WsSession": {
+        "description": "A session started (an epoch) or stopped (null). Run state starts over.",
+        "properties": {
+          "kind": {
+            "const": "session",
+            "title": "Kind",
+            "type": "string"
+          },
+          "session_epoch": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Epoch"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "required": [
+          "kind",
+          "session_epoch",
+          "status"
+        ],
+        "title": "WsSession",
+        "type": "object"
+      },
+      "WsSince": {
+        "description": "Join (or rejoin after resync): the client holds `run_id` through record `since` (0: nothing).",
+        "properties": {
+          "kind": {
+            "const": "since",
+            "title": "Kind",
+            "type": "string"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "since": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Since",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "WsSince",
+        "type": "object"
+      },
+      "WsStatus": {
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "kind": {
+            "const": "status",
+            "title": "Kind",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "status",
+          "error"
+        ],
+        "title": "WsStatus",
+        "type": "object"
       }
     }
   },
@@ -1664,6 +2499,93 @@
         ]
       }
     },
+    "/api/missions": {
+      "post": {
+        "description": "Send an instruction to the robots of the live session.",
+        "operationId": "submit_api_missions_post",
+        "parameters": [
+          {
+            "description": "Any unique string per mission, e.g. a UUID; reuse it to retry the same request.",
+            "in": "header",
+            "name": "idempotency-key",
+            "required": true,
+            "schema": {
+              "description": "Any unique string per mission, e.g. a UUID; reuse it to retry the same request.",
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MissionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissionAccepted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Submit",
+        "tags": [
+          "live"
+        ]
+      }
+    },
     "/api/runs": {
       "get": {
         "description": "Every recorded run, newest first (run folders are named by their UTC start time).",
@@ -1682,6 +2604,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
           }
         },
         "summary": "List Runs",
@@ -1730,11 +2662,11 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Unprocessable Entity"
           }
         },
         "summary": "Get Run",
@@ -1794,11 +2726,11 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Unprocessable Entity"
           }
         },
         "summary": "Get Events",
@@ -1845,11 +2777,11 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Unprocessable Entity"
           }
         },
         "summary": "Frames",
@@ -1896,11 +2828,11 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Unprocessable Entity"
           }
         },
         "summary": "Manifest",
@@ -1949,16 +2881,293 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Unprocessable Entity"
           }
         },
         "summary": "Verify",
         "tags": [
           "runs"
+        ]
+      }
+    },
+    "/api/session": {
+      "delete": {
+        "description": "Stop the live session. A running mission is cancelled and recorded as such.",
+        "operationId": "stop_api_session_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Stop",
+        "tags": [
+          "live"
+        ]
+      },
+      "get": {
+        "description": "The live session: its team, pacing, missions so far, and the run now streaming on /ws.",
+        "operationId": "get_api_session_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Get",
+        "tags": [
+          "live"
+        ]
+      },
+      "patch": {
+        "description": "Change the simulation speed or the demo pause after each decision stage; takes effect at once.",
+        "operationId": "patch_api_session_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Patch",
+        "tags": [
+          "live"
+        ]
+      },
+      "post": {
+        "description": "Start a live session: build the workspace's world with the chosen team. Replaces the running session;\nwhile one of its missions runs that needs `replace_running` (409 otherwise).",
+        "operationId": "start_api_session_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionStart"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Start",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/api/ws/schema": {
+      "get": {
+        "description": "The /ws protocol: every message either side sends, typed. The lists are empty; the schema is the point.",
+        "operationId": "ws_schema_api_ws_schema_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WsProtocol"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Ws Schema",
+        "tags": [
+          "live"
         ]
       }
     }

@@ -1,7 +1,7 @@
 """Pydantic models for every REST payload: the source of the TypeScript types (plan §3.5)."""
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Annotated, Any, Literal, Union
 
 from pydantic import BaseModel, Field
 
@@ -28,6 +28,180 @@ class ApiError(BaseModel):
     message: str
     field: str | None = None
     run_id: str | None = None
+
+
+# ---------------------------------------------------------------------------------- live session (Phase 3)
+class SessionStart(BaseModel):
+    workspace: str | dict[str, Any] = Field(
+        description="A workspace name from configs/scenes (e.g. 'uc2_ex2'), or a whole workspace as the set-up "
+                    "screen edited or imported it.")
+    team: list[str] | None = Field(None, min_length=1, max_length=6,
+                                   description="Robot profiles, 1 to 6 (e.g. ['panda', 'ur5e']); null keeps the "
+                                               "workspace's own team.")
+    title: str = Field("", max_length=200, description="Shown instead of the workspace name; empty for the name.")
+    speed: float = Field(1.0, gt=0, le=8, description="Simulation speed against wall time.")
+    stage_pause_s: float = Field(0.0, ge=0, le=30, description="Demo pacing: hold after each decision stage.")
+    replace_running: bool = Field(False, description="Replace the session even while a mission runs (the mission "
+                                                     "is cancelled and recorded as such). Without it: 409.")
+
+
+class SessionPatch(BaseModel):
+    speed: float | None = Field(None, gt=0, le=8)
+    stage_pause_s: float | None = Field(None, ge=0, le=30)
+
+
+class MissionHistory(BaseModel):
+    no: int
+    text: str
+    status: str
+    message: str
+    run_id: str | None = Field(description="The mission's run folder; null when it was not recorded.")
+    provider: str | None
+    model: str | None
+    confirm: list[Any] = Field(description="What a NEEDS_CONFIRMATION mission asks the user to confirm.")
+
+
+class SessionInfo(BaseModel):
+    session_epoch: int = Field(description="Changes with every new session; pose frames carry it.")
+    scene: str
+    title: str
+    status: str = Field(description="idle, running or 'returning to docks'.")
+    busy: bool = Field(description="A mission is queued or running: POST /api/missions answers 409.")
+    sim_time: float
+    speed: float
+    stage_pause_s: float
+    run_id: str | None = Field(description="The session's current or last run.")
+    last_seq: int = Field(description="The last record of that run the server has streamed.")
+    model_hash: str
+    bodies: list[str] = Field(description="The moving bodies, in pose-frame order.")
+    team: dict[str, Any]
+    history: list[MissionHistory]
+    error: str | None
+
+
+class MissionRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=2000, description="The instruction, as typed.")
+    provider: str | None = Field(None, description="A language-model provider; null for the keyword parser.")
+    model: str | None = None
+    confirm: bool = Field(False, description="Run the understood part of a mission that asked for confirmation.")
+    confirms: str | None = Field(None, description="With confirm: the run ID of the mission that asked. Its text, "
+                                                   "provider and model are used; `text` must match it.")
+
+
+class MissionAccepted(BaseModel):
+    mission: int | None = Field(description="The mission's number in this session; null only with run_id null.")
+    run_id: str | None = Field(description="Its run folder; null only if the recorder had not started within "
+                                           "15 s (the `run` message on /ws then names it).")
+    session_epoch: int
+    idempotency_key: str
+    confirm: bool
+
+
+# ---------------------------------------------------------------------------------- /ws messages (Phase 3)
+class WsHello(BaseModel):
+    """First message on every connection."""
+    kind: Literal["hello"]
+    protocol: int
+    session_epoch: int | None
+    run_id: str | None
+    last_seq: int
+    ended: bool
+    status: str | None
+    server_mono_ns: int
+
+
+class WsSession(BaseModel):
+    """A session started (an epoch) or stopped (null). Run state starts over."""
+    kind: Literal["session"]
+    session_epoch: int | None
+    status: str | None
+
+
+class WsRun(BaseModel):
+    """A new run started recording in the session; its seq starts at 1."""
+    kind: Literal["run"]
+    run_id: str
+    session_epoch: int
+
+
+class WsEvent(BaseModel):
+    """One record, exactly as written to the run's events.ndjson."""
+    kind: Literal["event"]
+    run_id: str
+    record: EventRecord
+
+
+class WsBacklog(BaseModel):
+    """The answer to `since`: the records after it, in chunks (`more` is true on all but the last)."""
+    kind: Literal["backlog"]
+    run_id: str | None
+    last_seq: int
+    ended: bool
+    more: bool
+    records: list[EventRecord]
+
+
+class WsResync(BaseModel):
+    """`since` is older than the server keeps: read GET /api/runs/{run_id}/events?since= then send `since` again."""
+    kind: Literal["resync"]
+    run_id: str
+    since: int
+    ring_from: int
+
+
+class WsEnd(BaseModel):
+    """The run stopped recording (complete: finalised; false: interrupted)."""
+    kind: Literal["end"]
+    run_id: str
+    last_seq: int
+    complete: bool
+
+
+class WsStatus(BaseModel):
+    kind: Literal["status"]
+    status: str
+    error: str | None
+
+
+class WsEcho(BaseModel):
+    """The answer to `ping`, sent ahead of queued events."""
+    kind: Literal["echo"]
+    client_ms: float
+    server_mono_ns: int
+
+
+class WsError(BaseModel):
+    """A client message the server could not use; the connection stays open."""
+    kind: Literal["error"]
+    code: str
+    message: str
+
+
+class WsSince(BaseModel):
+    """Join (or rejoin after resync): the client holds `run_id` through record `since` (0: nothing)."""
+    kind: Literal["since"]
+    run_id: str | None = None
+    since: int = Field(0, ge=0)
+
+
+class WsPing(BaseModel):
+    """Clock alignment (§3.4), every 2 s: `client_ms` is the client's own clock, echoed back."""
+    kind: Literal["ping"]
+    client_ms: float
+
+
+WsServerMessage = Annotated[Union[WsHello, WsSession, WsRun, WsEvent, WsBacklog, WsResync, WsEnd, WsStatus,
+                                  WsEcho, WsError], Field(discriminator="kind")]
+WsClientMessage = Annotated[Union[WsSince, WsPing], Field(discriminator="kind")]
+
+
+class WsProtocol(BaseModel):
+    """The /ws protocol. JSON text messages are `server` (to the browser) and `client` (from it); binary
+    messages are pose frames in the recorder's format (§3.3), latest-only."""
+    protocol: int
+    server: list[WsServerMessage]
+    client: list[WsClientMessage]
+    close_codes: dict[str, str]
 
 
 # ---------------------------------------------------------------------------------- runs (Phase 1, replay)
