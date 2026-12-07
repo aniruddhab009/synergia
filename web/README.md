@@ -14,13 +14,13 @@ The commands below assume `pnpm` and `node` are those versions, for example thro
 
 ## Commands
 
-| Command        | What it does                                                                              |
-| -------------- | ----------------------------------------------------------------------------------------- |
-| `pnpm dev`     | Dev server on http://127.0.0.1:5173. `/api` and `/ws` go to `synergia serve` on port 8600 |
-| `pnpm check`   | Biome, TypeScript and the Vitest unit tests                                               |
-| `pnpm build`   | Type-check and build into `dist/`                                                         |
+| Command        | What it does                                                                                  |
+| -------------- | --------------------------------------------------------------------------------------------- |
+| `pnpm dev`     | Dev server on http://127.0.0.1:5173. `/api` and `/ws` go to `synergia serve` on port 8600     |
+| `pnpm check`   | Biome, TypeScript and the Vitest unit tests                                                   |
+| `pnpm build`   | Type-check and build into `dist/`                                                             |
 | `pnpm e2e`     | Playwright on the fixture runs through the API, with axe (`playwright install chromium` once) |
-| `pnpm gen:api` | Regenerate `src/api/schema.d.ts` from `openapi.json`                                      |
+| `pnpm gen:api` | Regenerate `src/api/schema.d.ts` from `openapi.json`                                          |
 
 After changing the API, regenerate both files and commit them; CI fails if they differ:
 
