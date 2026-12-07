@@ -1,0 +1,139 @@
+/* SYNERGIA design tokens (UI revamp plan v2.1, §5.2). Colour belongs to robots and outcomes; there is
+   no brand accent. Selection is a paper-white ring. Contrast is checked by src/design/tokens.test.ts. */
+@import "tailwindcss";
+@import "@fontsource-variable/ibm-plex-sans";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+
+@custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
+
+/* dark "stage" theme (default) */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --surface-page: oklch(0.16 0.012 255); /* graphite */
+  --surface-panel: oklch(0.19 0.012 255); /* slate-1 */
+  --surface-raised: oklch(0.23 0.012 255); /* slate-2 */
+  --line-rule: oklch(0.32 0.012 255); /* borders and gridlines only, never text */
+  --ink: oklch(0.96 0.005 255); /* paper */
+  --ink-muted: oklch(0.72 0.01 255);
+  --ink-faint: oklch(0.66 0.01 255); /* v1's 0.55 failed AA */
+  --ring: oklch(0.96 0.005 255);
+
+  /* robots: Okabe-Ito hues at equal OKLCH lightness (0.74), chroma clamped to sRGB.
+     R2 (236°) and R5 (244°) end up almost the same colour at equal lightness; the shape marker
+     carries identity (plan §5.2). Raised with the owner before teams of 5+ are shown. */
+  --robot-1: oklch(0.74 0.152 76.8); /* ● orange */
+  --robot-2: oklch(0.74 0.117 236.2); /* ▲ sky blue */
+  --robot-3: oklch(0.74 0.13 165.5); /* ■ bluish green */
+  --robot-4: oklch(0.74 0.154 105); /* ◆ yellow */
+  --robot-5: oklch(0.74 0.131 244); /* ⬟ blue */
+  --robot-6: oklch(0.74 0.168 47.5); /* ✚ vermilion */
+
+  /* outcomes: always icon + word, never colour alone */
+  --outcome-success: oklch(0.74 0.16 150);
+  --outcome-failed: oklch(0.74 0.15 25);
+  --outcome-infeasible: oklch(0.74 0.148 75);
+  --outcome-infra: oklch(0.74 0.16 330);
+  --outcome-cancelled: oklch(0.74 0.02 255);
+}
+
+/* light "paper" theme: report figures and daylight rooms (white, not cream) */
+[data-theme="light"] {
+  color-scheme: light;
+  --surface-page: oklch(0.995 0 0);
+  --surface-panel: oklch(0.975 0.004 255);
+  --surface-raised: oklch(0.95 0.005 255);
+  --line-rule: oklch(0.86 0.008 255);
+  --ink: oklch(0.22 0.01 255);
+  --ink-muted: oklch(0.45 0.01 255);
+  --ink-faint: oklch(0.52 0.01 255);
+  --ring: oklch(0.22 0.01 255);
+
+  --robot-1: oklch(0.52 0.107 76.8);
+  --robot-2: oklch(0.52 0.11 236.2);
+  --robot-3: oklch(0.52 0.107 165.5);
+  --robot-4: oklch(0.52 0.108 105);
+  --robot-5: oklch(0.52 0.126 244);
+  --robot-6: oklch(0.52 0.14 47.5);
+
+  --outcome-success: oklch(0.52 0.136 150);
+  --outcome-failed: oklch(0.52 0.16 25);
+  --outcome-infeasible: oklch(0.52 0.104 75);
+  --outcome-infra: oklch(0.52 0.16 330);
+  --outcome-cancelled: oklch(0.52 0.02 255);
+}
+
+@theme inline {
+  --font-sans: "IBM Plex Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace; /* hashes, signatures and keys only */
+
+  --color-page: var(--surface-page);
+  --color-panel: var(--surface-panel);
+  --color-raised: var(--surface-raised);
+  --color-rule: var(--line-rule);
+  --color-ink: var(--ink);
+  --color-muted: var(--ink-muted);
+  --color-faint: var(--ink-faint);
+  --color-ring: var(--ring);
+  --color-r1: var(--robot-1);
+  --color-r2: var(--robot-2);
+  --color-r3: var(--robot-3);
+  --color-r4: var(--robot-4);
+  --color-r5: var(--robot-5);
+  --color-r6: var(--robot-6);
+  --color-ok: var(--outcome-success);
+  --color-fail: var(--outcome-failed);
+  --color-infeasible: var(--outcome-infeasible);
+  --color-infra: var(--outcome-infra);
+  --color-cancelled: var(--outcome-cancelled);
+}
+
+@theme {
+  /* type scale 12/13/14/16/20/24/32/44; weights 400/500/600 only */
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 14px;
+  --text-md: 16px;
+  --text-lg: 20px;
+  --text-xl: 24px;
+  --text-2xl: 32px;
+  --text-3xl: 44px;
+  --spacing: 4px;
+  --radius-control: 6px;
+  --radius-panel: 10px;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.45;
+    background: var(--surface-page);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      /* biome-ignore lint/complexity/noImportantStyles: reduced motion must beat every component's transition */
+      transition-duration: 0.01ms !important;
+      /* biome-ignore lint/complexity/noImportantStyles: as above */
+      animation-duration: 0.01ms !important;
+    }
+  }
+}

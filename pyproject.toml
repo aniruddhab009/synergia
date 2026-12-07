@@ -21,9 +21,11 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "httpx>=0.28,<0.30"]
 planners = ["up-fast-downward==1.0.0"]
 ui = ["streamlit>=1.50"]
+# the new web app (UI revamp plan §4); `ui` (Streamlit) stays until it is retired
+web = ["fastapi>=0.165,<0.166", "uvicorn[standard]>=0.55,<0.56", "pydantic>=2.14,<2.15"]
 
 [project.scripts]
 synergia = "synergia.cli:main"

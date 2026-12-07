@@ -1,0 +1,487 @@
+{
+  "cause": "success",
+  "duration_s": 46.16,
+  "edges": [["t1", "t3"]],
+  "events": [
+    {
+      "event": "start",
+      "reason": "",
+      "robot": "R2",
+      "seq": 56,
+      "t": 0.0,
+      "task": "t1"
+    },
+    {
+      "event": "start",
+      "reason": "",
+      "robot": "R3",
+      "seq": 58,
+      "t": 0.0,
+      "task": "t2"
+    },
+    {
+      "event": "done",
+      "reason": "",
+      "robot": "R3",
+      "seq": 62,
+      "t": 13.36,
+      "task": "t2"
+    },
+    {
+      "event": "done",
+      "reason": "",
+      "robot": "R2",
+      "seq": 66,
+      "t": 18.58,
+      "task": "t1"
+    },
+    {
+      "event": "start",
+      "reason": "",
+      "robot": "R1",
+      "seq": 85,
+      "t": 18.6,
+      "task": "t3"
+    },
+    {
+      "event": "done",
+      "reason": "",
+      "robot": "R1",
+      "seq": 89,
+      "t": 45.66,
+      "task": "t3"
+    }
+  ],
+  "message_ticks": {
+    "0.00": {
+      "BID_SET": 3,
+      "ENDORSE": 3,
+      "REQUEST": 1
+    },
+    "13.36": {
+      "STATUS": 1
+    },
+    "18.58": {
+      "STATUS": 1
+    },
+    "18.60": {
+      "BID_SET": 3,
+      "ENDORSE": 3,
+      "REQUEST": 1
+    },
+    "45.66": {
+      "STATUS": 1
+    }
+  },
+  "metrics": {
+    "compile_plan_s": 0.007,
+    "measured_energy_J": {
+      "R1": 60.3,
+      "R2": 55.06,
+      "R3": 16.38
+    },
+    "messages": 17,
+    "predicted_energy_J": 141.46,
+    "rounds": 2,
+    "sim_time_s": 46.16
+  },
+  "objects": {
+    "block_a": {
+      "kind": "block",
+      "label": "block a",
+      "mass_kg": 0.4,
+      "start": "pick_a"
+    },
+    "box_b": {
+      "kind": "box",
+      "label": "box b",
+      "mass_kg": 2.5,
+      "start": "pick_b"
+    },
+    "cyl_c": {
+      "kind": "cylinder",
+      "label": "cylinder c",
+      "mass_kg": 1.0,
+      "start": "pick_c"
+    }
+  },
+  "places": {
+    "pick_a": {
+      "label": "pickup a",
+      "x": -1.6,
+      "y": 0.8
+    },
+    "pick_b": {
+      "label": "pickup b",
+      "x": 0.0,
+      "y": 0.8
+    },
+    "pick_c": {
+      "label": "pickup c",
+      "x": 1.6,
+      "y": 0.8
+    },
+    "station_1": {
+      "label": "station 1",
+      "x": -1.6,
+      "y": 2.3
+    },
+    "station_2": {
+      "label": "station 2",
+      "x": 0.0,
+      "y": 2.3
+    },
+    "station_3": {
+      "label": "station 3",
+      "x": 1.6,
+      "y": 2.3
+    }
+  },
+  "robots": [
+    {
+      "arm": "ViperX 300 S",
+      "id": "R1",
+      "n": 1,
+      "payload_kg": 0.75,
+      "profile": "vx300s",
+      "x": -1.6,
+      "y": -0.7
+    },
+    {
+      "arm": "UR5e + 2F-85",
+      "id": "R2",
+      "n": 2,
+      "payload_kg": 5.0,
+      "profile": "ur5e",
+      "x": 0.0,
+      "y": -0.7
+    },
+    {
+      "arm": "Kinova Gen3 + 2F-85",
+      "id": "R3",
+      "n": 3,
+      "payload_kg": 4.0,
+      "profile": "gen3",
+      "x": 1.6,
+      "y": -0.7
+    }
+  ],
+  "rounds": [
+    {
+      "assignment": {
+        "t1": "R2",
+        "t2": "R3"
+      },
+      "bids": [
+        {
+          "energy_J": null,
+          "feasible": false,
+          "reason": "payload 0.75 kg < required 3.125 kg (2.5 kg x safety factor)",
+          "robot": "R1",
+          "seq": 43,
+          "task": "t1",
+          "time_s": null
+        },
+        {
+          "energy_J": null,
+          "feasible": false,
+          "reason": "payload 0.75 kg < required 1.25 kg (1.0 kg x safety factor)",
+          "robot": "R1",
+          "seq": 43,
+          "task": "t2",
+          "time_s": null
+        },
+        {
+          "energy_J": 52.363,
+          "feasible": true,
+          "reason": null,
+          "robot": "R2",
+          "seq": 41,
+          "task": "t1",
+          "time_s": 10.167
+        },
+        {
+          "energy_J": 62.927,
+          "feasible": true,
+          "reason": null,
+          "robot": "R2",
+          "seq": 41,
+          "task": "t2",
+          "time_s": 11.707
+        },
+        {
+          "energy_J": 54.681,
+          "feasible": true,
+          "reason": null,
+          "robot": "R3",
+          "seq": 45,
+          "task": "t1",
+          "time_s": 10.886
+        },
+        {
+          "energy_J": 44.866,
+          "feasible": true,
+          "reason": null,
+          "robot": "R3",
+          "seq": 45,
+          "task": "t2",
+          "time_s": 9.5
+        }
+      ],
+      "commit": {
+        "award_hash": "f011189b40b98e49535b849a4221ce5efd02a0b4e8b08fae034bb5f91f109a34",
+        "bids_digest": "3ba01e152c2d642c383bc292121c802809705f1be1bc78e52ed9348a43d7e4cd",
+        "endorse_seqs": {
+          "R1": 49,
+          "R2": 51,
+          "R3": 47
+        },
+        "endorsements": {
+          "R1": "2ce6380f1c2b58429e0246099bb4bf6c3ef527300b57c077dc3633d5e3976b6ebcf139a55128329f5b281700160a804f1fc3b96f4d49c5f1680048956408e300",
+          "R2": "5b7fc1f0d988fdbdaf2d6b8bc91e533091e36e9b97a10f7c44419ffdec121affab8012ade800cee8ceef2440ce722eb39c90619fd51d266c94e574f45ca99008",
+          "R3": "b39a85db70a9b3cefd8d4774d0d7a20b0a37a267b8eeaa45a95491a4ee0006adaa29e147af12d12f20016e67bfaf33303080fcf5e4a5bd3e76929be7b79daa0f"
+        },
+        "hash": "dcdb5bc7cbb5844d53987d14940e72815402d177398cb25d82cf1fb584370753",
+        "index": 0,
+        "of": 3,
+        "prev": "0000000000000000000000000000000000000000000000000000000000000000",
+        "same": 3,
+        "seq": 54
+      },
+      "deciding": {
+        "committed": 97229,
+        "criterion": "energy",
+        "runner_up": 117608
+      },
+      "participants": ["R1", "R2", "R3"],
+      "ranking": [
+        {
+          "assignment": {
+            "t1": "R2",
+            "t2": "R3"
+          },
+          "energy_J": 97.229,
+          "tasks": 2,
+          "time_s": 19.667
+        },
+        {
+          "assignment": {
+            "t1": "R3",
+            "t2": "R2"
+          },
+          "energy_J": 117.608,
+          "tasks": 2,
+          "time_s": 22.593
+        },
+        {
+          "assignment": {
+            "t2": "R3"
+          },
+          "energy_J": 44.866,
+          "tasks": 1,
+          "time_s": 9.5
+        },
+        {
+          "assignment": {
+            "t1": "R2"
+          },
+          "energy_J": 52.363,
+          "tasks": 1,
+          "time_s": 10.167
+        },
+        {
+          "assignment": {
+            "t1": "R3"
+          },
+          "energy_J": 54.681,
+          "tasks": 1,
+          "time_s": 10.886
+        },
+        {
+          "assignment": {
+            "t2": "R2"
+          },
+          "energy_J": 62.927,
+          "tasks": 1,
+          "time_s": 11.707
+        }
+      ],
+      "round": 1,
+      "runner_up": {
+        "assignment": {
+          "t1": "R3",
+          "t2": "R2"
+        },
+        "energy_J": 117.608,
+        "tasks": 2,
+        "time_s": 22.593
+      },
+      "t": 0.0
+    },
+    {
+      "assignment": {
+        "t3": "R1"
+      },
+      "bids": [
+        {
+          "energy_J": 44.227,
+          "feasible": true,
+          "reason": null,
+          "robot": "R1",
+          "seq": 70,
+          "task": "t3",
+          "time_s": 9.7
+        },
+        {
+          "energy_J": 55.718,
+          "feasible": true,
+          "reason": null,
+          "robot": "R2",
+          "seq": 72,
+          "task": "t3",
+          "time_s": 10.722
+        },
+        {
+          "energy_J": 69.377,
+          "feasible": true,
+          "reason": null,
+          "robot": "R3",
+          "seq": 74,
+          "task": "t3",
+          "time_s": 13.15
+        }
+      ],
+      "commit": {
+        "award_hash": "a3c212966c9ae7021ccf257118369cdf5e8fbcc8040cae85b122881de952258c",
+        "bids_digest": "75f9c209e1d972f0d873fd4df129cccc690e56d28129c97de1b285f99ab6d645",
+        "endorse_seqs": {
+          "R1": 76,
+          "R2": 80,
+          "R3": 78
+        },
+        "endorsements": {
+          "R1": "2434413958ad2bc0d522011ad9bc896a956ae4bb0c038c2ce5ac73ad64f49b9c2b974487a9cfd0959eb5b884fd2965f5e87b144715decef58f962e081d6fa809",
+          "R2": "59e5a3d8ca26687bf903e64752458128a837346ca63bcfd39197f9afab6f0e6f261ccee17ddef5561df79f37b76a226e653ffe3fd212b497934b09a4c5909e06",
+          "R3": "526a2842269ae9f3bc032071ff1040c45af74516f9cef8c12359e83ee1159fa4efe247bc6ff4c582fd72c049d1e894b4fe47fd379d33e4e432f5c32f085b9d02"
+        },
+        "hash": "8cc71315fb017f277ed13119e04468c870ad0340fa45bd311393badc7b2fcb2e",
+        "index": 1,
+        "of": 3,
+        "prev": "dcdb5bc7cbb5844d53987d14940e72815402d177398cb25d82cf1fb584370753",
+        "same": 3,
+        "seq": 83
+      },
+      "deciding": {
+        "committed": 44227,
+        "criterion": "energy",
+        "runner_up": 55718
+      },
+      "participants": ["R1", "R2", "R3"],
+      "ranking": [
+        {
+          "assignment": {
+            "t3": "R1"
+          },
+          "energy_J": 44.227,
+          "tasks": 1,
+          "time_s": 9.7
+        },
+        {
+          "assignment": {
+            "t3": "R2"
+          },
+          "energy_J": 55.718,
+          "tasks": 1,
+          "time_s": 10.722
+        },
+        {
+          "assignment": {
+            "t3": "R3"
+          },
+          "energy_J": 69.377,
+          "tasks": 1,
+          "time_s": 13.15
+        },
+        {
+          "assignment": {},
+          "energy_J": 0.0,
+          "tasks": 0,
+          "time_s": 0.0
+        }
+      ],
+      "round": 2,
+      "runner_up": {
+        "assignment": {
+          "t3": "R2"
+        },
+        "energy_J": 55.718,
+        "tasks": 1,
+        "time_s": 10.722
+      },
+      "t": 18.6
+    }
+  ],
+  "selected_task": "t1",
+  "source": {
+    "fixture": "uc2_ex2_success",
+    "graph_hash": "12fca7deea7c07bea3c8745838877da2ac17b7e4eb32cfab61e3ea00bad4a1b8",
+    "last_seq": 97,
+    "recording": "complete",
+    "scene": "uc2_ex2",
+    "text": "put box b on station 2, cylinder c on station 3 and block a on pickup b",
+    "workspace_title": "Mixed team: block, box and cylinder"
+  },
+  "status": "SUCCESS",
+  "tasks": {
+    "t1": {
+      "dst": "station_2",
+      "id": "t1",
+      "mass_kg": 2.5,
+      "object": "box_b",
+      "required_payload_kg": 3.125,
+      "src": "pick_b",
+      "title": "Move box b from pickup b to station 2"
+    },
+    "t2": {
+      "dst": "station_3",
+      "id": "t2",
+      "mass_kg": 1.0,
+      "object": "cyl_c",
+      "required_payload_kg": 1.25,
+      "src": "pick_c",
+      "title": "Move cylinder c from pickup c to station 3"
+    },
+    "t3": {
+      "dst": "pick_b",
+      "id": "t3",
+      "mass_kg": 0.4,
+      "object": "block_a",
+      "required_payload_kg": 0.5,
+      "src": "pick_a",
+      "title": "Move block a from pickup a to pickup b"
+    }
+  },
+  "verdict": {
+    "atoms": {
+      "at(block_a, pick_b)": true,
+      "at(box_b, station_2)": true,
+      "at(cyl_c, station_3)": true
+    },
+    "details": {
+      "at(block_a, pick_b)": "3.9 cm from pick_b centre, z=0.045, held=False",
+      "at(box_b, station_2)": "1.5 cm from station_2 centre, z=0.065, held=False",
+      "at(cyl_c, station_3)": "1.7 cm from station_3 centre, z=0.065, held=False"
+    },
+    "goal_of": {
+      "block_a": "at(block_a, pick_b)",
+      "box_b": "at(box_b, station_2)",
+      "cyl_c": "at(cyl_c, station_3)"
+    },
+    "seq": 97,
+    "success": true
+  },
+  "verification": {
+    "ledger_check": "2 blocks, chain intact, all signatures and fields valid and awards re-derived from the signed bids",
+    "python_verify": "verified"
+  }
+}

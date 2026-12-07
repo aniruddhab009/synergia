@@ -54,6 +54,9 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("check-env", help="verify the installation")
     u = sub.add_parser("ui", help="open the dashboard (every stage of a run, live 3D view)")
     u.add_argument("--port", type=int, default=8501)
+    sv = sub.add_parser("serve", help="the new web app's server (127.0.0.1 only; needs the `web` extra)")
+    sv.add_argument("--port", type=int, default=8600)
+    sv.add_argument("--replay-only", action="store_true", help="serve recorded runs without a simulator")
     a = ap.parse_args(argv)
 
     if a.cmd == "run":
@@ -109,6 +112,18 @@ def main(argv: list[str] | None = None) -> int:
         app = Path(__file__).resolve().parent / "ui" / "app.py"
         return subprocess.call([sys.executable, "-m", "streamlit", "run", str(app), "--server.port", str(a.port),
                                 "--browser.gatherUsageStats", "false", "--theme.base", "light"])
+
+    if a.cmd == "serve":
+        try:
+            import uvicorn
+
+            from synergia.api import create_app
+            from synergia.api.app import HOST
+        except ImportError as ex:
+            print(f"the web server needs the `web` extra: pip install -e \".[web]\" ({ex})")
+            return 1
+        uvicorn.run(create_app(replay_only=a.replay_only), host=HOST, port=a.port)
+        return 0
 
     if a.cmd == "verify":
         from synergia.runs import verify_run
