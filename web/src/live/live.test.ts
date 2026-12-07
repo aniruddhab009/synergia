@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { api } from "@/api/client";
 import { RenderClock, ServerClock } from "./clock";
 import { LiveFrames, parseFrame } from "./frames";
 import { LiveSource, type SessionInfo } from "./source";
@@ -244,6 +245,101 @@ describe("LiveSource", () => {
     ws.onclose?.();
     expect(s.state.conn).toBe("closed");
     expect(s.state.downSince).not.toBeNull();
+    s.stop();
+  });
+});
+
+// The client half of the overflow exit check (plan §13 Phase 3): the server proves a forced overflow resyncs to
+// the recording (tests/test_api_live.py); here, what the page does with the `resync` it is sent.
+describe("LiveSource resync", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  /** api.GET answering the session and pages of a run's event log from `log` (the recording on disk). */
+  function disk(log: ReturnType<typeof rec>[], page = 2, fail = false) {
+    const asked: number[] = [];
+    vi.spyOn(api, "GET").mockImplementation((async (
+      path: string,
+      init?: { params?: { query?: { since?: number } } },
+    ) => {
+      if (path === "/api/session") return { data: SESSION, response: new Response() };
+      if (fail) throw new TypeError("network down");
+      const since = init?.params?.query?.since ?? 0;
+      asked.push(since);
+      const records = log.filter((r) => r.seq > since).slice(0, page);
+      return { data: { records, last_seq: log.at(-1)?.seq ?? 0 }, response: new Response() };
+    }) as unknown as typeof api.GET);
+    return asked;
+  }
+
+  const hello = {
+    kind: "hello",
+    protocol: 1,
+    session_epoch: 7,
+    ended: false,
+    status: "running",
+    server_mono_ns: 0,
+  };
+  const settle = () => new Promise((r) => setTimeout(r, 0));
+
+  it("after an overflow, reads the gap from the recording page by page, then rejoins from the last record", async () => {
+    const log = [1, 2, 3, 4, 5, 6, 7].map(rec);
+    const asked = disk(log);
+    const { s, ws, text } = connected();
+    text({ ...hello, run_id: "r1", last_seq: 2 });
+    text({
+      kind: "backlog",
+      run_id: "r1",
+      last_seq: 2,
+      ended: false,
+      more: false,
+      records: [rec(1), rec(2)],
+    });
+    // the page fell behind: the server dropped it from the live ring and says where to read from
+    text({ kind: "resync", run_id: "r1", since: 2, ring_from: 6 });
+    await settle();
+    await settle();
+    expect(asked).toEqual([2, 4, 6]);
+    expect(s.records.map((r) => r.seq)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(s.records.map((r) => r.data.line)).toEqual(log.map((r) => r.data.line)); // the same records
+    expect(s.state.lastSeq).toBe(7);
+    expect(ws.sent.at(-1)).toEqual({ kind: "since", run_id: "r1", since: 7 });
+    // live events the ring still holds then continue without a repeat or a gap
+    text({ kind: "event", run_id: "r1", record: rec(7) });
+    text({ kind: "event", run_id: "r1", record: rec(8) });
+    expect(s.records.map((r) => r.seq)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    s.stop();
+  });
+
+  it("a resync for a run that started meanwhile starts that run over", async () => {
+    disk([1, 2, 3].map(rec));
+    const { s, ws, text } = connected();
+    text({ ...hello, run_id: "r1", last_seq: 1 });
+    text({ kind: "backlog", run_id: "r1", last_seq: 1, ended: false, more: false, records: [rec(1)] });
+    text({ kind: "resync", run_id: "r2", since: 0, ring_from: 3 });
+    await settle();
+    await settle();
+    expect(s.state).toMatchObject({ runId: "r2", lastSeq: 3 });
+    expect(s.records.map((r) => r.seq)).toEqual([1, 2, 3]);
+    expect(ws.sent.at(-1)).toEqual({ kind: "since", run_id: "r2", since: 3 });
+    s.stop();
+  });
+
+  it("when the recording cannot be read, rejoins from what it holds and loses nothing it had", async () => {
+    disk([], 2, true);
+    const { s, ws, text } = connected();
+    text({ ...hello, run_id: "r1", last_seq: 2 });
+    text({
+      kind: "backlog",
+      run_id: "r1",
+      last_seq: 2,
+      ended: false,
+      more: false,
+      records: [rec(1), rec(2)],
+    });
+    text({ kind: "resync", run_id: "r1", since: 2, ring_from: 9 });
+    await settle();
+    expect(s.records.map((r) => r.seq)).toEqual([1, 2]);
+    expect(ws.sent.at(-1)).toEqual({ kind: "since", run_id: "r1", since: 2 });
     s.stop();
   });
 });

@@ -877,26 +877,26 @@ Estimates are developer-days [proposal]. With three people working in parallel a
 
 ### Phase 2: The 3D stage (5 days)
 
-- [ ] `scene_export.py` + the manifest + GLB routes + cache; the 1 mm landmark test; the size and triangle report.
-- [ ] Pose decode, interpolator, clock alignment, the latency instrumentation (§3.4).
-- [ ] Stage3D:
+- [x] `scene_export.py` + the manifest + GLB routes + cache; the 1 mm landmark test; the size and triangle report. *(#17: worst landmark error 0.0001 mm in Python, 0.0007 mm in the browser.)*
+- [x] Pose decode, interpolator, clock alignment, the latency instrumentation (§3.4). *(#17 for replay; the live clock and buffers in #19.)*
+- [x] Stage3D: *(#17)*
   - camera presets (overview, top-down, follow Rn), double-click to focus;
   - identity labels on opaque backing;
   - selection synced with the inspector;
   - planned (dashed) vs observed (solid);
   - reservation outlines;
   - a baseline look of environment + one key light + contact shadows.
-- [ ] WebGL detection → automatic 2D fallback.
-- [ ] **Exit:** a replay of the fixture shows correct geometry, verified side by side with the MuJoCo viewer. The fps and triangle numbers are recorded on the weakest laptop.
+- [x] WebGL detection → automatic 2D fallback. *(#17)*
+- [x] **Exit:** a replay of the fixture shows correct geometry, verified side by side with the MuJoCo viewer. The fps and triangle numbers are recorded on the weakest laptop. *(Geometry is checked numerically, within 1 mm, rather than by eye; the fps on the weakest laptop was waived by the owner on 7 Dec. `?perf` shows it.)*
 
 ### Phase 3: Live missions (5 days)
 
-- [ ] `EventHub`, `/ws` (hello, backlog, resync, ping/echo), the session and mission routes with an idempotency key, `LiveSession.listener`.
-- [ ] `LiveSource`; follow-live; the disconnected and paused states.
-- [ ] Set-up (§7.1), instruction + confirmation (§7.2), live stage panels.
-- [ ] Presenter mode + projector tokens, **tested on the room projector now**.
-- [ ] Message broadcast rings (§5.4) with the count acceptance check.
-- [ ] **Exit:** one session with two consecutive missions in the same world runs live and replays identically. Reconnect after a forced overflow resyncs correctly. A screen-recorded fixed-camera demo is possible from here (the video baseline).
+- [x] `EventHub`, `/ws` (hello, backlog, resync, ping/echo), the session and mission routes with an idempotency key, `LiveSession.listener`. *(#18)*
+- [x] `LiveSource`; follow-live; the disconnected and paused states. *(#19; its resync has unit tests from 3D.)*
+- [x] Set-up (§7.1), instruction + confirmation (§7.2), live stage panels. *(#19, and 3D for the set-up's editing: the plan, who can move each object, the object library and YAML import. The gallery's 3D stills and the Start transition move to Phase 6: cards show the 2D plan, the stills' own fallback.)*
+- [x] Presenter mode + projector tokens, **tested on the room projector now**. *(#20. The room-projector test was waived by the owner on 7 Dec.)*
+- [x] Message broadcast rings (§5.4) with the count acceptance check. *(#20)*
+- [x] **Exit:** one session with two consecutive missions in the same world runs live and replays identically. Reconnect after a forced overflow resyncs correctly. A screen-recorded fixed-camera demo is possible from here (the video baseline). *(`tests/test_api_live.py` for the first two, with the client's half in `web/src/live/live.test.ts`; a live mission was screen-checked at 1920×1080.)*
 
 ### Phase 4: Verification, figures, comparison (4.5 days)
 

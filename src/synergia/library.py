@@ -63,6 +63,129 @@ def import_workspace(text: str, cat: Catalogue) -> tuple[dict, list[str]]:
     return raw, layout_warnings(raw)
 
 
+def _number(v) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
+def _xy(v) -> bool:
+    return isinstance(v, (list, tuple)) and len(v) == 2 and all(_number(x) for x in v)
+
+
+def workspace_problems(raw, cat: Catalogue) -> list[dict]:
+    """What is wrong with a workspace dict, field by field ({"field": "objects.box_b.mass", "message": ...}),
+    in plain words, so an import can point at the line to fix. Empty when `scene_from_dict` will accept it;
+    `import_workspace` still has the last word."""
+    out: list[dict] = []
+
+    def bad(field: str, message: str) -> None:
+        out.append({"field": field, "message": message})
+
+    if not isinstance(raw, dict):
+        bad("workspace", "the file must be a mapping with a 'places' section (see configs/scenes/*.yaml)")
+        return out
+    places = raw.get("places")
+    if not isinstance(places, dict) or not places:
+        bad("places", "a workspace needs at least one place, e.g. places: {shelf_1: {pos: [0.0, 1.0]}}")
+        return out
+    for n, p in places.items():
+        f = f"places.{n}"
+        if not isinstance(p, dict):
+            bad(f, "must be a mapping such as {pos: [x, y], kind: slot}")
+            continue
+        if not _xy(p.get("pos")):
+            bad(f"{f}.pos", "must be two numbers in metres, [x, y]")
+        if p.get("kind", "slot") not in ("slot", "bin"):
+            bad(f"{f}.kind", "must be slot (holds one object) or bin (holds many)")
+        if "radius" in p and not (_number(p["radius"]) and p["radius"] > 0):
+            bad(f"{f}.radius", "must be a positive number of metres")
+        if "aliases" in p and not (isinstance(p["aliases"], list) and all(isinstance(a, str) for a in p["aliases"])):
+            bad(f"{f}.aliases", "must be a list of names, e.g. [shelf one, top shelf]")
+    objects = raw.get("objects") or {}
+    if not isinstance(objects, dict):
+        bad("objects", "must be a mapping of object names, e.g. objects: {box_b: {kind: box, mass: 2.5, at: shelf_1}}")
+        objects = {}
+    held: dict[str, str] = {}
+    for n, o in objects.items():
+        f = f"objects.{n}"
+        if n in places:
+            bad(f, f"{n} is also the name of a place: names must differ")
+        if not isinstance(o, dict):
+            bad(f, "must be a mapping such as {kind: block, mass: 0.4, at: shelf_1}")
+            continue
+        kind = cat.object_kinds.get(o.get("kind")) if isinstance(o.get("kind"), str) else None
+        if kind is None:
+            bad(f"{f}.kind", f"unknown kind {o.get('kind')!r}; one of {', '.join(sorted(cat.object_kinds))}")
+        m = o.get("mass")
+        if not _number(m):
+            bad(f"{f}.mass", "must be a number of kilograms")
+        elif kind is not None and not kind.mass_range[0] <= m <= kind.mass_range[1]:
+            lo, hi = kind.mass_range
+            bad(f"{f}.mass", f"{m:g} kg is outside a {o['kind']}'s range, {lo:g} to {hi:g} kg")
+        at = o.get("at")
+        if not isinstance(at, str) or at not in places:
+            bad(f"{f}.at", f"unknown place {at!r}; one of {', '.join(sorted(places))}")
+        elif isinstance(places[at], dict) and places[at].get("kind", "slot") == "slot":
+            if at in held:
+                bad(f"{f}.at", f"{at} already holds {held[at]}: a slot holds one object (a bin holds many)")
+            else:
+                held[at] = n
+        c = o.get("color")
+        if c is not None and not (isinstance(c, list) and len(c) in (3, 4) and all(_number(x) and 0 <= x <= 1 for x in c)):
+            bad(f"{f}.color", "must be 3 or 4 numbers from 0 to 1, [r, g, b] or [r, g, b, a]")
+    robots = raw.get("robots") or {}
+    if not isinstance(robots, dict):
+        bad("robots", "must be a mapping such as robots: {R1: {profile: ur5e, pos: [0.0, -1.5]}}")
+        robots = {}
+    for n, r in robots.items():
+        f = f"robots.{n}"
+        if not isinstance(r, dict):
+            bad(f, "must be a mapping such as {profile: ur5e, pos: [x, y]}")
+            continue
+        if r.get("profile") not in cat.robot_profiles:
+            bad(f"{f}.profile", f"unknown robot {r.get('profile')!r}; one of {', '.join(sorted(cat.robot_profiles))}")
+        if not _xy(r.get("pos")):
+            bad(f"{f}.pos", "must be two numbers in metres, [x, y]")
+    tasks = raw.get("tasks")
+    if tasks is not None and not (isinstance(tasks, list) and all(
+            isinstance(t, dict) and isinstance(t.get("title"), str) and isinstance(t.get("text"), str) for t in tasks)):
+        bad("tasks", "must be a list of {title: ..., text: ...}")
+    return out
+
+
+def read_workspace_yaml(text: str, cat: Catalogue) -> tuple[dict | None, list[dict], list[str]]:
+    """An uploaded workspace file, checked: (workspace, problems, layout warnings). The workspace is None when
+    it cannot be used; each problem names its field (or the YAML line and column)."""
+    try:
+        raw = yaml.safe_load(text)
+    except yaml.YAMLError as ex:
+        mark = getattr(ex, "problem_mark", None)
+        where = f"line {mark.line + 1}, column {mark.column + 1}: " if mark is not None else ""
+        return None, [{"field": "yaml", "message": f"not valid YAML at {where}{getattr(ex, 'problem', None) or ex}"
+                       if where else f"not valid YAML: {ex}"}], []
+    problems = workspace_problems(raw, cat)
+    if problems:
+        return None, problems, []
+    try:
+        ws, warns = import_workspace(text, cat)
+    except ValueError as ex:
+        return None, [{"field": "workspace", "message": str(ex)}], []
+    return ws, [], warns
+
+
+def can_move(profile, obj: dict, cat: Catalogue) -> tuple[bool, str]:
+    """Whether a robot (catalogue profile) can carry an object: its payload against the mass with the safety
+    factor, and a gripper that fits the object's kind. The reason is in plain words when it cannot."""
+    kind = cat.object_kinds.get(obj.get("kind"))
+    if kind is None:
+        return False, "unknown kind of object"
+    need = round(float(obj["mass"]) * cat.safety_factor, 3)
+    if profile.payload_kg + 1e-9 < need:
+        return False, f"too heavy: needs {need:g} kg with the safety margin, lifts {profile.payload_kg:g} kg"
+    if not set(profile.grippers) & set(kind.grippers):
+        return False, f"wrong gripper for a {obj['kind']}"
+    return True, ""
+
+
 def layout_warnings(raw: dict) -> list[str]:
     pl = raw.get("places", {})
     names = sorted(pl)

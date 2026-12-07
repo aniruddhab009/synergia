@@ -367,6 +367,242 @@
         "title": "Deciding",
         "type": "object"
       },
+      "DraftEdit": {
+        "description": "One change to the workspace's objects (\u00a77.1): move one to a place, add one from the library, remove one.",
+        "properties": {
+          "item": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "add: the library object's key.",
+            "title": "Item"
+          },
+          "object": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "move, remove: the object's name in the workspace.",
+            "title": "Object"
+          },
+          "op": {
+            "enum": [
+              "move",
+              "add",
+              "remove"
+            ],
+            "title": "Op",
+            "type": "string"
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "move, add: where it goes.",
+            "title": "Place"
+          }
+        },
+        "required": [
+          "op"
+        ],
+        "title": "DraftEdit",
+        "type": "object"
+      },
+      "DraftObject": {
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "kind_label": {
+            "title": "Kind Label",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "mass_kg": {
+            "title": "Mass Kg",
+            "type": "number"
+          },
+          "movers": {
+            "description": "The team's robots (profiles) that can carry it.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Movers",
+            "type": "array"
+          },
+          "refusals": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Why each of the team's other profiles cannot.",
+            "title": "Refusals",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "kind",
+          "kind_label",
+          "mass_kg",
+          "at",
+          "movers",
+          "refusals"
+        ],
+        "title": "DraftObject",
+        "type": "object"
+      },
+      "DraftPlace": {
+        "properties": {
+          "free": {
+            "description": "It can take one more object: an empty slot, or any bin.",
+            "title": "Free",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "slot",
+              "bin"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "radius": {
+            "title": "Radius",
+            "type": "number"
+          },
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "kind",
+          "x",
+          "y",
+          "radius",
+          "free"
+        ],
+        "title": "DraftPlace",
+        "type": "object"
+      },
+      "DraftRequest": {
+        "properties": {
+          "edit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DraftEdit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "team": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 6,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Robot profiles; null keeps the workspace's own team.",
+            "title": "Team"
+          },
+          "workspace": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "additionalProperties": true,
+                "type": "object"
+              }
+            ],
+            "description": "A library workspace's name, or a draft's `workspace`.",
+            "title": "Workspace"
+          }
+        },
+        "required": [
+          "workspace"
+        ],
+        "title": "DraftRequest",
+        "type": "object"
+      },
+      "DraftRobot": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "profile": {
+            "title": "Profile",
+            "type": "string"
+          },
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "profile",
+          "x",
+          "y"
+        ],
+        "title": "DraftRobot",
+        "type": "object"
+      },
       "Edge": {
         "properties": {
           "a": {
@@ -540,6 +776,65 @@
         "title": "Health",
         "type": "object"
       },
+      "ImportRequest": {
+        "properties": {
+          "team": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 6,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team"
+          },
+          "text": {
+            "description": "The workspace file, YAML as in configs/scenes.",
+            "maxLength": 200000,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "ImportRequest",
+        "type": "object"
+      },
+      "ImportResult": {
+        "description": "An imported file: a draft to edit and start, or what to fix in it, field by field.",
+        "properties": {
+          "draft": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkspaceDraft"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "title": "Problems",
+            "type": "array"
+          }
+        },
+        "required": [
+          "draft",
+          "problems"
+        ],
+        "title": "ImportResult",
+        "type": "object"
+      },
       "LedgerSummary": {
         "properties": {
           "blocks": {
@@ -568,6 +863,45 @@
           "identical_on_all_robots"
         ],
         "title": "LedgerSummary",
+        "type": "object"
+      },
+      "LibraryObject": {
+        "description": "An object a workspace can be given (configs/library/objects.yaml).",
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "kind_label": {
+            "title": "Kind Label",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "mass_kg": {
+            "title": "Mass Kg",
+            "type": "number"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "category",
+          "kind",
+          "kind_label",
+          "mass_kg"
+        ],
+        "title": "LibraryObject",
         "type": "object"
       },
       "MissionAccepted": {
@@ -805,6 +1139,40 @@
         "title": "Outcome",
         "type": "object"
       },
+      "Outline": {
+        "description": "A workspace from above, for its card: the places, which hold an object, and where the robots dock.",
+        "properties": {
+          "objects": {
+            "description": "The place each object starts on.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Objects",
+            "type": "array"
+          },
+          "places": {
+            "items": {
+              "$ref": "#/components/schemas/DraftPlace"
+            },
+            "title": "Places",
+            "type": "array"
+          },
+          "robots": {
+            "items": {
+              "$ref": "#/components/schemas/DraftRobot"
+            },
+            "title": "Robots",
+            "type": "array"
+          }
+        },
+        "required": [
+          "places",
+          "objects",
+          "robots"
+        ],
+        "title": "Outline",
+        "type": "object"
+      },
       "Place": {
         "properties": {
           "id": {
@@ -914,6 +1282,25 @@
           "rgba"
         ],
         "title": "Primitive",
+        "type": "object"
+      },
+      "Problem": {
+        "properties": {
+          "field": {
+            "description": "Where it is: 'yaml', 'places', 'objects.box_b.mass', \u2026",
+            "title": "Field",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "message"
+        ],
+        "title": "Problem",
         "type": "object"
       },
       "ProviderInfo": {
@@ -1100,6 +1487,11 @@
       "RobotProfileInfo": {
         "description": "A robot that can join a team (configs/catalogue).",
         "properties": {
+          "carries_kg": {
+            "description": "The heaviest object it takes: the rated payload over the safety factor.",
+            "title": "Carries Kg",
+            "type": "number"
+          },
           "grippers": {
             "items": {
               "type": "string"
@@ -1112,6 +1504,7 @@
             "type": "string"
           },
           "payload_kg": {
+            "description": "The arm's rated payload.",
             "title": "Payload Kg",
             "type": "number"
           },
@@ -1138,6 +1531,7 @@
           "role",
           "summary",
           "payload_kg",
+          "carries_kg",
           "grippers",
           "speed_mps"
         ],
@@ -2476,6 +2870,9 @@
             "title": "Objects",
             "type": "integer"
           },
+          "outline": {
+            "$ref": "#/components/schemas/Outline"
+          },
           "places": {
             "title": "Places",
             "type": "integer"
@@ -2508,9 +2905,96 @@
           "places",
           "objects",
           "team",
-          "tasks"
+          "tasks",
+          "outline"
         ],
         "title": "Workspace",
+        "type": "object"
+      },
+      "WorkspaceDraft": {
+        "description": "A workspace as the set-up screen edits it: send `workspace` back with the next edit, or to\nPOST /api/session to start it.",
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The library workspace, while it is unchanged; null once edited.",
+            "title": "Name"
+          },
+          "nobody": {
+            "description": "Objects no robot of the team can carry.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Nobody",
+            "type": "array"
+          },
+          "objects": {
+            "items": {
+              "$ref": "#/components/schemas/DraftObject"
+            },
+            "title": "Objects",
+            "type": "array"
+          },
+          "places": {
+            "items": {
+              "$ref": "#/components/schemas/DraftPlace"
+            },
+            "title": "Places",
+            "type": "array"
+          },
+          "robots": {
+            "description": "Where the team docks: R1..Rn in the order of `team`.",
+            "items": {
+              "$ref": "#/components/schemas/DraftRobot"
+            },
+            "title": "Robots",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "warnings": {
+            "description": "Layout warnings: places too close for robots to pass.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          },
+          "workspace": {
+            "additionalProperties": true,
+            "title": "Workspace",
+            "type": "object"
+          }
+        },
+        "required": [
+          "workspace",
+          "name",
+          "title",
+          "category",
+          "description",
+          "places",
+          "objects",
+          "robots",
+          "warnings",
+          "nobody"
+        ],
+        "title": "WorkspaceDraft",
         "type": "object"
       },
       "WorkspaceRobot": {
@@ -3153,6 +3637,42 @@
           }
         },
         "summary": "Submit",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/api/objects": {
+      "get": {
+        "description": "The object library a workspace can be given (configs/library/objects.yaml), in file order.",
+        "operationId": "objects_api_objects_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LibraryObject"
+                  },
+                  "title": "Response Objects Api Objects Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Objects",
         "tags": [
           "live"
         ]
@@ -4062,6 +4582,90 @@
           }
         },
         "summary": "Workspaces",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/api/workspaces/draft": {
+      "post": {
+        "description": "A workspace to edit before starting it (\u00a77.1): a library one by name, or the previous draft's\n`workspace` with one edit. Answers 422 `edit_refused` when the edit does not fit (a full slot, say).",
+        "operationId": "workspace_draft_api_workspaces_draft_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceDraft"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Workspace Draft",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/api/workspaces/import": {
+      "post": {
+        "description": "A workspace file (YAML, as in configs/scenes): a draft to edit and start, or its problems, each with the\nfield (or YAML line) to fix. The file is never stored.",
+        "operationId": "workspace_import_api_workspaces_import_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Workspace Import",
         "tags": [
           "live"
         ]

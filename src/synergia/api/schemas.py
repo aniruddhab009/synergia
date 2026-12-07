@@ -73,6 +73,30 @@ class WorkspaceRobot(BaseModel):
     profile: str
 
 
+class DraftPlace(BaseModel):
+    id: str
+    label: str
+    kind: Literal["slot", "bin"]
+    x: float
+    y: float
+    radius: float
+    free: bool = Field(description="It can take one more object: an empty slot, or any bin.")
+
+
+class DraftRobot(BaseModel):
+    id: str
+    profile: str
+    x: float
+    y: float
+
+
+class Outline(BaseModel):
+    """A workspace from above, for its card: the places, which hold an object, and where the robots dock."""
+    places: list[DraftPlace]
+    objects: list[str] = Field(description="The place each object starts on.")
+    robots: list[DraftRobot]
+
+
 class Workspace(BaseModel):
     """One workspace of the library (configs/scenes), as the set-up screen's gallery shows it (§7.1)."""
     name: str
@@ -83,6 +107,74 @@ class Workspace(BaseModel):
     objects: int
     team: list[WorkspaceRobot] = Field(description="The workspace's own team, used when none is chosen.")
     tasks: list[Suggestion]
+    outline: Outline
+
+
+class LibraryObject(BaseModel):
+    """An object a workspace can be given (configs/library/objects.yaml)."""
+    key: str
+    label: str
+    category: str
+    kind: str
+    kind_label: str
+    mass_kg: float
+
+
+class DraftEdit(BaseModel):
+    """One change to the workspace's objects (§7.1): move one to a place, add one from the library, remove one."""
+    op: Literal["move", "add", "remove"]
+    object: str | None = Field(None, description="move, remove: the object's name in the workspace.")
+    item: str | None = Field(None, description="add: the library object's key.")
+    place: str | None = Field(None, description="move, add: where it goes.")
+
+
+class DraftRequest(BaseModel):
+    workspace: str | dict[str, Any] = Field(description="A library workspace's name, or a draft's `workspace`.")
+    team: list[str] | None = Field(None, min_length=1, max_length=6,
+                                   description="Robot profiles; null keeps the workspace's own team.")
+    edit: DraftEdit | None = None
+
+
+class DraftObject(BaseModel):
+    id: str
+    label: str
+    kind: str
+    kind_label: str
+    mass_kg: float
+    at: str
+    movers: list[str] = Field(description="The team's robots (profiles) that can carry it.")
+    refusals: dict[str, str] = Field(description="Why each of the team's other profiles cannot.")
+
+
+class WorkspaceDraft(BaseModel):
+    """A workspace as the set-up screen edits it: send `workspace` back with the next edit, or to
+    POST /api/session to start it."""
+    workspace: dict[str, Any]
+    name: str | None = Field(description="The library workspace, while it is unchanged; null once edited.")
+    title: str
+    category: str
+    description: str
+    places: list[DraftPlace]
+    objects: list[DraftObject]
+    robots: list[DraftRobot] = Field(description="Where the team docks: R1..Rn in the order of `team`.")
+    warnings: list[str] = Field(description="Layout warnings: places too close for robots to pass.")
+    nobody: list[str] = Field(description="Objects no robot of the team can carry.")
+
+
+class Problem(BaseModel):
+    field: str = Field(description="Where it is: 'yaml', 'places', 'objects.box_b.mass', …")
+    message: str
+
+
+class ImportRequest(BaseModel):
+    text: str = Field(max_length=200_000, description="The workspace file, YAML as in configs/scenes.")
+    team: list[str] | None = Field(None, min_length=1, max_length=6)
+
+
+class ImportResult(BaseModel):
+    """An imported file: a draft to edit and start, or what to fix in it, field by field."""
+    draft: WorkspaceDraft | None
+    problems: list[Problem]
 
 
 class RobotProfileInfo(BaseModel):
@@ -91,7 +183,8 @@ class RobotProfileInfo(BaseModel):
     label: str
     role: str
     summary: str
-    payload_kg: float
+    payload_kg: float = Field(description="The arm's rated payload.")
+    carries_kg: float = Field(description="The heaviest object it takes: the rated payload over the safety factor.")
     grippers: list[str]
     speed_mps: float
 
