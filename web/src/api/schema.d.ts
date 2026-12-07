@@ -145,6 +145,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/runs/{run_id}/scene": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Run Scene
+         * @description The run's 3D scene: bodies, primitives, camera presets and the GLB to fetch. The first request for a
+         *     model exports it (a few seconds); later ones read the cache. 409 `scene_unavailable` when the model cannot
+         *     be rebuilt: the 2D plan still shows the run.
+         */
+        get: operations["run_scene_api_runs__run_id__scene_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/runs/{run_id}/verify": {
         parameters: {
             query?: never;
@@ -157,6 +179,26 @@ export interface paths {
          * @description Python's independent re-check of the run's ledger, task graph and signed messages.
          */
         get: operations["verify_api_runs__run_id__verify_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/scene/{model_hash}.glb": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Scene Glb
+         * @description A model's GLB, as exported for a run's scene manifest. Immutable: cache it forever.
+         */
+        get: operations["scene_glb_api_scene__model_hash__glb_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -263,6 +305,37 @@ export interface components {
             task: string;
             /** Time S */
             time_s: number | null;
+        };
+        /**
+         * CameraPreset
+         * @description A camera in MuJoCo's world frame (z up, metres).
+         */
+        CameraPreset: {
+            /**
+             * Fov
+             * @description Vertical field of view, degrees.
+             */
+            fov: number;
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Position */
+            position: number[];
+            /** Target */
+            target: number[];
+        };
+        /**
+         * Checker
+         * @description A plane's checker texture: two display colours (sRGB, 0 to 1) and MuJoCo's texture repeat.
+         */
+        Checker: {
+            /** A */
+            a: number[];
+            /** B */
+            b: number[];
+            /** Repeat */
+            repeat: number[];
         };
         /** Commit */
         Commit: {
@@ -520,6 +593,37 @@ export interface components {
             /** Y */
             y: number;
         };
+        /**
+         * Primitive
+         * @description A primitive geom, built in the browser with a three.js primitive, in its body's frame (MuJoCo axes).
+         */
+        Primitive: {
+            checker?: components["schemas"]["Checker"] | null;
+            /** Name */
+            name: string;
+            /** Pos */
+            pos: number[];
+            /**
+             * Quat
+             * @description Rotation in its body as (x, y, z, w).
+             */
+            quat: number[];
+            /**
+             * Rgba
+             * @description Display colour (sRGB) and alpha.
+             */
+            rgba: number[];
+            /**
+             * Size
+             * @description MuJoCo geom_size: half-sizes, radius and half-length, as the type uses them.
+             */
+            size: number[];
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "plane" | "sphere" | "capsule" | "ellipsoid" | "cylinder" | "box";
+        };
         /** Ranked */
         Ranked: {
             /** Assignment */
@@ -735,6 +839,63 @@ export interface components {
             /** Workspace Title */
             workspace_title: string;
         };
+        /** SceneBody */
+        SceneBody: {
+            /**
+             * Moving
+             * @description True when recorded poses move it; false for the world and fixed bodies.
+             */
+            moving: boolean;
+            /**
+             * Name
+             * @description The MuJoCo body name; the GLB node with extras.body equal to it.
+             */
+            name: string;
+            /** Primitives */
+            primitives: components["schemas"]["Primitive"][];
+        };
+        /**
+         * SceneManifest
+         * @description What the 3D stage needs besides the GLB (plan §3.3). The GLB root node is rotated −90° about X (MuJoCo's
+         *     Z-up to three.js's Y-up); every body node is its direct child and takes a recorded world pose unchanged.
+         */
+        SceneManifest: {
+            /** Bodies */
+            bodies: components["schemas"]["SceneBody"][];
+            /** Cameras */
+            cameras: components["schemas"]["CameraPreset"][];
+            /**
+             * Center
+             * @description The work area's centre (MuJoCo world frame).
+             */
+            center: number[];
+            /** Export Version */
+            export_version: number;
+            /**
+             * Extent
+             * @description The work area's size in metres.
+             */
+            extent: number;
+            /**
+             * Glb
+             * @description Where to fetch the GLB (immutable: the URL changes when the export does).
+             */
+            glb: string;
+            /** Model Hash */
+            model_hash: string;
+            /** Objects */
+            objects: components["schemas"]["SceneObjectBody"][];
+            /** Robots */
+            robots: components["schemas"]["SceneRobot"][];
+            /** Root */
+            root: string;
+            /**
+             * Root Rotation
+             * @description The root node's rotation as (x, y, z, w).
+             */
+            root_rotation: number[];
+            stats: components["schemas"]["SceneStats"];
+        };
         /** SceneObject */
         SceneObject: {
             /** Id */
@@ -761,6 +922,63 @@ export interface components {
              * @description The place the object starts on.
              */
             start: string | null;
+        };
+        /** SceneObjectBody */
+        SceneObjectBody: {
+            /** Body */
+            body: string;
+            /** Id */
+            id: string;
+        };
+        /** SceneRobot */
+        SceneRobot: {
+            /**
+             * Base
+             * @description The body that carries the robot (its base link).
+             */
+            base: string;
+            /** Id */
+            id: string;
+        };
+        /** SceneStats */
+        SceneStats: {
+            /**
+             * Face Cap
+             * @description No mesh draws more faces than this.
+             */
+            face_cap: number;
+            /** Glb Bytes */
+            glb_bytes: number;
+            /** Mesh Geoms */
+            mesh_geoms: number;
+            /**
+             * Meshes
+             * @description Unique meshes stored in the GLB (deduplicated by sha256).
+             */
+            meshes: number;
+            /** Primitive Geoms */
+            primitive_geoms: number;
+            /** Simplified Meshes */
+            simplified_meshes: number;
+            /**
+             * Triangle Budget
+             * @description 250k drawn triangles for 6 robots, scaled by the team's size.
+             */
+            triangle_budget: number;
+            /**
+             * Triangles Drawn
+             * @description Mesh triangles drawn, each mesh once per geom that uses it.
+             */
+            triangles_drawn: number;
+            /**
+             * Triangles Source
+             * @description Mesh triangles drawn before simplification.
+             */
+            triangles_source: number;
+            /** Triangles Stored */
+            triangles_stored: number;
+            /** Within Budget */
+            within_budget: boolean;
         };
         /** SessionInfo */
         SessionInfo: {
@@ -1471,6 +1689,55 @@ export interface operations {
             };
         };
     };
+    run_scene_api_runs__run_id__scene_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SceneManifest"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     verify_api_runs__run_id__verify_get: {
         parameters: {
             query?: never;
@@ -1489,6 +1756,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Verification"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    scene_glb_api_scene__model_hash__glb_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                model_hash: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Not Found */

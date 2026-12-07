@@ -73,7 +73,8 @@ def canonical_bytes(run: Path) -> dict | None:
 
 
 def test_index_lists_exactly_the_fixtures():
-    dirs = sorted(p.name for p in RUNS.iterdir() if p.is_dir())
+    # hidden folders are not runs: `synergia serve` caches exported 3D scenes in <runs>/.cache (plan §3.3)
+    dirs = sorted(p.name for p in RUNS.iterdir() if p.is_dir() and not p.name.startswith("."))
     assert dirs == sorted(INDEX)
 
 

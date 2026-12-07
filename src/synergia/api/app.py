@@ -21,7 +21,7 @@ from synergia.runs import RECORDER_VERSION
 
 from . import ws
 from .hub import EventHub
-from .routes import missions, runs, session
+from .routes import missions, runs, scene, session
 from .routes.missions import IdempotencyStore
 from .schemas import ApiError, Health, Versions
 
@@ -36,8 +36,10 @@ def default_static() -> Path | None:
 
 
 def create_app(replay_only: bool = False, static_dir: Path | None = None, runs_dir: Path | None = None,
-               *, api_only: bool = False, live_realtime: bool = True, hub: EventHub | None = None) -> FastAPI:
-    """`static_dir` defaults to `default_static()`; `api_only` serves no web build at all (tests).
+               *, api_only: bool = False, scene_cache: Path | None = None, live_realtime: bool = True,
+               hub: EventHub | None = None) -> FastAPI:
+    """`static_dir` defaults to `default_static()`; `api_only` serves no web build at all (tests). Exported 3D
+    scenes are cached in `scene_cache`, by default `<runs>/.cache/scene` (plan §3.3).
     `live_realtime=False` runs live sessions as fast as the machine can (tests); `hub` replaces the default
     EventHub (tests with small queues)."""
     from synergia.session import SessionManager
@@ -53,6 +55,7 @@ def create_app(replay_only: bool = False, static_dir: Path | None = None, runs_d
     app.state.replay_only = replay_only
     app.state.model_hash = None                                # the live session's, while one runs
     app.state.runs_dir = Path(runs_dir) if runs_dir is not None else REPO_ROOT / "runs"
+    app.state.scene_cache = Path(scene_cache) if scene_cache is not None else app.state.runs_dir / ".cache" / "scene"
     app.state.hub = hub or EventHub()
     app.state.sessions = SessionManager()
     app.state.live_lock = asyncio.Lock()
@@ -84,6 +87,7 @@ def create_app(replay_only: bool = False, static_dir: Path | None = None, runs_d
                                         recorder=RECORDER_VERSION))
 
     app.include_router(runs.router)
+    app.include_router(scene.router)
     app.include_router(session.router)
     app.include_router(missions.router)
     app.include_router(ws.router)
