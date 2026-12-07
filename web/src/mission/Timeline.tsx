@@ -79,9 +79,13 @@ export function Timeline({ width }: { width: number }) {
   const focus = useMission((s) => s.task);
   const playing = useMission((s) => s.playing);
   const speed = useMission((s) => s.speed);
-  const { play, pause, seekTime, seekSeq, select, setSpeed } = useMission((s) => s);
+  const { play, pause, seekTime, seekSeq, select, setSpeed, followLive } = useMission((s) => s);
+  const live = useMission((s) => s.live);
+  const follow = useMission((s) => s.follow);
   const svg = useRef<SVGSVGElement>(null);
-  const T = Math.max(run.duration, 0.01);
+  // live: the run grows while it is drawn, and the playhead never runs past the end of the axis
+  const T = Math.max(run.duration, live ? now : 0, 0.01);
+  const moving = playing || follow;
   const x = (t: number) => X0 + (t / T) * (width - X0 - 28);
   const tOf = (px: number) => ((px - X0) / (width - X0 - 28)) * T;
   const team = run.view.team;
@@ -119,23 +123,23 @@ export function Timeline({ width }: { width: number }) {
       <div className="absolute top-[7px] left-5 flex items-center gap-2">
         <button
           type="button"
-          aria-label={playing ? "Pause" : "Play"}
+          aria-label={moving ? "Pause" : "Play"}
           disabled={!seekable}
-          onClick={() => (playing ? pause() : play())}
+          onClick={() => (moving ? pause() : play())}
           className="grid size-[26px] place-items-center rounded-full bg-ink text-page disabled:opacity-40"
         >
-          {playing ? (
+          {moving ? (
             <Pause size={12} aria-hidden="true" fill="currentColor" />
           ) : (
             <Play size={12} aria-hidden="true" fill="currentColor" />
           )}
         </button>
         <TimeField disabled={!seekable} />
-        <span className="text-[13px] text-faint tnum">/ {seconds(run.duration)}</span>
+        <span className="text-[13px] text-faint tnum">/ {seconds(T)}</span>
         <select
           aria-label="Speed"
           value={speed}
-          disabled={!seekable}
+          disabled={!seekable || follow}
           onChange={(e) => setSpeed(Number(e.target.value))}
           className="ml-2 h-6 rounded-[5px] border border-rule bg-panel px-1 text-xs text-muted"
         >
@@ -145,6 +149,18 @@ export function Timeline({ width }: { width: number }) {
             </option>
           ))}
         </select>
+        {live && !follow ? (
+          <button
+            type="button"
+            onClick={followLive}
+            title="Back to what is happening now (L)"
+            aria-keyshortcuts="l"
+            className="ml-1 flex h-6 items-center gap-1.5 rounded-[5px] border border-rule px-2 text-xs font-medium text-ink hover:bg-raised"
+          >
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-ok" />
+            Follow live
+          </button>
+        ) : null}
       </div>
       <p className="absolute top-[11px] right-5 text-xs text-faint">
         {run.legacy
@@ -296,9 +312,9 @@ export function Timeline({ width }: { width: number }) {
         <input
           type="range"
           aria-label="Playhead"
-          aria-valuetext={`${seconds(now)} of ${seconds(run.duration)}`}
+          aria-valuetext={`${seconds(now)} of ${seconds(T)}`}
           min={0}
-          max={run.duration}
+          max={T}
           step={0.1}
           value={now}
           onChange={(e) => seekTime(Number(e.target.value))}
@@ -306,7 +322,7 @@ export function Timeline({ width }: { width: number }) {
         />
       ) : null}
       <p className="sr-only">
-        Playhead at {seconds(now)} of {seconds(run.duration)}. Messages:{" "}
+        Playhead at {seconds(now)} of {seconds(T)}. Messages:{" "}
         {bursts.length ? bursts.flatMap((b) => b.lines).join("; ") : "none"}.
       </p>
       <div className="absolute inset-x-0 bottom-0 flex h-[30px] items-center gap-4 overflow-hidden border-t border-hair px-5 text-xs whitespace-nowrap text-faint">

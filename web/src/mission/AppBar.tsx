@@ -6,7 +6,7 @@ import { seconds } from "@/lib/format";
 import { STAGES, type StageName } from "@/replay/log";
 import type { Run } from "@/replay/run";
 import { linkClick } from "@/router";
-import { type Mode, useMission, useRun } from "./store";
+import { type Mode, useLive, useMission, useRun } from "./store";
 
 /** The instruction with each goal phrase linked to its task: pressing a phrase selects the task, which then
  *  lights up on the stage, in the timeline and in the inspector. */
@@ -89,34 +89,42 @@ export function ModeSwitch() {
 
 export function AppBar() {
   const run = useRun();
-  const note = recordingNote(run.view.recording.state);
+  const live = useLive();
+  // live, the recording is incomplete because it is still being written: not an interruption to report
+  const note = live && !live.ended ? null : recordingNote(run.view.recording.state);
+  const outcome = live && !live.ended ? { kind: "unknown" as const, title: "In progress" } : run.view.outcome;
   return (
     <header className="col-span-2 flex h-12 min-w-0 items-center gap-[18px] border-b border-hair bg-panel px-5">
       <a href="/runs" onClick={linkClick} className="text-[15px] font-semibold">
         Synergia
       </a>
       <nav aria-label="Breadcrumb" className="flex items-center text-sm whitespace-nowrap text-faint">
-        <a href="/runs" onClick={linkClick} className="hover:text-ink">
-          Runs
+        <a href={live ? "/mission" : "/runs"} onClick={linkClick} className="hover:text-ink">
+          {live ? "Mission" : "Runs"}
         </a>
         <span aria-hidden="true">&nbsp;&nbsp;/&nbsp;&nbsp;</span>
         <span aria-current="page" className="text-muted">
           {run.id}
         </span>
       </nav>
-      {/* the mode is always visible (§5.3): this is a recording, not a live mission */}
-      <span
-        className="rounded-[5px] border border-rule px-1.5 py-px text-[11px] font-semibold tracking-[0.06em] text-muted uppercase"
-        title={note ?? "A recorded run, replayed from its files"}
-      >
-        Replay
-      </span>
+      {/* the mode is always visible (§5.3): a recording replayed, or the live session */}
+      {live ? (
+        live.badge
+      ) : (
+        <span
+          className="rounded-[5px] border border-rule px-1.5 py-px text-[11px] font-semibold tracking-[0.06em] text-muted uppercase"
+          title={note ?? "A recorded run, replayed from its files"}
+        >
+          Replay
+        </span>
+      )}
       <Instruction />
       <ModeSwitch />
       <span className="flex flex-col items-end leading-tight">
-        <OutcomeMark kind={run.view.outcome.kind} title={run.view.outcome.title} className="text-sm" />
+        <OutcomeMark kind={outcome.kind} title={outcome.title} className="text-sm" />
         {note ? <span className="text-[11px] text-faint">{note}</span> : null}
       </span>
+      {live?.actions}
     </header>
   );
 }

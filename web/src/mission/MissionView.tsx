@@ -16,8 +16,11 @@ import { RobotsView } from "./RobotsView";
 import { BAR, StageBar, VIEWS } from "./StageBar";
 import {
   createMission,
+  LiveContext,
+  type LiveSlots,
   MissionContext,
   type MissionState,
+  useLive,
   useMission,
   useMissionStore,
   useRun,
@@ -66,8 +69,11 @@ function useShortcuts(run: Run, onHelp: (open?: boolean) => void, helpOpen: bool
       }
       if (run.legacy) return;
       if (e.key === " " && !pressable(e.target)) {
-        if (s.playing) s.pause();
+        if (s.playing || s.follow) s.pause();
         else s.play();
+        e.preventDefault();
+      } else if (e.key.toLowerCase() === "l" && s.live) {
+        s.followLive();
         e.preventDefault();
       } else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
         const list = e.shiftKey ? commits : markers;
@@ -91,10 +97,22 @@ function useShortcuts(run: Run, onHelp: (open?: boolean) => void, helpOpen: bool
   }, [run, store, onHelp, helpOpen]);
 }
 
-/** Mission time advances with the display clock while playing. */
+/** Mission time advances with the display clock while playing; live, while following, it is the render
+ *  clock's (a fixed delay behind the newest frame, never ahead of it: §3.4). */
 function usePlayLoop() {
   const store = useMissionStore();
   const playing = useMission((s) => s.playing);
+  const follow = useMission((s) => s.follow);
+  const live = useLive();
+  useEffect(() => {
+    if (!follow || !live) return;
+    let id = requestAnimationFrame(function frame() {
+      const t = live.clock();
+      if (t !== null) store.getState().followTo(t);
+      id = requestAnimationFrame(frame);
+    });
+    return () => cancelAnimationFrame(id);
+  }, [follow, live, store]);
   useEffect(() => {
     if (!playing) return;
     let last = performance.now();
@@ -107,18 +125,19 @@ function usePlayLoop() {
   }, [playing, store]);
 }
 
-/** The URL follows the view: written after every seek or selection, not on every frame of play (§5.5). */
-function useUrlSync() {
+/** The URL follows the view: written after every seek or selection, not on every frame of play (§5.5). A live
+ *  page has no URL to return to: /mission shows whatever the session is doing. */
+function useUrlSync(enabled: boolean) {
   const store = useMissionStore();
   useEffect(
     () =>
       store.subscribe((s, prev) => {
-        if (s.stamp === prev.stamp || s.playing) return;
+        if (!enabled || s.stamp === prev.stamp || s.playing) return;
         replaceSearch(
           formatView({ seq: s.seq, t: s.t, task: s.task, q: s.q, rec: s.rec, view: s.view, dim: s.dim }),
         );
       }),
-    [store],
+    [store, enabled],
   );
 }
 
@@ -155,6 +174,7 @@ function ShortcutHelp({ onClose }: { onClose: () => void }) {
       </>,
       "Plan, Goal, Tasks, Messages, Bids, Robots or Check on the stage",
     ],
+    [<Kbd key="l">L</Kbd>, "Back to live, after seeking in a live mission"],
     [<Kbd key="e">Esc</Kbd>, "Close the record, then release the task"],
     [<Kbd key="q">?</Kbd>, "This list"],
   ];
@@ -194,11 +214,12 @@ function Frame() {
   const derivedSeq = useMission((s) => s.derived.seq);
   const view = useMission((s) => s.view);
   const scene3d = useMission((s) => s.scene3d.state);
+  const live = useLive();
   const [help, setHelp] = useState(false);
   const onHelp = useCallback((open = true) => setHelp(open), []);
   useShortcuts(run, onHelp, help);
   usePlayLoop();
-  useUrlSync();
+  useUrlSync(!live);
 
   const root = useRef<HTMLDivElement>(null);
   const stageCell = useRef<HTMLDivElement>(null);
@@ -294,6 +315,7 @@ function Frame() {
             <PlanStage width={size.w} height={size.h} />
           )}
         </div>
+        {live?.banner}
       </section>
       <Inspector onScroll={layout} />
       <Timeline width={size.w} />
@@ -332,12 +354,21 @@ function Frame() {
   );
 }
 
-/** The mission view on a recorded run (plan §5.3, direction C). */
-export function MissionView({ run, search }: { run: Run; search: string }) {
-  const [store] = useState(() => createMission(run, parseView(search)));
+/** The mission view on a recorded run (plan §5.3, direction C), or on the live session's run as it records
+ *  (`live`): the same frame, with time from the stream until the user seeks away. */
+export function MissionView({ run, search, live }: { run: Run; search: string; live?: LiveSlots }) {
+  const [store] = useState(() => createMission(run, live ? {} : parseView(search), !!live));
+  useEffect(() => store.getState().setRun(run), [store, run]);
+  // the run has ended: nothing more will stream, so it is replayed like any recording from here on
+  const ended = live?.ended ?? false;
+  useEffect(() => {
+    if (ended) store.setState({ live: false, follow: false, playing: false });
+  }, [store, ended]);
   return (
     <MissionContext.Provider value={{ run, store }}>
-      <Frame />
+      <LiveContext.Provider value={live ?? null}>
+        <Frame />
+      </LiveContext.Provider>
     </MissionContext.Provider>
   );
 }

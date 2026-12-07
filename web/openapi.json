@@ -916,6 +916,31 @@
         "title": "Primitive",
         "type": "object"
       },
+      "ProviderInfo": {
+        "description": "A language-model provider (configs/llm.yaml). Keys are never sent; `ready` says whether one is set.",
+        "properties": {
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "ready": {
+            "description": "Its key is set and a model is chosen: it can understand instructions.",
+            "title": "Ready",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "model",
+          "ready"
+        ],
+        "title": "ProviderInfo",
+        "type": "object"
+      },
       "Ranked": {
         "properties": {
           "assignment": {
@@ -1070,6 +1095,53 @@
           "start"
         ],
         "title": "Robot",
+        "type": "object"
+      },
+      "RobotProfileInfo": {
+        "description": "A robot that can join a team (configs/catalogue).",
+        "properties": {
+          "grippers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Grippers",
+            "type": "array"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "payload_kg": {
+            "title": "Payload Kg",
+            "type": "number"
+          },
+          "profile": {
+            "title": "Profile",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "speed_mps": {
+            "title": "Speed Mps",
+            "type": "number"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "profile",
+          "label",
+          "role",
+          "summary",
+          "payload_kg",
+          "grippers",
+          "speed_mps"
+        ],
+        "title": "RobotProfileInfo",
         "type": "object"
       },
       "Round": {
@@ -1842,6 +1914,11 @@
             "title": "Model Hash",
             "type": "string"
           },
+          "rate_hz": {
+            "description": "Pose frames per second of simulated time.",
+            "title": "Rate Hz",
+            "type": "number"
+          },
           "run_id": {
             "anyOf": [
               {
@@ -1880,6 +1957,14 @@
             "title": "Status",
             "type": "string"
           },
+          "suggestions": {
+            "description": "Ready-made instructions for the world as it is now.",
+            "items": {
+              "$ref": "#/components/schemas/Suggestion"
+            },
+            "title": "Suggestions",
+            "type": "array"
+          },
           "team": {
             "additionalProperties": true,
             "title": "Team",
@@ -1888,11 +1973,24 @@
           "title": {
             "title": "Title",
             "type": "string"
+          },
+          "workspace": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The library workspace it started from; null for an edited one.",
+            "title": "Workspace"
           }
         },
         "required": [
           "session_epoch",
           "scene",
+          "workspace",
           "title",
           "status",
           "busy",
@@ -1903,7 +2001,9 @@
           "last_seq",
           "model_hash",
           "bodies",
+          "rate_hz",
           "team",
+          "suggestions",
           "history",
           "error"
         ],
@@ -2008,6 +2108,35 @@
           "workspace"
         ],
         "title": "SessionStart",
+        "type": "object"
+      },
+      "Suggestion": {
+        "properties": {
+          "source": {
+            "description": "The workspace's own task, or one generated for an object with none.",
+            "enum": [
+              "workspace",
+              "generated"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "text": {
+            "description": "The instruction, ready to send; it parses offline with the keyword parser.",
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "text",
+          "source"
+        ],
+        "title": "Suggestion",
         "type": "object"
       },
       "Task": {
@@ -2326,6 +2455,80 @@
           "recorder"
         ],
         "title": "Versions",
+        "type": "object"
+      },
+      "Workspace": {
+        "description": "One workspace of the library (configs/scenes), as the set-up screen's gallery shows it (\u00a77.1).",
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "objects": {
+            "title": "Objects",
+            "type": "integer"
+          },
+          "places": {
+            "title": "Places",
+            "type": "integer"
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/Suggestion"
+            },
+            "title": "Tasks",
+            "type": "array"
+          },
+          "team": {
+            "description": "The workspace's own team, used when none is chosen.",
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceRobot"
+            },
+            "title": "Team",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "title",
+          "category",
+          "description",
+          "places",
+          "objects",
+          "team",
+          "tasks"
+        ],
+        "title": "Workspace",
+        "type": "object"
+      },
+      "WorkspaceRobot": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "profile": {
+            "title": "Profile",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "profile"
+        ],
+        "title": "WorkspaceRobot",
         "type": "object"
       },
       "WsBacklog": {
@@ -2950,6 +3153,78 @@
           }
         },
         "summary": "Submit",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/api/providers": {
+      "get": {
+        "description": "The language-model providers. The keyword parser needs none and is always available.",
+        "operationId": "providers_api_providers_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProviderInfo"
+                  },
+                  "title": "Response Providers Api Providers Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Providers",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/api/robots": {
+      "get": {
+        "description": "Every robot a team can include, in catalogue order: the real arms (the carriers are for tests).",
+        "operationId": "robots_api_robots_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RobotProfileInfo"
+                  },
+                  "title": "Response Robots Api Robots Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Robots",
         "tags": [
           "live"
         ]
@@ -3627,6 +3902,166 @@
           }
         },
         "summary": "Start",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/api/session/scene": {
+      "get": {
+        "description": "The session's 3D scene. Exported once per model; a run recorded in this session shares it.",
+        "operationId": "world_scene_api_session_scene_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SceneManifest"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "World Scene",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/api/session/view": {
+      "get": {
+        "description": "The session's world as it is now (objects on the places they rest on), shaped as a run view with no\nmission, so the stage draws it between missions.",
+        "operationId": "world_view_api_session_view_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "World View",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/api/workspaces": {
+      "get": {
+        "description": "The workspace library, grouped by category in the order the files sort.",
+        "operationId": "workspaces_api_workspaces_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Workspace"
+                  },
+                  "title": "Response Workspaces Api Workspaces Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Workspaces",
         "tags": [
           "live"
         ]

@@ -209,6 +209,41 @@ def _object_kinds() -> dict[str, tuple[str, list[float]]]:
         return {}
 
 
+def entities(scene: dict, team: dict) -> tuple[dict, dict, list]:
+    """Places, objects and robots as the views show them, from a scene dict (scene.json) and a team
+    (team.json, `pipeline.team_info`)."""
+    raw_places, raw_objects = scene.get("places") or {}, scene.get("objects") or {}
+    places = {n: {"id": n, "label": _label(p.get("aliases"), n), "kind": p.get("kind") or "",
+                  "x": p["pos"][0], "y": p["pos"][1], "radius": p.get("radius", 0.12)} for n, p in raw_places.items()}
+    kinds = _object_kinds()
+    objects = {n: {"id": n, "label": o.get("label") or _label(o.get("aliases"), n), "kind": o.get("kind") or "",
+                   "mass_kg": o.get("mass"), "start": o.get("at"),
+                   "shape": kinds.get(o.get("kind") or "", ("", []))[0],
+                   "size": kinds.get(o.get("kind") or "", ("", []))[1]} for n, o in raw_objects.items()}
+    robots = [{"id": r, "n": int(r[1:]) if r[1:].isdigit() else i + 1, "profile": t.get("profile") or "",
+               "arm": t.get("arm") or "", "role": t.get("role") or "", "payload_kg": t.get("payload_kg"),
+               "grippers": t.get("grippers") or [], "speed_mps": t.get("speed_mps"), "mass_kg": t.get("mass_kg"),
+               "start": list(t.get("start") or [0.0, 0.0])} for i, (r, t) in enumerate(sorted(team.items()))]
+    return places, objects, robots
+
+
+def session_view(scene: dict, team: dict, title: str) -> dict:
+    """The live session's world between missions, shaped as a run view with no mission in it, so the stage
+    draws it like any run (§7.1): the places, the objects where they rest now (`scene`'s `at`), the team."""
+    places, objects, robots = entities(scene, team)
+    return {
+        "id": "session", "scene": scene.get("name") or "", "workspace_title": title, "text": "", "status": None,
+        "outcome": {"kind": "unknown", "cause": None, "title": "No mission yet", "reason": "",
+                    "nothing_moved": True},
+        "recording": {"state": "incomplete", "last_seq": 0, "has_events": False, "has_frames": True,
+                      "has_result": False},
+        "duration_s": None, "robots": sorted(team), "messages": None, "message": "",
+        "places": places, "objects": objects, "team": robots, "understanding": None, "tasks": {}, "edges": [],
+        "waves": [], "dag_dot": None, "rounds": [], "task_events": [], "failed": {}, "unassignable": {},
+        "message_ticks": {}, "verdict": None, "metrics": None, "ledger": None,
+    }
+
+
 def run_view(run_dir: Path) -> dict:
     """Everything the replay shows that does not depend on the cursor, from the run's files."""
     head = summary(run_dir)
@@ -223,17 +258,7 @@ def run_view(run_dir: Path) -> dict:
     records = log.records
 
     raw_places, raw_objects = scene.get("places") or {}, scene.get("objects") or {}
-    places = {n: {"id": n, "label": _label(p.get("aliases"), n), "kind": p.get("kind") or "",
-                  "x": p["pos"][0], "y": p["pos"][1], "radius": p.get("radius", 0.12)} for n, p in raw_places.items()}
-    kinds = _object_kinds()
-    objects = {n: {"id": n, "label": o.get("label") or _label(o.get("aliases"), n), "kind": o.get("kind") or "",
-                   "mass_kg": o.get("mass"), "start": o.get("at"),
-                   "shape": kinds.get(o.get("kind") or "", ("", []))[0],
-                   "size": kinds.get(o.get("kind") or "", ("", []))[1]} for n, o in raw_objects.items()}
-    robots = [{"id": r, "n": int(r[1:]) if r[1:].isdigit() else i + 1, "profile": t.get("profile") or "",
-               "arm": t.get("arm") or "", "role": t.get("role") or "", "payload_kg": t.get("payload_kg"),
-               "grippers": t.get("grippers") or [], "speed_mps": t.get("speed_mps"), "mass_kg": t.get("mass_kg"),
-               "start": list(t.get("start") or [0.0, 0.0])} for i, (r, t) in enumerate(sorted(team.items()))]
+    places, objects, robots = entities(scene, team)
 
     # seq of each record the view links to (none for a legacy run)
     msg_seq: dict[tuple, int] = {}

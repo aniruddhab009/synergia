@@ -44,6 +44,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Providers
+         * @description The language-model providers. The keyword parser needs none and is always available.
+         */
+        get: operations["providers_api_providers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/robots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Robots
+         * @description Every robot a team can include, in catalogue order: the real arms (the carriers are for tests).
+         */
+        get: operations["robots_api_robots_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/runs": {
         parameters: {
             query?: never;
@@ -238,6 +278,67 @@ export interface paths {
          * @description Change the simulation speed or the demo pause after each decision stage; takes effect at once.
          */
         patch: operations["patch_api_session_patch"];
+        trace?: never;
+    };
+    "/api/session/scene": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * World Scene
+         * @description The session's 3D scene. Exported once per model; a run recorded in this session shares it.
+         */
+        get: operations["world_scene_api_session_scene_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/session/view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * World View
+         * @description The session's world as it is now (objects on the places they rest on), shaped as a run view with no
+         *     mission, so the stage draws it between missions.
+         */
+        get: operations["world_view_api_session_view_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Workspaces
+         * @description The workspace library, grouped by category in the order the files sort.
+         */
+        get: operations["workspaces_api_workspaces_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/ws/schema": {
@@ -624,6 +725,21 @@ export interface components {
              */
             type: "plane" | "sphere" | "capsule" | "ellipsoid" | "cylinder" | "box";
         };
+        /**
+         * ProviderInfo
+         * @description A language-model provider (configs/llm.yaml). Keys are never sent; `ready` says whether one is set.
+         */
+        ProviderInfo: {
+            /** Model */
+            model: string;
+            /** Name */
+            name: string;
+            /**
+             * Ready
+             * @description Its key is set and a model is chosen: it can understand instructions.
+             */
+            ready: boolean;
+        };
         /** Ranked */
         Ranked: {
             /** Assignment */
@@ -681,6 +797,26 @@ export interface components {
             speed_mps: number | null;
             /** Start */
             start: number[];
+        };
+        /**
+         * RobotProfileInfo
+         * @description A robot that can join a team (configs/catalogue).
+         */
+        RobotProfileInfo: {
+            /** Grippers */
+            grippers: string[];
+            /** Label */
+            label: string;
+            /** Payload Kg */
+            payload_kg: number;
+            /** Profile */
+            profile: string;
+            /** Role */
+            role: string;
+            /** Speed Mps */
+            speed_mps: number;
+            /** Summary */
+            summary: string;
         };
         /** Round */
         Round: {
@@ -1004,6 +1140,11 @@ export interface components {
             /** Model Hash */
             model_hash: string;
             /**
+             * Rate Hz
+             * @description Pose frames per second of simulated time.
+             */
+            rate_hz: number;
+            /**
              * Run Id
              * @description The session's current or last run.
              */
@@ -1026,12 +1167,22 @@ export interface components {
              * @description idle, running or 'returning to docks'.
              */
             status: string;
+            /**
+             * Suggestions
+             * @description Ready-made instructions for the world as it is now.
+             */
+            suggestions: components["schemas"]["Suggestion"][];
             /** Team */
             team: {
                 [key: string]: unknown;
             };
             /** Title */
             title: string;
+            /**
+             * Workspace
+             * @description The library workspace it started from; null for an edited one.
+             */
+            workspace: string | null;
         };
         /** SessionPatch */
         SessionPatch: {
@@ -1078,6 +1229,22 @@ export interface components {
             workspace: string | {
                 [key: string]: unknown;
             };
+        };
+        /** Suggestion */
+        Suggestion: {
+            /**
+             * Source
+             * @description The workspace's own task, or one generated for an object with none.
+             * @enum {string}
+             */
+            source: "workspace" | "generated";
+            /**
+             * Text
+             * @description The instruction, ready to send; it parses offline with the keyword parser.
+             */
+            text: string;
+            /** Title */
+            title: string;
         };
         /** Task */
         Task: {
@@ -1182,6 +1349,38 @@ export interface components {
             recorder: number;
             /** Synergia */
             synergia: string;
+        };
+        /**
+         * Workspace
+         * @description One workspace of the library (configs/scenes), as the set-up screen's gallery shows it (§7.1).
+         */
+        Workspace: {
+            /** Category */
+            category: string;
+            /** Description */
+            description: string;
+            /** Name */
+            name: string;
+            /** Objects */
+            objects: number;
+            /** Places */
+            places: number;
+            /** Tasks */
+            tasks: components["schemas"]["Suggestion"][];
+            /**
+             * Team
+             * @description The workspace's own team, used when none is chosen.
+             */
+            team: components["schemas"]["WorkspaceRobot"][];
+            /** Title */
+            title: string;
+        };
+        /** WorkspaceRobot */
+        WorkspaceRobot: {
+            /** Id */
+            id: string;
+            /** Profile */
+            profile: string;
         };
         /**
          * WsBacklog
@@ -1489,6 +1688,64 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    providers_api_providers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderInfo"][];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    robots_api_robots_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RobotProfileInfo"][];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2039,6 +2296,147 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    world_scene_api_session_scene_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SceneManifest"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    world_view_api_session_view_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunView"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    workspaces_api_workspaces_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Workspace"][];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
