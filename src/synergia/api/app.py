@@ -21,9 +21,17 @@ from .schemas import ApiError, Health, Versions
 
 HOST, PORT = "127.0.0.1", 8600
 STATIC = Path(__file__).resolve().parent / "static"          # the web build, copied in by CI (git-ignored)
+WEB_DIST = REPO_ROOT / "web" / "dist"                        # `pnpm --dir web build` in a checkout
 
 
-def create_app(replay_only: bool = False, static_dir: Path | None = STATIC, runs_dir: Path | None = None) -> FastAPI:
+def default_static() -> Path | None:
+    """The packaged build if there is one, else a checkout's own `web/dist`, else none (API only)."""
+    return next((d for d in (STATIC, WEB_DIST) if (d / "index.html").exists()), None)
+
+
+def create_app(replay_only: bool = False, static_dir: Path | None = None, runs_dir: Path | None = None,
+               *, api_only: bool = False) -> FastAPI:
+    """`static_dir` defaults to `default_static()`; `api_only` serves no web build at all (tests)."""
     app = FastAPI(title="SYNERGIA", version=synergia.__version__, docs_url="/api/docs",
                   openapi_url="/api/openapi.json", redoc_url=None)
     app.state.replay_only = replay_only
@@ -46,14 +54,18 @@ def create_app(replay_only: bool = False, static_dir: Path | None = STATIC, runs
 
     app.include_router(runs.router)
 
-    if static_dir is not None and (static_dir / "index.html").exists():
-        app.mount("/assets", StaticFiles(directory=static_dir / "assets"), name="assets")
+    web = None if api_only else (static_dir or default_static())
+    if web is not None and (web / "index.html").exists():
+        root = web.resolve()
+        app.mount("/assets", StaticFiles(directory=root / "assets"), name="assets")
 
         @app.get("/{path:path}", include_in_schema=False)
         def spa(path: str):
             if path.startswith(("api/", "ws")):
                 raise StarletteHTTPException(404, {"code": "not_found", "message": f"no such endpoint: /{path}"})
-            f = static_dir / path
-            return FileResponse(f if path and f.is_file() else static_dir / "index.html")
+            f = (root / path).resolve()
+            # a file of the build, never one outside it; every other path is a route of the app
+            inside = f.is_relative_to(root) and f.is_file()
+            return FileResponse(f if path and inside else root / "index.html")
 
     return app

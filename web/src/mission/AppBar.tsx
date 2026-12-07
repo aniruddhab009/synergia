@@ -1,0 +1,187 @@
+import type { ReactNode } from "react";
+import { OutcomeMark, recordingNote } from "@/components/OutcomeMark";
+import { robotColor } from "@/components/RobotMark";
+import { cn } from "@/lib/cn";
+import { seconds } from "@/lib/format";
+import { STAGES, type StageName } from "@/replay/log";
+import type { Run } from "@/replay/run";
+import { linkClick } from "@/router";
+import { type Mode, useMission, useRun } from "./store";
+
+/** The instruction with each goal phrase linked to its task: pressing a phrase selects the task, which then
+ *  lights up on the stage, in the timeline and in the inspector. */
+function Instruction() {
+  const run = useRun();
+  const focus = useMission((s) => s.task);
+  const select = useMission((s) => s.select);
+  const derived = useMission((s) => s.derived);
+  const text = run.view.text;
+  const phrases = (run.view.understanding?.goal ?? [])
+    .map((g) => ({ sentence: g.sentence, task: run.tasks().find((t) => t.object === g.args[0])?.id }))
+    .filter((p): p is { sentence: string; task: string } => !!p.task && !!p.sentence)
+    .map((p) => ({ ...p, at: text.indexOf(p.sentence) }))
+    .filter((p) => p.at >= 0)
+    .sort((a, b) => a.at - b.at);
+  const parts: ReactNode[] = [];
+  let i = 0;
+  for (const p of phrases) {
+    if (p.at < i) continue;
+    parts.push(text.slice(i, p.at));
+    const on = p.task === focus;
+    const robot = derived.tasks[p.task]?.robot;
+    const color = robot ? robotColor(run.n(robot)) : "var(--ink)";
+    parts.push(
+      <button
+        key={p.task}
+        type="button"
+        data-task={p.task}
+        data-linked={on || undefined}
+        aria-pressed={on}
+        title={`${on ? "Release" : "Inspect"} task ${p.task}`}
+        onClick={() => select(on ? undefined : p.task)}
+        className={cn(
+          "rounded px-0.5 py-px underline underline-offset-4 hover:decoration-ink",
+          on ? "decoration-2" : "decoration-rule decoration-1",
+        )}
+        style={
+          on
+            ? { background: `color-mix(in oklch, ${color} 22%, transparent)`, textDecorationColor: color }
+            : undefined
+        }
+      >
+        {p.sentence}
+      </button>,
+    );
+    i = p.at + p.sentence.length;
+  }
+  parts.push(text.slice(i));
+  return (
+    <p className="min-w-0 flex-1 truncate text-base text-muted" title={text}>
+      <span className="text-faint">Instruction&nbsp;&nbsp;</span>
+      {text ? <q className="text-ink">{parts}</q> : <span className="text-faint">none recorded</span>}
+    </p>
+  );
+}
+
+export function ModeSwitch() {
+  const mode = useMission((s) => s.mode);
+  const setMode = useMission((s) => s.setMode);
+  return (
+    <fieldset className="flex rounded-[7px] border border-rule p-0.5 text-xs">
+      <legend className="sr-only">Detail</legend>
+      {(["explain", "expert"] as Mode[]).map((m) => (
+        <button
+          key={m}
+          type="button"
+          aria-pressed={mode === m}
+          onClick={() => setMode(m)}
+          className={cn(
+            "h-6 rounded-[5px] px-2.5 capitalize transition-colors duration-[120ms]",
+            mode === m ? "bg-raised font-medium text-ink" : "text-muted hover:text-ink",
+          )}
+        >
+          {m}
+        </button>
+      ))}
+    </fieldset>
+  );
+}
+
+export function AppBar() {
+  const run = useRun();
+  const note = recordingNote(run.view.recording.state);
+  return (
+    <header className="col-span-2 flex h-12 min-w-0 items-center gap-[18px] border-b border-hair bg-panel px-5">
+      <a href="/runs" onClick={linkClick} className="text-[15px] font-semibold">
+        Synergia
+      </a>
+      <nav aria-label="Breadcrumb" className="flex items-center text-sm whitespace-nowrap text-faint">
+        <a href="/runs" onClick={linkClick} className="hover:text-ink">
+          Runs
+        </a>
+        <span aria-hidden="true">&nbsp;&nbsp;/&nbsp;&nbsp;</span>
+        <span aria-current="page" className="text-muted">
+          {run.id}
+        </span>
+      </nav>
+      {/* the mode is always visible (§5.3): this is a recording, not a live mission */}
+      <span
+        className="rounded-[5px] border border-rule px-1.5 py-px text-[11px] font-semibold tracking-[0.06em] text-muted uppercase"
+        title={note ?? "A recorded run, replayed from its files"}
+      >
+        Replay
+      </span>
+      <Instruction />
+      <ModeSwitch />
+      <span className="flex flex-col items-end leading-tight">
+        <OutcomeMark kind={run.view.outcome.kind} title={run.view.outcome.title} className="text-sm" />
+        {note ? <span className="text-[11px] text-faint">{note}</span> : null}
+      </span>
+    </header>
+  );
+}
+
+/** One line per stage from the run's records. A tooltip only: nothing extra at rest (C3). */
+function summaries(run: Run): Record<StageName, string> {
+  const v = run.view;
+  const bids = v.rounds.reduce((n, r) => n + r.bids.length, 0);
+  const atoms = Object.values(v.verdict?.atoms ?? {});
+  const goals = v.understanding?.goal.length ?? 0;
+  const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  return {
+    "Set-up": `${plural(v.team.length, "robot")}, ${plural(Object.keys(v.objects).length, "object")}`,
+    Instruction: v.text ? "1 sentence" : "none",
+    Understanding: v.understanding ? plural(goals, "goal") : "not recorded",
+    Decomposition: plural(Object.keys(v.tasks).length, "task"),
+    Bidding: `${plural(bids, "bid")} in ${plural(v.rounds.length, "round")}`,
+    Allocation: plural(v.rounds.filter((r) => r.commit).length, "signed block"),
+    Execution: v.task_events.length ? seconds(run.duration) : "nothing moved",
+    Check: atoms.length
+      ? `${atoms.filter(Boolean).length} of ${plural(atoms.length, "goal")} met`
+      : "no verdict",
+  };
+}
+
+/** The pipeline as a thin progress bar under the top bar (C3). The stage at the cursor is ink; each stage
+ *  seeks to its first record (keys 1 to 8). */
+export function Pipeline() {
+  const run = useRun();
+  const stage = useMission((s) => s.derived.stage);
+  const seekSeq = useMission((s) => s.seekSeq);
+  const sum = summaries(run);
+  const starts = run.log.stageStarts();
+  const at = STAGES.indexOf(stage);
+  return (
+    <nav aria-label="Pipeline stages" className="col-span-2 border-b border-hair bg-panel px-5 pt-2">
+      <ol className="grid h-[31px] grid-cols-8 gap-1">
+        {STAGES.map((s, i) => {
+          const on = i === at;
+          const seq = starts[s];
+          const can = !run.legacy && seq !== undefined;
+          return (
+            <li key={s}>
+              <button
+                type="button"
+                disabled={!can}
+                onClick={() => seq !== undefined && seekSeq(seq)}
+                title={`${s}: ${sum[s]}${can ? `. Press ${i + 1} to go there.` : ""}`}
+                aria-current={on ? "step" : undefined}
+                className={cn(
+                  "flex w-full flex-col gap-[5px] text-left text-xs transition-colors duration-[120ms] enabled:hover:text-ink",
+                  on ? "font-medium text-ink" : "text-faint",
+                )}
+              >
+                <span
+                  aria-hidden="true"
+                  className={cn("h-[3px] rounded-sm", on ? "bg-ink" : i < at ? "bg-muted" : "bg-rule")}
+                />
+                {s}
+                <span className="sr-only">, {sum[s]}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}

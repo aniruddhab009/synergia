@@ -861,17 +861,17 @@ Estimates are developer-days [proposal]. With three people working in parallel a
 
 ### Phase 1: The award inspector on a recording, no 3D (5 days)
 
-- [ ] `ReplaySource`, the event store, selectors, the `selection`/`cursor` model, URL state.
-- [ ] Mission view shell (§5.3), timeline (lanes, markers, count ticks, ◀ ▶, typed time).
+- [x] `ReplaySource`, the event store, selectors, the `selection`/`cursor` model, URL state. *(1B. The URL adds `t`, the playhead between records, and `rec`, the record open in the peek: `seq` alone cannot place a playhead at 10.42 s when the records around it are at 0 and 13.36 s.)*
+- [x] Mission view shell (§5.3), timeline (lanes, markers, count ticks, ◀ ▶, typed time). *(1B)*
 - [ ] Panels ③ to ⑧ from `api/views.py`:
-  - DAG via viz-js (class mode);
-  - sequence chart;
-  - bid matrix;
-  - **the award inspector** (§7.6);
-  - check panel.
-- [ ] 2D plan view (§7.9).
-- [ ] The outcome mapping, mode chip, empty/error states.
-- [ ] **Exit:** on the fixture, from a committed task, the deciding criterion and the outcome evidence are each **one explicit action** away. The property test (forward = seek = reload) passes. Keyboard-only inspection works.
+  - DAG via viz-js (class mode); *(1C)*
+  - sequence chart; *(1C)*
+  - bid matrix; *(1C)*
+  - [x] **the award inspector** (§7.6); *(1B)*
+  - check panel. *(1C)*
+- [x] 2D plan view (§7.9). *(1B)*
+- [x] The outcome mapping, mode chip, empty/error states. *(1B)*
+- [x] **Exit:** on the fixture, from a committed task, the deciding criterion and the outcome evidence are each **one explicit action** away. The property test (forward = seek = reload) passes. Keyboard-only inspection works. *(1B: `web/e2e/replay.spec.ts` and `web/src/replay/replay.test.ts`.)*
 
 ### Phase 2: The 3D stage (5 days)
 

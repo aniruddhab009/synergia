@@ -14,13 +14,13 @@ The commands below assume `pnpm` and `node` are those versions, for example thro
 
 ## Commands
 
-| Command        | What it does                                                                              |
-| -------------- | ----------------------------------------------------------------------------------------- |
-| `pnpm dev`     | Dev server on http://127.0.0.1:5173. `/api` and `/ws` go to `synergia serve` on port 8600 |
-| `pnpm check`   | Biome, TypeScript and the Vitest unit tests                                               |
-| `pnpm build`   | Type-check and build into `dist/`                                                         |
-| `pnpm e2e`     | Playwright on fixtures, with an axe scan (`pnpm exec playwright install chromium` once)   |
-| `pnpm gen:api` | Regenerate `src/api/schema.d.ts` from `openapi.json`                                      |
+| Command        | What it does                                                                                  |
+| -------------- | --------------------------------------------------------------------------------------------- |
+| `pnpm dev`     | Dev server on http://127.0.0.1:5173. `/api` and `/ws` go to `synergia serve` on port 8600     |
+| `pnpm check`   | Biome, TypeScript and the Vitest unit tests                                                   |
+| `pnpm build`   | Type-check and build into `dist/`                                                             |
+| `pnpm e2e`     | Playwright on the fixture runs through the API, with axe (`playwright install chromium` once) |
+| `pnpm gen:api` | Regenerate `src/api/schema.d.ts` from `openapi.json`                                          |
 
 After changing the API, regenerate both files and commit them; CI fails if they differ:
 
@@ -28,6 +28,30 @@ After changing the API, regenerate both files and commit them; CI fails if they 
 python -m synergia.api.openapi web/openapi.json
 pnpm --dir web gen:api
 ```
+
+## Run it
+
+**The whole app, built:** build once, then the API serves it on http://127.0.0.1:8600 (`/runs` lists the recorded runs in `runs/`):
+
+```bash
+pnpm --dir web build
+synergia serve
+```
+
+**While developing:** run the API on the committed fixture runs, and the dev server beside it:
+
+```bash
+synergia serve --replay-only --runs tests/fixtures/runs
+pnpm --dir web dev
+```
+
+Then open http://127.0.0.1:5173/runs. `pnpm e2e` starts both by itself; set `SYNERGIA_PY` to the Python that has Synergia installed if it is not `python`.
+
+## The replay
+
+- `src/replay/`: the event log and the state derived from it at a cursor (`log.ts`), the pose frames (`frames.ts`), URL state (`url.ts`), loading (`load.ts`) and the run's lookups (`run.ts`). `replay.test.ts` holds the property test of plan §6.2: forward play, backward seek and a reload give the same derived state at every `seq` of every fixture.
+- `src/mission/`: the mission view (top bar, pipeline, plan view, inspector, record peek, timeline) and its store. Selection and time are independent (§6.3).
+- URL: `/runs/<id>?seq=<n>&t=<s>&task=<id>&q=why|signed|outcome&rec=<n>`. `t` places the playhead between records, and `rec` is the record open in the peek.
 
 ## Design gallery
 

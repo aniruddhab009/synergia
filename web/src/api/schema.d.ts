@@ -371,6 +371,12 @@ export interface components {
             kind: string;
             /** Label */
             label: string;
+            /**
+             * Radius
+             * @description Metres; the pad drawn in the scene is a square of half-side 0.8 × radius.
+             * @default 0.12
+             */
+            radius: number;
             /** X */
             x: number;
             /** Y */
@@ -601,6 +607,17 @@ export interface components {
             label: string;
             /** Mass Kg */
             mass_kg: number | null;
+            /**
+             * Shape
+             * @description box, cylinder or sphere, from the catalogue; empty if unknown.
+             * @default
+             */
+            shape: string;
+            /**
+             * Size
+             * @description Half-extents in metres as MuJoCo sizes them: box (x, y, z), cylinder (radius, half-height), sphere (radius).
+             */
+            size?: number[];
             /**
              * Start
              * @description The place the object starts on.

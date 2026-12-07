@@ -11,6 +11,7 @@ instruction has no task graph, an interrupted recording has no `result.json`. Ea
 """
 from __future__ import annotations
 
+import functools
 import html
 import json
 import re
@@ -198,6 +199,16 @@ def deciding(committed: dict, runner_up: dict | None) -> dict:
     return {"criterion": "tie", "committed": None, "runner_up": None}
 
 
+@functools.cache
+def _object_kinds() -> dict[str, tuple[str, list[float]]]:
+    """Shape and half-extents per object kind, from the catalogue (sizes are not stored in a run)."""
+    try:
+        from synergia.catalogue import load_catalogue
+        return {k: (v.shape, list(v.size)) for k, v in load_catalogue().object_kinds.items()}
+    except Exception:          # a damaged or missing catalogue must not stop a replay; the plan view draws markers
+        return {}
+
+
 def run_view(run_dir: Path) -> dict:
     """Everything the replay shows that does not depend on the cursor, from the run's files."""
     head = summary(run_dir)
@@ -213,9 +224,12 @@ def run_view(run_dir: Path) -> dict:
 
     raw_places, raw_objects = scene.get("places") or {}, scene.get("objects") or {}
     places = {n: {"id": n, "label": _label(p.get("aliases"), n), "kind": p.get("kind") or "",
-                  "x": p["pos"][0], "y": p["pos"][1]} for n, p in raw_places.items()}
+                  "x": p["pos"][0], "y": p["pos"][1], "radius": p.get("radius", 0.12)} for n, p in raw_places.items()}
+    kinds = _object_kinds()
     objects = {n: {"id": n, "label": o.get("label") or _label(o.get("aliases"), n), "kind": o.get("kind") or "",
-                   "mass_kg": o.get("mass"), "start": o.get("at")} for n, o in raw_objects.items()}
+                   "mass_kg": o.get("mass"), "start": o.get("at"),
+                   "shape": kinds.get(o.get("kind") or "", ("", []))[0],
+                   "size": kinds.get(o.get("kind") or "", ("", []))[1]} for n, o in raw_objects.items()}
     robots = [{"id": r, "n": int(r[1:]) if r[1:].isdigit() else i + 1, "profile": t.get("profile") or "",
                "arm": t.get("arm") or "", "role": t.get("role") or "", "payload_kg": t.get("payload_kg"),
                "grippers": t.get("grippers") or [], "speed_mps": t.get("speed_mps"), "mass_kg": t.get("mass_kg"),
@@ -227,10 +241,14 @@ def run_view(run_dir: Path) -> dict:
     event_rec: dict[tuple, dict] = {}
     understood = None
     ticks: dict[str, dict[str, int]] = {}
+    bid_sets: dict[int, list[dict]] = {}
     for r in records:
         d = r.get("data") or {}
         if r["kind"] == "message":
             msg_seq.setdefault((d.get("type"), d.get("round"), d.get("sender")), r["seq"])
+            if d.get("type") == "BID_SET":
+                bid_sets.setdefault(d.get("round"), []).extend(
+                    {**b, "robot": d.get("sender")} for b in (d.get("body") or {}).get("bids") or [])
             slot = ticks.setdefault(f"{r['t']:.2f}", {})
             slot[d.get("type", "?")] = slot.get(d.get("type", "?"), 0) + 1
         elif r["kind"] == "commit":
@@ -273,6 +291,16 @@ def run_view(run_dir: Path) -> dict:
         dag = task_dag_dot(graph, raw_places, raw_objects)
 
     blocks = {b.get("round"): b for b in (ledger or {}).get("blocks") or []}
+    # an interrupted run has no rounds.jsonl or ledger.json yet: each committed round is rebuilt from its
+    # commit record (which holds the whole signed block) and the BID_SET messages of that round
+    known = {rd.get("round") for rd in rounds}
+    for n, rec in sorted(commit_rec.items(), key=lambda kv: kv[1]["seq"]):
+        block = (rec.get("data") or {}).get("block") or {}
+        blocks.setdefault(n, block)
+        if n not in known:
+            rounds.append({"round": n, "participants": block.get("participants") or rec["data"].get("participants") or [],
+                           "assignment": block.get("award") or rec["data"].get("award") or {},
+                           "bids": bid_sets.get(n, [])})
     out_rounds = []
     for rd in rounds:
         n = rd.get("round")

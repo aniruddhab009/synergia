@@ -13,7 +13,7 @@ from .app import create_app
 
 
 def document() -> dict:
-    return create_app(static_dir=None).openapi()
+    return create_app(api_only=True).openapi()
 
 
 def main(argv: list[str] | None = None) -> int:

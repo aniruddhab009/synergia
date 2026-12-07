@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_health_reports_versions():
-    r = TestClient(create_app(static_dir=None)).get("/api/health")
+    r = TestClient(create_app(api_only=True)).get("/api/health")
     assert r.status_code == 200
     body = r.json()
     assert body["status"] == "ok" and body["model_hash"] is None and body["replay_only"] is False
@@ -25,7 +25,7 @@ def test_health_reports_versions():
 
 
 def test_unknown_endpoint_is_a_plain_error():
-    r = TestClient(create_app(static_dir=None)).get("/api/nope")
+    r = TestClient(create_app(api_only=True)).get("/api/nope")
     assert r.status_code == 404 and set(r.json()) >= {"code", "message"}
 
 
@@ -38,6 +38,17 @@ def test_spa_fallback_serves_index_but_not_for_api(tmp_path):
     assert c.get("/assets/a.js").text == "1"
     r = c.get("/api/missing")
     assert r.status_code == 404 and r.json()["code"] in ("not_found", "http_404")
+
+
+def test_spa_never_serves_a_file_outside_the_build(tmp_path):
+    web = tmp_path / "web"
+    (web / "assets").mkdir(parents=True)
+    (web / "index.html").write_text("<!doctype html><title>x</title>")
+    (tmp_path / "secret.txt").write_text("nope")
+    c = TestClient(create_app(static_dir=web))
+    for path in ("/../secret.txt", "/%2e%2e/secret.txt", "/..%2Fsecret.txt", "/runs/x"):
+        r = c.get(path)
+        assert r.status_code == 200 and "nope" not in r.text, path
 
 
 def test_server_binds_localhost_only():
