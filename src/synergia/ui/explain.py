@@ -28,6 +28,7 @@ def cost_breakdown(task: dict, robot: dict, at, places: dict, energy: dict) -> d
     src, dst = places[task["src"]]["pos"], places[task["dst"]]["pos"]
     d_app = math.hypot(at[0] - src[0], at[1] - src[1])
     d_carry = math.hypot(src[0] - dst[0], src[1] - dst[1])
+    energy = {**energy, **(energy.get("profiles", {}).get(robot.get("profile")) or {})}
     e = energy["c_r"] * (robot["mass_kg"] * d_app + (robot["mass_kg"] + task["mass_kg"]) * d_carry) + energy["manip_J"]
     t = (d_app + d_carry) / robot["speed_mps"] + energy["manip_s"]
     return {"d_app": d_app, "d_carry": d_carry, "E": e, "T": t,

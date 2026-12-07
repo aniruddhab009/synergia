@@ -11,9 +11,9 @@ places:
   counter_1: {pos: [-1.6, 0.8], kind: slot, aliases: [counter 1, counter spot 1]}
   counter_2: {pos: [0.0, 0.8], kind: slot, aliases: [counter 2, counter spot 2]}
   counter_3: {pos: [1.6, 0.8], kind: slot, aliases: [counter 3, counter spot 3]}
-  fruit_bowl: {pos: [-1.6, 2.4], kind: bin, radius: 0.3, aliases: [fruit bowl, bowl, the bowl]}
-  tray: {pos: [0.0, 2.3], kind: slot, aliases: [tray, serving tray]}
-  shelf: {pos: [1.6, 2.3], kind: slot, aliases: [shelf, the shelf]}
+  fruit_bowl: {pos: [-1.6, 2.4], kind: bin, radius: 0.3, look: bowl, aliases: [fruit bowl, bowl, the bowl]}
+  tray: {pos: [0.0, 2.3], kind: slot, look: tray, aliases: [tray, serving tray]}
+  shelf: {pos: [1.6, 2.3], kind: slot, look: shelf, aliases: [shelf, the shelf]}
 objects:
   apple: {kind: fruit, mass: 0.2, at: counter_1, label: "Apple", color: [0.8, 0.1, 0.1, 1], aliases: [apple, the apple]}
   orange: {kind: fruit, mass: 0.15, at: counter_2, label: "Orange", color: [1.0, 0.55, 0.0, 1], aliases: [orange, the orange]}

@@ -8,12 +8,12 @@ tasks:
   - {title: "Ship everything", text: "put the parcel, the crate and the small part in the outbound bin"}
   - {title: "Small part to packing", text: "put the small part on the packing station"}
 places:
-  shelf_a: {pos: [-1.6, 0.8], kind: slot, aliases: [shelf a]}
-  shelf_b: {pos: [0.0, 0.8], kind: slot, aliases: [shelf b]}
-  shelf_c: {pos: [1.6, 0.8], kind: slot, aliases: [shelf c]}
-  packing: {pos: [-1.6, 2.3], kind: slot, aliases: [packing station, packing]}
-  inspection: {pos: [0.0, 2.3], kind: slot, aliases: [inspection, inspection table]}
-  outbound: {pos: [1.6, 2.4], kind: bin, radius: 0.35, aliases: [outbound bin, outbound, shipping bin]}
+  shelf_a: {pos: [-1.6, 0.8], kind: slot, look: pallet, aliases: [shelf a]}
+  shelf_b: {pos: [0.0, 0.8], kind: slot, look: pallet, aliases: [shelf b]}
+  shelf_c: {pos: [1.6, 0.8], kind: slot, look: pallet, aliases: [shelf c]}
+  packing: {pos: [-1.6, 2.3], kind: slot, look: {type: station, rgba: [0.75, 0.6, 0.4, 1]}, aliases: [packing station, packing]}
+  inspection: {pos: [0.0, 2.3], kind: slot, look: station, aliases: [inspection, inspection table]}
+  outbound: {pos: [1.6, 2.4], kind: bin, radius: 0.35, look: crate, aliases: [outbound bin, outbound, shipping bin]}
 objects:
   parcel: {kind: box, mass: 1.8, at: shelf_a, label: "Parcel", color: [0.7, 0.52, 0.3, 1], aliases: [parcel, the parcel]}
   crate: {kind: crate, mass: 5.0, at: shelf_b, label: "Heavy crate", color: [0.35, 0.3, 0.25, 1], aliases: [crate, heavy crate, the crate]}

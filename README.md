@@ -4,7 +4,7 @@ Final-year engineering project on decentralized task allocation and cooperative 
 
 You give the system a goal in plain language. Here is what happens next:
 1. An LLM proposes a **goal state** over the objects in the scene. Deterministic code checks it.
-2. A classical **planner** finds the steps to reach that goal.
+2. A deterministic **planner** (A* over the catalogue's operators) finds the fewest steps to reach that goal. It gives the same plan on every run, so allocators are compared on the same task graph.
 3. The robots **bid** for the steps. Each robot is its own agent: they exchange signed messages, every robot computes the same exact assignment itself (most tasks, then least energy, then least time) and writes it to its own hash-chained ledger. Nothing central decides.
 4. Real robot models (Stanford TidyBot mobile bases carrying ViperX, Panda, Kinova Gen3, UR5e and UR10e arms from MuJoCo Menagerie) carry out the steps in **MuJoCo**.
 5. An independent evaluator checks the result against simulator truth.
@@ -17,7 +17,7 @@ The plan for weeks 8–24 is in [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATIO
 |---|---|
 | Catalogue v1, scenes, planner + causal-link task graph | Whole-mission allocation wired into execution (G2) |
 | LLM client for OpenRouter / xAI / Groq / DeepSeek / Gemini + keyword baseline | Failure and re-bid scenarios (G2) |
-| Robot agents: signed messages (Ed25519), replicated exact decision, hash-chained ledger | Energy model calibrated against measured work (G2) |
+| Robot agents: signed messages (Ed25519), replicated exact decision, hash-chained ledger | Energy model calibrated against measured work (G2; the tool exists, see below) |
 | Real mobile manipulators from MuJoCo Menagerie, IK grasping, shared-zone reservations | Floating-solar scenario (G5, last) |
 | Evaluator from MuJoCo state; run directories; narrated CLI; Streamlit dashboard | |
 
@@ -60,6 +60,26 @@ Each run prints every stage as it happens: the robot team, the goal state it und
 - `--robots panda,ur5e,gen3` replaces the scene's own team with the robots you choose (R1, R2, ... in that order, docked in a row in front of the work area).
 - `--view` serves the MuJoCo web viewer at http://localhost:8765 (this machine only) and runs in real time. The viewer **stays open after the mission** with the final state until you press Ctrl+C (`--close` closes it at the end instead). Drag to rotate, right-drag to pan, scroll to zoom.
 - Every run writes `runs/<time>_<scene>/`, containing the team, goal, plan, task graph, every signed message, the bidding rounds, the ledger, events and result.
+
+### Safety and checks
+
+- **Negated or partly understood instructions are never guessed.** "Do not move the apple to tray 1" is rejected: robots only carry out goals, and a prohibition cannot be turned into one. "Put the apple on tray 1 and dance" stops with `NEEDS_CONFIRMATION` and moves nothing. `synergia run ... --yes` (or the button in the dashboard, or `y` in a session) carries out only the understood part.
+- **Saved runs can be verified from their files alone:**
+
+  ```powershell
+  .venv\Scripts\synergia verify runs\<run directory>
+  ```
+
+  This re-checks every ledger block (signatures, signed round, graph and award fields, the bid digest, the chain) and re-derives each award from the signed bids. It also checks the signature of every message in `messages.jsonl`. Changing an award, a round, a hash or a bid makes it fail.
+- **Robots accept a task report only from the robot that owns the task**, for the current attempt, and only while the task is running. Messages from unknown senders, for another task graph or of unknown types are rejected and logged.
+- **Energy figures are uncalibrated model estimates.** The bids rank robots consistently, but their joules differ from the motor work measured in MuJoCo. Do not claim energy savings from them. To compare the two over your saved runs and get fitted coefficients per robot type:
+
+  ```powershell
+  .venv\Scripts\synergia calibrate-energy --runs runs
+  ```
+
+  It only suggests a profile's coefficients when they also cut the error on held-out runs by at least 20%. Put them under `energy: profiles:` in `configs/catalogue/v1.yaml`.
+- **Known collision limits.** Robot bases do not collide with each other in the physics (their collision masks are off), and furniture is visual only. Traffic rules keep bases apart instead: a robot drives around another, or waits, and robots that wait on each other resolve it by one of them stepping aside. A robot never drives straight through after a long wait. If no clear route appears within 40 s, its task fails and names the robot in the way.
 
 ### Live session (one world, many instructions)
 

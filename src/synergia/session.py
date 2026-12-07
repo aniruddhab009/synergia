@@ -69,12 +69,14 @@ class LiveSession:
     def busy(self) -> bool:
         return self._busy.is_set() or not self._jobs.empty()
 
-    def submit(self, text: str, provider: str | None = None, model: str | None = None) -> bool:
-        """Queue an instruction. Returns False (and queues nothing) while a mission is running."""
+    def submit(self, text: str, provider: str | None = None, model: str | None = None,
+               confirm: bool = False) -> bool:
+        """Queue an instruction. Returns False (and queues nothing) while a mission is running.
+        confirm: the user accepted a partly understood / negated instruction (see run_mission)."""
         if self.busy or self._stop.is_set():
             return False
         self._busy.set()
-        self._jobs.put((text.strip(), provider, model))
+        self._jobs.put((text.strip(), provider, model, confirm))
         return True
 
     def wait(self, timeout: float | None = None) -> bool:
@@ -176,7 +178,7 @@ class LiveSession:
             self._live["sim_time"] = round(w.time, 2)
 
     # ------------------------------------------------------------------ one mission
-    def _mission(self, text: str, provider: str | None, model: str | None) -> None:
+    def _mission(self, text: str, provider: str | None, model: str | None, confirm: bool = False) -> None:
         no = len(self._live["history"]) + 1
         with self._lock:
             self._live["status"] = "running"
@@ -186,10 +188,11 @@ class LiveSession:
                                      "team": None, "understood": None, "plan": None, "result": None,
                                      "started_wall": time.time()}
         s = run_mission(text, self.world, self.cat, provider=provider, model=model, say=self._say,
-                        stage=self._stage, on_tick=self._on_tick, write=self.write, mission_no=no)
+                        stage=self._stage, on_tick=self._on_tick, write=self.write, mission_no=no, confirm=confirm)
         with self._lock:
             self._live["history"].append({"no": no, "text": text, "status": s.status, "message": s.message,
-                                          "run_dir": s.run_dir})
+                                          "run_dir": s.run_dir, "provider": provider, "model": model,
+                                          "confirm": list(s.details.get("confirm", []))})
             lines = list(self._live["mission"]["lines"])
         if s.run_dir:
             try:
@@ -274,6 +277,7 @@ class SessionManager:
         self.session: LiveSession | None = None
         self.config: tuple | None = None
         self.viewer_error: str | None = None
+        self.viewer_generation = 0                  # bumped per new session: the UI reloads the 3D view (camera reset)
         self._lock = threading.Lock()
 
     def ensure_viewer(self):
@@ -303,6 +307,7 @@ class SessionManager:
             self.session = LiveSession(workspace, team, viewer=viewer, speed=speed, stage_pause_s=stage_pause_s,
                                        title=title)
             self.config = (key if key is not None else workspace, tuple(team or ()))
+            self.viewer_generation += 1
             return self.session
 
     def stop(self) -> None:

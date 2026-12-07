@@ -1,4 +1,5 @@
-"""Scene description -> MuJoCo MjSpec (floor, place pads, objects). Robots are added by adapters."""
+"""Scene description -> MuJoCo MjSpec (floor, place pads and their furniture, objects). Robots are added
+by adapters."""
 from __future__ import annotations
 
 import mujoco
@@ -6,6 +7,7 @@ import numpy as np
 
 from synergia.catalogue import Catalogue
 
+from . import furniture
 from .model import Scene
 
 PAD_TOP = 0.02            # top surface height of every place pad (m)
@@ -80,7 +82,9 @@ def build_scene_spec(scene: Scene, cat: Catalogue) -> mujoco.MjSpec:
             continue
     for p in scene.places.values():
         half = p.radius * 0.8
-        rgba = theme["slot"] if p.kind == "slot" else theme["bin"]
+        look, look_rgba = furniture.parse_look(p.look)
+        rgba = furniture.pad_rgba(look, look_rgba) or (theme["slot"] if p.kind == "slot" else theme["bin"])
+        furniture.draw(wb, p, look, look_rgba, PAD_TOP)
         wb.add_geom(name=f"place_{p.name}", type=mujoco.mjtGeom.mjGEOM_BOX,
                     size=[half, half, PAD_TOP / 2], pos=[p.pos[0], p.pos[1], PAD_TOP / 2], rgba=rgba)
     for o in scene.objects.values():

@@ -17,6 +17,7 @@ class Place:
     kind: str                       # "slot" (holds one object) or "bin" (holds many)
     radius: float = 0.12
     aliases: tuple[str, ...] = ()
+    look: str | tuple = ""          # furniture around the pad: "bookshelf" or ("shelf", rgba); visual only
 
 
 @dataclass(frozen=True)
@@ -67,7 +68,7 @@ def scene_from_dict(raw: dict, catalogue: Catalogue) -> Scene:
     user edited in the dashboard). Extra keys such as title, category and tasks are for people."""
     try:
         places = {n: Place(n, tuple(float(x) for x in v["pos"]), v.get("kind", "slot"),
-                           float(v.get("radius", 0.12)), tuple(v.get("aliases", ())))
+                           float(v.get("radius", 0.12)), tuple(v.get("aliases", ())), _look_in(v.get("look")))
                   for n, v in raw["places"].items()}
         objects = {n: SceneObject(n, v["kind"], float(v["mass"]), v["at"], tuple(v.get("aliases", ())),
                                   tuple(float(c) for c in v["color"]) if v.get("color") else None,
@@ -94,7 +95,8 @@ def scene_to_dict(scene: Scene) -> dict:
         return d
     return {"name": scene.name, "description": scene.description, "theme": scene.theme,
             "decor": [dict(d) for d in scene.decor],
-            "places": {p.name: {"pos": list(p.pos), "kind": p.kind, "radius": p.radius, "aliases": list(p.aliases)}
+            "places": {p.name: {"pos": list(p.pos), "kind": p.kind, "radius": p.radius, "aliases": list(p.aliases),
+                                **_look_out(p.look)}
                        for p in scene.places.values()},
             "objects": {o.name: obj(o) for o in scene.objects.values()},
             "robots": {r.name: {"profile": r.profile, "pos": list(r.pos)} for r in scene.robots.values()}}
@@ -165,3 +167,19 @@ def with_team(scene: Scene, profiles: list[str], cat: Catalogue) -> Scene:
     out = replace(scene, robots=robots)
     check_scene(out, cat)
     return out
+
+
+def _look_in(raw):
+    """YAML look -> hashable value: a name, or (name, rgba) when a colour is given."""
+    if isinstance(raw, dict):
+        rgba = raw.get("rgba")
+        return (str(raw.get("type", "")), tuple(float(c) for c in rgba)) if rgba else str(raw.get("type", ""))
+    return str(raw) if raw else ""
+
+
+def _look_out(look) -> dict:
+    if not look:
+        return {}
+    if isinstance(look, tuple):
+        return {"look": {"type": look[0], "rgba": list(look[1])}}
+    return {"look": look}
