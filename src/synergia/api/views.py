@@ -407,3 +407,23 @@ def run_view(run_dir: Path) -> dict:
                                             "blocks": len(ledger.get("blocks") or []),
                                             "identical_on_all_robots": ledger.get("identical_on_all_robots")},
     }
+
+
+# ---------------------------------------------------------------------------------- verification (plan §9.3)
+def verification(report) -> dict:
+    """Python's `Report` (`runs.verify.check_bundle`) as the API's `Verification`: `synergia verify`'s verdict and
+    lines, plus the signed-records and award verdicts the Check view shows apart."""
+    if report.no_ledger:
+        return {"verdict": "no_ledger", "lines": ["The mission ended before any bidding: there is no ledger."],
+                "records": "no_ledger", "award": "no_ledger", "parts": [], "awards": []}
+    parts = [p["status"] for p in report.parts]
+    awards = [a["status"] for a in report.awards]
+    records = "not_verified" if "fail" in parts else "incomplete" if "unavailable" in parts else "verified"
+    if "fail" in awards:
+        award = "differs"
+    elif not awards or "pass" not in awards:
+        award = "not_checked"
+    else:
+        award = "incomplete" if "unavailable" in awards else "recomputed"
+    return {"verdict": "verified" if report.ok else "not_verified", "lines": report.lines, "records": records,
+            "award": award, "parts": report.parts, "awards": report.awards}

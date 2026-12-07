@@ -91,6 +91,7 @@ export function ModeSwitch() {
 export function AppBar() {
   const run = useRun();
   const live = useLive();
+  const copy = useMission((s) => s.copy);
   // live, the recording is incomplete because it is still being written: not an interruption to report
   const note = live && !live.ended ? null : recordingNote(run.view.recording.state);
   const outcome = live && !live.ended ? { kind: "unknown" as const, title: "In progress" } : run.view.outcome;
@@ -111,6 +112,13 @@ export function AppBar() {
       {/* the mode is always visible (§5.3): a recording replayed, or the live session */}
       {live ? (
         live.badge
+      ) : copy ? (
+        <span
+          className="rounded-[5px] border border-dashed border-ink px-1.5 py-px text-2xs font-semibold tracking-[0.06em] text-ink uppercase"
+          title="An award edited in an in-memory copy of the ledger; the run's files are unchanged"
+        >
+          Edited copy
+        </span>
       ) : (
         <span
           className="rounded-[5px] border border-rule px-1.5 py-px text-2xs font-semibold tracking-[0.06em] text-muted uppercase"

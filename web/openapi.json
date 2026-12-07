@@ -42,6 +42,40 @@
         "title": "ApiError",
         "type": "object"
       },
+      "AwardCheck": {
+        "description": "One block's award re-derived by Python's allocator from the block's signed bids.",
+        "properties": {
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "line": {
+            "title": "Line",
+            "type": "string"
+          },
+          "round": {
+            "title": "Round",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "pass",
+              "fail",
+              "unavailable"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "index",
+          "round",
+          "status",
+          "line"
+        ],
+        "title": "AwardCheck",
+        "type": "object"
+      },
       "Bid": {
         "properties": {
           "energy_J": {
@@ -2791,14 +2825,51 @@
         "type": "object"
       },
       "Verification": {
-        "description": "Python's independent re-check of the run's files (`synergia verify`), \u00a79.3.",
+        "description": "Python's independent re-check of the run's files (`synergia verify`), \u00a79.3. `verdict` and `lines` are\n`synergia verify`'s; `records` and `award` split them into two of the three verdicts the Check view shows\n(the third, the physical goal, is the evaluator's, recorded at run end).",
         "properties": {
+          "award": {
+            "description": "Each award re-derived from the signed bids by the allocator; Python only.",
+            "enum": [
+              "recomputed",
+              "differs",
+              "incomplete",
+              "not_checked",
+              "no_ledger"
+            ],
+            "title": "Award",
+            "type": "string"
+          },
+          "awards": {
+            "items": {
+              "$ref": "#/components/schemas/AwardCheck"
+            },
+            "title": "Awards",
+            "type": "array"
+          },
           "lines": {
             "items": {
               "type": "string"
             },
             "title": "Lines",
             "type": "array"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/VerifyPart"
+            },
+            "title": "Parts",
+            "type": "array"
+          },
+          "records": {
+            "description": "The signed records: the task graph, the ledger's signatures and chain, the messages.",
+            "enum": [
+              "verified",
+              "not_verified",
+              "incomplete",
+              "no_ledger"
+            ],
+            "title": "Records",
+            "type": "string"
           },
           "verdict": {
             "enum": [
@@ -2812,9 +2883,73 @@
         },
         "required": [
           "verdict",
-          "lines"
+          "lines",
+          "records",
+          "award",
+          "parts",
+          "awards"
         ],
         "title": "Verification",
+        "type": "object"
+      },
+      "VerifyBundle": {
+        "description": "A run's verification files, each as stored (base64 of the exact bytes), possibly edited in the browser's\nin-memory copy. Python checks exactly these bytes. A missing file is left out, as on disk.",
+        "properties": {
+          "files": {
+            "additionalProperties": {
+              "maxLength": 5600000,
+              "type": "string"
+            },
+            "propertyNames": {
+              "enum": [
+                "ledger.json",
+                "messages.jsonl",
+                "taskgraph.json",
+                "taskgraph.canonical.json"
+              ]
+            },
+            "title": "Files",
+            "type": "object"
+          }
+        },
+        "required": [
+          "files"
+        ],
+        "title": "VerifyBundle",
+        "type": "object"
+      },
+      "VerifyPart": {
+        "description": "One part of Python's check of the signed records: the task graph, the ledger without the allocator, the\nmessage log. `unavailable`: its file is missing, never a silent pass.",
+        "properties": {
+          "line": {
+            "title": "Line",
+            "type": "string"
+          },
+          "part": {
+            "enum": [
+              "graph",
+              "ledger",
+              "messages"
+            ],
+            "title": "Part",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pass",
+              "fail",
+              "unavailable"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "part",
+          "status",
+          "line"
+        ],
+        "title": "VerifyPart",
         "type": "object"
       },
       "Versions": {
@@ -3903,6 +4038,72 @@
         ]
       }
     },
+    "/api/runs/{run_id}/files/{name}": {
+      "get": {
+        "description": "One of the files verification reads, byte for byte as stored, unparsed: the browser checks the\nsignatures and hashes over these bytes itself (\u00a79.3). 404 `no_file` when the run does not have it.",
+        "operationId": "stored_file_api_runs__run_id__files__name__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "enum": [
+                "ledger.json",
+                "messages.jsonl",
+                "taskgraph.json",
+                "taskgraph.canonical.json"
+              ],
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Stored File",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
     "/api/runs/{run_id}/frames": {
       "get": {
         "description": "The recorded pose frames as stored: frames.bin.gz for a finished run, frames.bin for an interrupted one.\n`X-Frames-Encoding` says which; the browser decompresses gzip itself.",
@@ -4548,6 +4749,48 @@
         "summary": "World View",
         "tags": [
           "live"
+        ]
+      }
+    },
+    "/api/verify": {
+      "post": {
+        "description": "`synergia verify` over exactly the bytes sent: the same checks, the same lines, plus the signed-records and\naward verdicts. A file left out is checked as missing.",
+        "operationId": "verify_bundle_api_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyBundle"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Verification"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Verify Bundle",
+        "tags": [
+          "runs"
         ]
       }
     },

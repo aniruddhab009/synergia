@@ -560,10 +560,48 @@ class EventPage(BaseModel):
     damaged: bool = Field(description="The log stops at a torn or out-of-order line.")
 
 
+CheckStatus = Literal["pass", "fail", "unavailable"]
+BundleFile = Literal["ledger.json", "messages.jsonl", "taskgraph.json", "taskgraph.canonical.json"]
+
+
+class VerifyPart(BaseModel):
+    """One part of Python's check of the signed records: the task graph, the ledger without the allocator, the
+    message log. `unavailable`: its file is missing, never a silent pass."""
+    part: Literal["graph", "ledger", "messages"]
+    status: CheckStatus
+    line: str
+
+
+class AwardCheck(BaseModel):
+    """One block's award re-derived by Python's allocator from the block's signed bids."""
+    index: int
+    round: int
+    status: CheckStatus
+    line: str
+
+
 class Verification(BaseModel):
-    """Python's independent re-check of the run's files (`synergia verify`), §9.3."""
+    """Python's independent re-check of the run's files (`synergia verify`), §9.3. `verdict` and `lines` are
+    `synergia verify`'s; `records` and `award` split them into two of the three verdicts the Check view shows
+    (the third, the physical goal, is the evaluator's, recorded at run end)."""
     verdict: Literal["verified", "not_verified", "no_ledger"]
     lines: list[str]
+    records: Literal["verified", "not_verified", "incomplete", "no_ledger"] = Field(
+        description="The signed records: the task graph, the ledger's signatures and chain, the messages.")
+    award: Literal["recomputed", "differs", "incomplete", "not_checked", "no_ledger"] = Field(
+        description="Each award re-derived from the signed bids by the allocator; Python only.")
+    parts: list[VerifyPart]
+    awards: list[AwardCheck]
+
+
+# about 4 MiB per file once decoded: a run's ledger and message log are tens of kB
+BUNDLE_B64_MAX = 5_600_000
+
+
+class VerifyBundle(BaseModel):
+    """A run's verification files, each as stored (base64 of the exact bytes), possibly edited in the browser's
+    in-memory copy. Python checks exactly these bytes. A missing file is left out, as on disk."""
+    files: dict[BundleFile, Annotated[str, Field(max_length=BUNDLE_B64_MAX)]]
 
 
 # ---------------------------------------------------------------------------------- scene (Phase 2, 3D stage)
