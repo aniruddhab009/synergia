@@ -3,9 +3,16 @@ import { useStore } from "zustand";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { type Derived, Replayer } from "@/replay/log";
 import type { Run } from "@/replay/run";
-import type { Question, StageView, ViewState } from "@/replay/url";
+import type { PlanDim, Question, StageView, ViewState } from "@/replay/url";
 
 export type Mode = "explain" | "expert";
+
+/** The 3D stage's state, for the stage bar: why the plan is drawn from above when it is. */
+export type Scene3D =
+  | { state: "off" }
+  | { state: "loading" }
+  | { state: "ready" }
+  | { state: "unavailable"; reason: string };
 
 /** The mission view's state (plan §6.3). Time and selection are independent: selecting a task never moves the
  *  playhead, and seeking never changes the selection. `derived` is the run at the cursor seq. */
@@ -21,6 +28,9 @@ export interface MissionState {
   mode: Mode;
   /** what the stage shows: the plan, the task graph, the messages, the bids or the check */
   view: StageView;
+  /** the plan view as the 3D stage or from above (the stage falls back to 2D by itself when 3D cannot draw) */
+  dim: PlanDim;
+  scene3d: Scene3D;
   /** a seek the user asked for, as opposed to time passing during play: the URL is written on these */
   stamp: number;
 
@@ -34,6 +44,8 @@ export interface MissionState {
   openRecord(seq?: number): void;
   setMode(m: Mode): void;
   setView(v: StageView): void;
+  setDim(d: PlanDim): void;
+  setScene3d(s: Scene3D): void;
   /** advance by `dt` seconds of mission time during play */
   tick(dt: number): void;
 }
@@ -62,6 +74,8 @@ export function createMission(run: Run, initial: ViewState): StoreApi<MissionSta
     rec: initial.rec !== undefined && run.record(initial.rec) ? initial.rec : undefined,
     mode: "explain",
     view: initial.view ?? "plan",
+    dim: initial.dim ?? "3d",
+    scene3d: { state: "off" },
     stamp: 0,
 
     seekTime(t) {
@@ -101,6 +115,12 @@ export function createMission(run: Run, initial: ViewState): StoreApi<MissionSta
     },
     setView(view) {
       set((s) => ({ view, stamp: s.stamp + 1 }));
+    },
+    setDim(dim) {
+      set((s) => ({ dim, stamp: s.stamp + 1 }));
+    },
+    setScene3d(scene3d) {
+      set({ scene3d });
     },
     tick(dt) {
       const s = get();

@@ -25,6 +25,10 @@ export function StageBar({ floating = false }: { floating?: boolean }) {
   const view = useMission((s) => s.view);
   const t = useMission((s) => s.t);
   const setView = useMission((s) => s.setView);
+  const dim = useMission((s) => s.dim);
+  const setDim = useMission((s) => s.setDim);
+  const scene3d = useMission((s) => s.scene3d);
+  const flat = dim === "2d" || scene3d.state !== "ready";
   return (
     <div
       className={cn(
@@ -53,9 +57,46 @@ export function StageBar({ floating = false }: { floating?: boolean }) {
         ))}
       </fieldset>
       {view === "plan" ? (
-        <span data-avoid className="rounded-md bg-panel px-2 py-1 text-xs text-muted tnum">
-          {run.frames ? `Plan view at ${seconds(t)}` : "Set-up positions: motion was not recorded"}
-        </span>
+        <>
+          <fieldset data-avoid className="flex rounded-[7px] border border-rule bg-panel p-0.5 text-xs">
+            <legend className="sr-only">Plan view drawn as</legend>
+            {(["3d", "2d"] as const).map((d) => (
+              <button
+                key={d}
+                type="button"
+                aria-pressed={dim === d}
+                title={d === "3d" ? "The recorded run in 3D" : "The plan from above, with distances"}
+                onClick={() => setDim(d)}
+                className={cn(
+                  "h-6 rounded-[5px] px-2 transition-colors duration-[120ms]",
+                  dim === d ? "bg-raised font-medium text-ink" : "text-muted hover:text-ink",
+                )}
+              >
+                {d.toUpperCase()}
+              </button>
+            ))}
+          </fieldset>
+          <span data-avoid className="rounded-md bg-panel px-2 py-1 text-xs text-muted tnum">
+            {!run.frames
+              ? "Set-up positions: motion was not recorded"
+              : flat
+                ? `Plan view at ${seconds(t)}`
+                : `3D at ${seconds(t)}`}
+          </span>
+          {dim === "3d" && scene3d.state === "unavailable" ? (
+            <span
+              data-avoid
+              className="rounded-md bg-panel px-2 py-1 text-xs text-faint"
+              title={scene3d.reason}
+            >
+              3D unavailable: {scene3d.reason}
+            </span>
+          ) : dim === "3d" && scene3d.state === "loading" ? (
+            <span data-avoid className="rounded-md bg-panel px-2 py-1 text-xs text-faint">
+              Loading the 3D model…
+            </span>
+          ) : null}
+        </>
       ) : null}
     </div>
   );
