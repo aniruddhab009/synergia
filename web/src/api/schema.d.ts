@@ -44,6 +44,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/objects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Objects
+         * @description The object library a workspace can be given (configs/library/objects.yaml), in file order.
+         */
+        get: operations["objects_api_objects_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/providers": {
         parameters: {
             query?: never;
@@ -341,6 +361,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Workspace Draft
+         * @description A workspace to edit before starting it (§7.1): a library one by name, or the previous draft's
+         *     `workspace` with one edit. Answers 422 `edit_refused` when the edit does not fit (a full slot, say).
+         */
+        post: operations["workspace_draft_api_workspaces_draft_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Workspace Import
+         * @description A workspace file (YAML, as in configs/scenes): a draft to edit and start, or its problems, each with the
+         *     field (or YAML line) to fix. The file is never stored.
+         */
+        post: operations["workspace_import_api_workspaces_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ws/schema": {
         parameters: {
             query?: never;
@@ -480,6 +542,109 @@ export interface components {
             /** Runner Up */
             runner_up: number | null;
         };
+        /**
+         * DraftEdit
+         * @description One change to the workspace's objects (§7.1): move one to a place, add one from the library, remove one.
+         */
+        DraftEdit: {
+            /**
+             * Item
+             * @description add: the library object's key.
+             */
+            item?: string | null;
+            /**
+             * Object
+             * @description move, remove: the object's name in the workspace.
+             */
+            object?: string | null;
+            /**
+             * Op
+             * @enum {string}
+             */
+            op: "move" | "add" | "remove";
+            /**
+             * Place
+             * @description move, add: where it goes.
+             */
+            place?: string | null;
+        };
+        /** DraftObject */
+        DraftObject: {
+            /** At */
+            at: string;
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Kind Label */
+            kind_label: string;
+            /** Label */
+            label: string;
+            /** Mass Kg */
+            mass_kg: number;
+            /**
+             * Movers
+             * @description The team's robots (profiles) that can carry it.
+             */
+            movers: string[];
+            /**
+             * Refusals
+             * @description Why each of the team's other profiles cannot.
+             */
+            refusals: {
+                [key: string]: string;
+            };
+        };
+        /** DraftPlace */
+        DraftPlace: {
+            /**
+             * Free
+             * @description It can take one more object: an empty slot, or any bin.
+             */
+            free: boolean;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "slot" | "bin";
+            /** Label */
+            label: string;
+            /** Radius */
+            radius: number;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /** DraftRequest */
+        DraftRequest: {
+            edit?: components["schemas"]["DraftEdit"] | null;
+            /**
+             * Team
+             * @description Robot profiles; null keeps the workspace's own team.
+             */
+            team?: string[] | null;
+            /**
+             * Workspace
+             * @description A library workspace's name, or a draft's `workspace`.
+             */
+            workspace: string | {
+                [key: string]: unknown;
+            };
+        };
+        /** DraftRobot */
+        DraftRobot: {
+            /** Id */
+            id: string;
+            /** Profile */
+            profile: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
         /** Edge */
         Edge: {
             /** A */
@@ -565,6 +730,25 @@ export interface components {
             status: string;
             versions: components["schemas"]["Versions"];
         };
+        /** ImportRequest */
+        ImportRequest: {
+            /** Team */
+            team?: string[] | null;
+            /**
+             * Text
+             * @description The workspace file, YAML as in configs/scenes.
+             */
+            text: string;
+        };
+        /**
+         * ImportResult
+         * @description An imported file: a draft to edit and start, or what to fix in it, field by field.
+         */
+        ImportResult: {
+            draft: components["schemas"]["WorkspaceDraft"] | null;
+            /** Problems */
+            problems: components["schemas"]["Problem"][];
+        };
         /** LedgerSummary */
         LedgerSummary: {
             /** Blocks */
@@ -573,6 +757,24 @@ export interface components {
             check: string;
             /** Identical On All Robots */
             identical_on_all_robots: boolean | null;
+        };
+        /**
+         * LibraryObject
+         * @description An object a workspace can be given (configs/library/objects.yaml).
+         */
+        LibraryObject: {
+            /** Category */
+            category: string;
+            /** Key */
+            key: string;
+            /** Kind */
+            kind: string;
+            /** Kind Label */
+            kind_label: string;
+            /** Label */
+            label: string;
+            /** Mass Kg */
+            mass_kg: number;
         };
         /** MissionAccepted */
         MissionAccepted: {
@@ -675,6 +877,21 @@ export interface components {
              */
             title: string;
         };
+        /**
+         * Outline
+         * @description A workspace from above, for its card: the places, which hold an object, and where the robots dock.
+         */
+        Outline: {
+            /**
+             * Objects
+             * @description The place each object starts on.
+             */
+            objects: string[];
+            /** Places */
+            places: components["schemas"]["DraftPlace"][];
+            /** Robots */
+            robots: components["schemas"]["DraftRobot"][];
+        };
         /** Place */
         Place: {
             /** Id */
@@ -724,6 +941,16 @@ export interface components {
              * @enum {string}
              */
             type: "plane" | "sphere" | "capsule" | "ellipsoid" | "cylinder" | "box";
+        };
+        /** Problem */
+        Problem: {
+            /**
+             * Field
+             * @description Where it is: 'yaml', 'places', 'objects.box_b.mass', …
+             */
+            field: string;
+            /** Message */
+            message: string;
         };
         /**
          * ProviderInfo
@@ -803,11 +1030,19 @@ export interface components {
          * @description A robot that can join a team (configs/catalogue).
          */
         RobotProfileInfo: {
+            /**
+             * Carries Kg
+             * @description The heaviest object it takes: the rated payload over the safety factor.
+             */
+            carries_kg: number;
             /** Grippers */
             grippers: string[];
             /** Label */
             label: string;
-            /** Payload Kg */
+            /**
+             * Payload Kg
+             * @description The arm's rated payload.
+             */
             payload_kg: number;
             /** Profile */
             profile: string;
@@ -1363,6 +1598,7 @@ export interface components {
             name: string;
             /** Objects */
             objects: number;
+            outline: components["schemas"]["Outline"];
             /** Places */
             places: number;
             /** Tasks */
@@ -1374,6 +1610,47 @@ export interface components {
             team: components["schemas"]["WorkspaceRobot"][];
             /** Title */
             title: string;
+        };
+        /**
+         * WorkspaceDraft
+         * @description A workspace as the set-up screen edits it: send `workspace` back with the next edit, or to
+         *     POST /api/session to start it.
+         */
+        WorkspaceDraft: {
+            /** Category */
+            category: string;
+            /** Description */
+            description: string;
+            /**
+             * Name
+             * @description The library workspace, while it is unchanged; null once edited.
+             */
+            name: string | null;
+            /**
+             * Nobody
+             * @description Objects no robot of the team can carry.
+             */
+            nobody: string[];
+            /** Objects */
+            objects: components["schemas"]["DraftObject"][];
+            /** Places */
+            places: components["schemas"]["DraftPlace"][];
+            /**
+             * Robots
+             * @description Where the team docks: R1..Rn in the order of `team`.
+             */
+            robots: components["schemas"]["DraftRobot"][];
+            /** Title */
+            title: string;
+            /**
+             * Warnings
+             * @description Layout warnings: places too close for robots to pass.
+             */
+            warnings: string[];
+            /** Workspace */
+            workspace: {
+                [key: string]: unknown;
+            };
         };
         /** WorkspaceRobot */
         WorkspaceRobot: {
@@ -1688,6 +1965,35 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    objects_api_objects_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryObject"][];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2433,6 +2739,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Workspace"][];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    workspace_draft_api_workspaces_draft_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceDraft"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    workspace_import_api_workspaces_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportResult"];
                 };
             };
             /** @description Unprocessable Entity */
