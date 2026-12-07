@@ -44,10 +44,10 @@ export interface Message {
  *  lookups every panel shares. Nothing here depends on the cursor; `Derived` does. */
 export class Run {
   readonly log: EventLog;
-  readonly duration: number;
   /** a v0.5 run: no event log, so nothing to seek through (plan §6.1) */
   readonly legacy: boolean;
   private readonly bodyIndex = new Map<string, number>();
+  private readonly recordedEnd: number;
 
   constructor(
     readonly view: RunView,
@@ -55,19 +55,26 @@ export class Run {
     readonly frames: Frames | null,
     readonly verification: Verification | null = null,
     readonly damaged = false,
+    /** still recording, in the live session: its frames grow as it runs (plan §3.4) */
+    readonly live = false,
   ) {
     this.log = new EventLog(records);
-    this.legacy = records.length === 0;
+    this.legacy = records.length === 0 && !live;
     const ends = [
       view.duration_s ?? 0,
       this.log.records.at(-1)?.t ?? 0,
       frames?.t.at(-1) ?? 0,
       ...view.task_events.map((e) => e.t ?? 0),
     ];
-    this.duration = Math.max(...ends);
+    this.recordedEnd = Math.max(...ends);
     frames?.bodies.forEach((b, i) => {
       this.bodyIndex.set(b, i);
     });
+  }
+
+  /** The run's length: to its last record, event or frame (a live run's frames keep arriving). */
+  get duration(): number {
+    return Math.max(this.frames?.t.at(-1) ?? 0, this.recordedEnd);
   }
 
   get id() {

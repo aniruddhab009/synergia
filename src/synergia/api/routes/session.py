@@ -78,7 +78,9 @@ def info(request: Request, s) -> dict:
     raw = request.app.state.session_workspace or {}
     return {
         "session_epoch": s.epoch, "scene": snap["scene"], "workspace": raw.get("_library_name"),
-        "title": snap["title"], "status": snap["status"],
+        # a session started without a title shows its workspace's, not the scene's file name
+        "title": raw.get("title") if snap["title"] == snap["scene"] and raw.get("title") else snap["title"],
+        "status": snap["status"],
         "busy": s.busy, "sim_time": snap["sim_time"], "speed": snap["speed"],
         "stage_pause_s": snap["stage_pause_s"], "run_id": hub.run_id, "last_seq": hub.last_seq,
         "model_hash": _world_model_hash(s.world), "bodies": list(s.body_names),

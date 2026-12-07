@@ -1,4 +1,4 @@
-import { createContext, useContext } from "react";
+import { createContext, type ReactNode, useContext } from "react";
 import { useStore } from "zustand";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { type Derived, Replayer } from "@/replay/log";
@@ -33,6 +33,10 @@ export interface MissionState {
   scene3d: Scene3D;
   /** a seek the user asked for, as opposed to time passing during play: the URL is written on these */
   stamp: number;
+  /** the live session's run (or its world between missions): time comes from the stream */
+  live: boolean;
+  /** live and at the live edge: the playhead follows the newest frames (§3.4); a seek leaves it */
+  follow: boolean;
 
   seekTime(t: number): void;
   seekSeq(seq: number): void;
@@ -48,12 +52,19 @@ export interface MissionState {
   setScene3d(s: Scene3D): void;
   /** advance by `dt` seconds of mission time during play */
   tick(dt: number): void;
+  /** live: the run grew (new records, a newer view); the cursor keeps its place, or the live edge */
+  setRun(run: Run): void;
+  /** live, following: the render clock's time; every record received so far is shown */
+  followTo(t: number): void;
+  /** back to the live edge */
+  followLive(): void;
 }
 
 export const SPEEDS = [0.25, 0.5, 1, 2, 4] as const;
 
-export function createMission(run: Run, initial: ViewState): StoreApi<MissionState> {
-  const replayer = new Replayer(run.log);
+export function createMission(first: Run, initial: ViewState, live = false): StoreApi<MissionState> {
+  let run = first;
+  let replayer = new Replayer(run.log);
   const clampT = (t: number) => Math.min(Math.max(0, t), run.duration);
   const at = (seq: number): Derived => (run.legacy ? run.settled() : replayer.moveTo(seq));
 
@@ -77,26 +88,38 @@ export function createMission(run: Run, initial: ViewState): StoreApi<MissionSta
     dim: initial.dim ?? "3d",
     scene3d: { state: "off" },
     stamp: 0,
+    live,
+    follow: live,
 
     seekTime(t) {
       if (run.legacy) return;
       const nt = clampT(t);
       const ns = run.log.seqAt(nt);
-      set((s) => ({ t: nt, seq: ns, derived: at(ns), stamp: s.stamp + 1 }));
+      set((s) => ({ t: nt, seq: ns, derived: at(ns), stamp: s.stamp + 1, follow: false }));
     },
     seekSeq(seq) {
       if (run.legacy) return;
       const ns = Math.min(Math.max(0, seq), run.log.lastSeq);
-      set((s) => ({ t: clampT(run.log.timeOf(ns)), seq: ns, derived: at(ns), stamp: s.stamp + 1 }));
+      set((s) => ({
+        t: clampT(run.log.timeOf(ns)),
+        seq: ns,
+        derived: at(ns),
+        stamp: s.stamp + 1,
+        follow: false,
+      }));
     },
     play() {
       if (run.legacy) return;
-      // at the end, play starts the replay again from the first moment
-      if (get().t >= run.duration - 1e-6) get().seekSeq(0);
+      if (get().follow) return; // already moving with the stream
+      // at the end, play starts the replay again from the first moment (live: it rejoins the stream)
+      if (get().t >= run.duration - 1e-6) {
+        if (get().live) return get().followLive();
+        get().seekSeq(0);
+      }
       set({ playing: true });
     },
     pause() {
-      set((s) => ({ playing: false, stamp: s.stamp + 1 }));
+      set((s) => ({ playing: false, follow: false, stamp: s.stamp + 1 }));
     },
     setSpeed(speed) {
       set({ speed });
@@ -129,6 +152,7 @@ export function createMission(run: Run, initial: ViewState): StoreApi<MissionSta
       // never step back below a seq the user sought to inside the same instant
       const ns = Math.max(s.seq, run.log.seqAt(nt));
       const done = nt >= run.duration;
+      if (done && s.live) return get().followLive(); // caught up with the stream: follow it again
       set({
         t: nt,
         seq: ns,
@@ -137,10 +161,45 @@ export function createMission(run: Run, initial: ViewState): StoreApi<MissionSta
         ...(done ? { stamp: s.stamp + 1 } : {}),
       });
     },
+    setRun(next) {
+      if (next === run) return;
+      run = next;
+      replayer = new Replayer(run.log);
+      const s = get();
+      const ns = s.follow ? run.log.lastSeq : Math.min(s.seq, run.log.lastSeq);
+      set({ seq: ns, derived: at(ns), task: s.task && run.task(s.task) ? s.task : undefined });
+    },
+    followTo(t) {
+      const s = get();
+      if (!s.follow) return;
+      const ns = run.log.lastSeq;
+      if (t === s.t && ns === s.seq) return;
+      set({ t: Math.max(0, t), seq: ns, derived: ns === s.seq ? s.derived : at(ns) });
+    },
+    followLive() {
+      const ns = run.log.lastSeq;
+      set((s) => ({ follow: true, playing: false, seq: ns, derived: at(ns), stamp: s.stamp + 1 }));
+    },
   }));
 }
 
 export const MissionContext = createContext<{ run: Run; store: StoreApi<MissionState> } | null>(null);
+
+/** What the live session adds to the mission view: its render clock (the time the stage draws while it
+ *  follows the stream), whether the run has ended, and the bits of chrome only a live page has. */
+export interface LiveSlots {
+  clock(): number | null;
+  ended: boolean;
+  /** the connection's state, in the top bar where a replay says "Replay" */
+  badge: ReactNode;
+  /** over the stage: disconnected, or the stream paused */
+  banner?: ReactNode;
+  /** in the top bar, after the outcome: "New instruction" once the run has ended */
+  actions?: ReactNode;
+}
+
+export const LiveContext = createContext<LiveSlots | null>(null);
+export const useLive = () => useContext(LiveContext);
 
 function useMissionContext() {
   const ctx = useContext(MissionContext);

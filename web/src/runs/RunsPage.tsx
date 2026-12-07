@@ -17,6 +17,11 @@ export function TopBar({ children }: { children?: ReactNode }) {
           </span>
         )}
       </nav>
+      {children ? null : (
+        <a href="/mission" onClick={linkClick} className="ml-auto text-sm text-muted hover:text-ink">
+          Live mission
+        </a>
+      )}
     </header>
   );
 }

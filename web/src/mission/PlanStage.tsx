@@ -8,6 +8,9 @@ import { useMission, useRun } from "./store";
 
 const Stage3D = lazy(() => import("@/stage3d/Stage3D"));
 
+/** The live session's scene query; dropped when the session changes (another model). */
+export const SESSION_SCENE = ["scene", "session"] as const;
+
 /** A render error inside the 3D stage falls back to the 2D plan instead of taking the mission view down. */
 class Fallback extends Component<
   { onError(reason: string): void; children: ReactNode },
@@ -25,15 +28,19 @@ class Fallback extends Component<
   }
 }
 
-/** The run's scene manifest; the first request for a model exports it on the server (a few seconds). */
-function useSceneManifest(id: string, enabled: boolean) {
+/** The run's scene manifest, or the live session's (`id` null: the same model for every run it records); the
+ *  first request for a model exports it on the server (a few seconds). */
+function useSceneManifest(id: string | null, enabled: boolean) {
   return useQuery({
-    queryKey: ["scene", id],
+    queryKey: id === null ? SESSION_SCENE : ["scene", id],
     enabled,
     retry: false,
     staleTime: Number.POSITIVE_INFINITY,
     queryFn: async (): Promise<SceneManifest> => {
-      const { data, error } = await api.GET("/api/runs/{run_id}/scene", { params: { path: { run_id: id } } });
+      const { data, error } =
+        id === null
+          ? await api.GET("/api/session/scene")
+          : await api.GET("/api/runs/{run_id}/scene", { params: { path: { run_id: id } } });
       if (!data)
         throw new Error((error as { message?: string } | undefined)?.message ?? "3D model unavailable.");
       return data;
@@ -50,7 +57,8 @@ export function PlanStage({ width, height }: { width: number; height: number }) 
   const setScene3d = useMission((s) => s.setScene3d);
   const gl = useMemo(webgl2Available, []);
   const want = dim === "3d";
-  const manifest = useSceneManifest(run.id, want && gl);
+  const live = useMission((s) => s.live);
+  const manifest = useSceneManifest(live ? null : run.id, want && gl);
 
   useEffect(() => {
     if (!want) setScene3d({ state: "off" });

@@ -460,9 +460,11 @@ function OutcomeStep({ taskId, mode, d }: { taskId: string; mode: Mode; d: Deriv
             </>
           ) : (
             <>
-              {run.view.recording.state === "incomplete"
-                ? `The recording stops before ${robot} finishes ${taskId}.`
-                : `${robot} never finishes ${taskId}.`}{" "}
+              {run.live
+                ? `${robot} has not finished ${taskId} yet.`
+                : run.view.recording.state === "incomplete"
+                  ? `The recording stops before ${robot} finishes ${taskId}.`
+                  : `${robot} never finishes ${taskId}.`}{" "}
               {verdictSeq != null ? (
                 <Jump seq={verdictSeq} t={run.log.timeOf(verdictSeq)} what="the final evaluation" />
               ) : null}
@@ -536,7 +538,10 @@ function Overview({ d }: { d: Derived }) {
   const run = useRun();
   const select = useMission((s) => s.select);
   const v = run.view;
-  const o = v.outcome;
+  // still recording: the outcome is not known yet, whatever the half-written files suggest
+  const o = run.live
+    ? { ...v.outcome, kind: "unknown" as const, title: "In progress", reason: "", nothing_moved: false }
+    : v.outcome;
   const decomposed = run.legacy || (run.log.stageStarts().Decomposition ?? Infinity) <= d.seq;
   const u = v.understanding;
   const problems: [string, unknown[]][] = u
@@ -556,7 +561,7 @@ function Overview({ d }: { d: Derived }) {
       </h2>
       {o.reason ? <p className="mt-2 text-sm text-muted">{o.reason}</p> : null}
       {o.nothing_moved ? <p className="mt-1 text-sm text-muted">Nothing moved.</p> : null}
-      {v.recording.state === "incomplete" ? (
+      {v.recording.state === "incomplete" && !run.live ? (
         <p className="mt-2 text-sm text-muted">
           The recording stops at record #{run.log.lastSeq}
           {run.damaged ? ", where a line is torn" : ""}. Everything up to there is shown.

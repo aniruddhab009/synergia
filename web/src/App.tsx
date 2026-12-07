@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect, useState } from "react";
+import { MissionPage } from "./live/MissionPage";
 import { navigate, useLocation } from "./router";
 import { RunPage } from "./runs/RunPage";
 import { RunsPage } from "./runs/RunsPage";
@@ -9,10 +10,11 @@ const Gallery = lazy(() => import("./dev/Gallery").then((m) => ({ default: m.Gal
 
 function Routes() {
   const { path, search } = useLocation();
-  // / opens the runs until live missions arrive (plan Phase 3: /mission)
+  // / opens the live mission (plan §7.1): the set-up when no session runs
   useEffect(() => {
-    if (path === "/") navigate("/runs", { replace: true });
+    if (path === "/") navigate("/mission", { replace: true });
   }, [path]);
+  if (path === "/mission") return <MissionPage />;
   if (path === "/dev/gallery")
     return (
       <Suspense fallback={null}>
