@@ -6,7 +6,8 @@ import { toggleTheme, useTheme } from "@/lib/theme";
 import { navigate } from "@/router";
 import { isMac, setPaletteOpen, useCommands, usePaletteOpen } from "./commands";
 
-const Palette = lazy(() => import("./Palette"));
+const load = () => import("./Palette");
+const Palette = lazy(load);
 
 /** ⌘K (Ctrl+K elsewhere) opens the palette on every page; the palette itself loads on first use. The page
  *  switches and settings are registered here, the mission view adds its own. */
@@ -29,6 +30,13 @@ export function PaletteHost() {
   useEffect(() => {
     if (open) setLoaded(true);
   }, [open]);
+  // fetched once the page is idle, so the first ⌘K opens at once (the chunk stays out of the first paint)
+  useEffect(() => {
+    const idle = window.requestIdleCallback ?? ((f: () => void) => window.setTimeout(f, 1500));
+    const cancel = window.cancelIdleCallback ?? window.clearTimeout;
+    const id = idle(() => void load());
+    return () => cancel(id);
+  }, []);
 
   useCommands("global", [
     {

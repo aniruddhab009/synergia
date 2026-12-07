@@ -144,11 +144,14 @@ export function AppBar() {
         </span>
       )}
       <Instruction />
-      <ModeSwitch />
-      <PaletteButton compact />
-      <ThemeToggle />
-      <PresentToggle />
-      <span className="flex flex-col items-end leading-tight">
+      {/* the controls keep their size; only the instruction gives way when the bar is short of room */}
+      <div className="flex shrink-0 items-center gap-[18px]">
+        <ModeSwitch />
+        <PaletteButton compact />
+        <ThemeToggle />
+        <PresentToggle />
+      </div>
+      <span className="flex shrink-0 flex-col items-end leading-tight">
         <OutcomeMark kind={outcome.kind} title={outcome.title} className="text-sm" />
         {note ? <span className="text-2xs text-faint">{note}</span> : null}
       </span>
