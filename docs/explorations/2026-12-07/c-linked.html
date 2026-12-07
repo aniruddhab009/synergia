@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Direction C: Linked (final), one thing lights up everywhere</title>
+<link rel="stylesheet" href="assets/base.css">
+<style>
+  /* C, final (7 Dec). Size: ?w=1440&h=900 (default) or ?w=1280&h=800. Detail: ?mode=explain (default) or ?mode=expert. */
+  .frame { --W: 1440px; --H: 900px; --I: 440px; width: var(--W); height: var(--H); }
+  .top { left: 0; top: 0; width: var(--W); height: 48px; display: flex; align-items: center; gap: 18px; padding: 0 20px; border-bottom: 1px solid var(--hair); background: var(--panel); }
+  .word { font-weight: 600; font-size: 15px; }
+  .instr { flex: 1; min-width: 0; font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .instr q { color: var(--ink); }
+  .ph { border-radius: 4px; padding: 1px 2px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; text-decoration-color: var(--rule); }
+  .ph.hover { background: color-mix(in oklch, var(--r2) 22%, transparent); text-decoration-color: var(--r2); text-decoration-thickness: 2px; }
+  .seg { display: flex; padding: 2px; border-radius: 7px; border: 1px solid var(--rule); font-size: 12px; }
+  .seg button { height: 24px; padding: 0 10px; border-radius: 5px; color: var(--muted); }
+  .seg button[aria-pressed="true"] { background: var(--raised); color: var(--ink); font-weight: 500; }
+  .ok { color: var(--ok); display: inline-flex; gap: 6px; align-items: center; font-weight: 500; font-size: 13px; white-space: nowrap; }
+
+  .prog { left: 0; top: 48px; width: var(--W); height: 40px; display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; padding: 8px 20px 0;
+    border-bottom: 1px solid var(--hair); background: var(--panel); }
+  .prog div { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--faint); }
+  .prog i { display: block; height: 3px; border-radius: 2px; background: var(--rule); }
+  .prog .done i { background: var(--muted); }
+  .prog .on { color: var(--ink); font-weight: 500; }
+  .prog .on i { background: var(--ink); }
+
+  .stage { left: 0; top: 88px; width: calc(var(--W) - var(--I)); height: calc(var(--H) - 264px); overflow: hidden; }
+  .stage img { position: absolute; }
+  .stage > svg { position: absolute; inset: 0; }
+  /* labels over the scene sit on an opaque backing (plan §5.2) */
+  .lab { position: absolute; transform: translate(-50%, -100%); display: flex; align-items: center; gap: 6px; white-space: nowrap; padding: 3px 8px;
+    border-radius: 6px; background: var(--panel); border: 1px solid var(--rule); font-size: 12px; }
+  .lab b { font-weight: 600; font-size: 13px; color: var(--c); }
+  .chip { position: absolute; padding: 1px 6px; border-radius: 4px; font-size: 12px; white-space: nowrap; background: var(--page); color: var(--muted); }
+  .chip.on { background: var(--ink); color: var(--page); font-weight: 500; }
+  /* dimming: graphics fade, text stays readable (≥ 4.5:1). Fixes plan §5.3's 40% rule, which put text near 3.7:1. */
+  .dim { color: var(--faint); border-color: var(--hair); }
+  .dim b { color: var(--faint); }
+  .dim svg { opacity: 0.45; }
+  .hud { left: 16px; top: 14px; padding: 4px 8px; border-radius: 6px; background: var(--panel); font-size: 12px; color: var(--muted); }
+
+  .insp { left: calc(var(--W) - var(--I)); top: 88px; width: var(--I); height: calc(var(--H) - 88px); border-left: 1px solid var(--hair); background: var(--panel);
+    padding: 22px 26px; overflow-y: auto; overscroll-behavior: contain; }
+  .meta { display: flex; gap: 12px; font-size: 13px; color: var(--muted); }
+  .insp h1 { margin-top: 6px; font-size: 20px; }
+  .steps { list-style: none; margin-top: 20px; }
+  .steps li { position: relative; padding: 0 0 22px 28px; }
+  .steps li::before { content: ""; position: absolute; left: 5px; top: 14px; bottom: 0; width: 1px; background: var(--rule); }
+  .steps li:last-child::before { display: none; }
+  .dot { position: absolute; left: 0; top: 4px; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--ink); background: var(--ink); }
+  .steps .ahead .dot { background: var(--panel); border: 1.5px dashed var(--faint); }
+  .steps h2 { font-size: 16px; display: flex; gap: 8px; align-items: center; }
+  .steps .ahead h2 { color: var(--muted); font-weight: 500; }
+  .ref { margin-left: auto; font-family: "Plex Mono"; font-size: 12px; color: var(--faint); padding: 2px 5px; border-radius: 4px; font-weight: 400; }
+  .ref.open { background: var(--ink); color: var(--page); }
+  .body { margin-top: 6px; font-size: 13px; color: var(--muted); }
+  .mini { margin-top: 10px; display: grid; grid-template-columns: 70px 1fr 56px; gap: 6px 10px; align-items: center; font-size: 12px; }
+  .mini .b { display: flex; gap: 2px; height: 6px; }
+  .mini .b i { display: block; border-radius: 2px; }
+  /* Expert: exact values as ruled rows */
+  .rows { margin-top: 10px; display: grid; grid-template-columns: 92px 1fr; font-size: 12px; }
+  .rows dt, .rows dd { padding: 6px 0; border-top: 1px solid var(--hair); }
+  .rows dt { color: var(--faint); }
+  .rows dd { color: var(--ink); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .rows .r { margin-left: auto; }
+  .hx { font-family: "Plex Mono"; font-size: 12px; color: var(--muted); display: grid; grid-template-columns: repeat(4, auto); justify-content: start; column-gap: 8px; }
+
+  .peek { width: 380px; z-index: 2; border-radius: 10px; background: var(--raised); border: 1px solid var(--rule); padding: 14px 16px; font-size: 13px; }
+  .peek header { display: flex; align-items: baseline; gap: 8px; }
+  .peek dl { margin-top: 10px; display: grid; grid-template-columns: 92px 1fr; gap: 5px 10px; }
+  .peek dt { color: var(--faint); font-size: 12px; }
+  .peek dd { font-family: "Plex Mono"; font-size: 12px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .peek dd.wrap { white-space: normal; overflow: visible; }
+  .peek footer { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--rule); display: flex; gap: 14px; font-size: 12px; color: var(--muted); align-items: center; }
+
+  .tl { left: 0; top: calc(var(--H) - 176px); width: calc(var(--W) - var(--I)); height: 176px; border-top: 1px solid var(--hair); background: var(--panel); }
+  .keys { position: absolute; left: 0; right: 0; bottom: 0; height: 30px; display: flex; gap: 16px; align-items: center; padding: 0 20px; border-top: 1px solid var(--hair); font-size: 12px; color: var(--faint); white-space: nowrap; overflow: hidden; }
+  .keys span { display: inline-flex; gap: 6px; align-items: center; }
+</style>
+</head>
+<body>
+<main class="frame" id="frame">
+  <header class="abs top">
+    <span class="word">Synergia</span>
+    <span class="faint" style="font-size:13px;white-space:nowrap">Runs&nbsp;&nbsp;/&nbsp;&nbsp;<span class="muted">uc2_ex2_success</span></span>
+    <p class="instr" id="instr"></p>
+    <div class="seg" role="group" aria-label="Detail"><button id="m-explain">Explain</button><button id="m-expert">Expert</button></div>
+    <span class="ok"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="6.6"/><path d="M5 8.2l2 2 4-4.2"/></svg>Goal reached</span>
+  </header>
+  <nav class="abs prog" aria-label="Pipeline stages" id="prog"></nav>
+  <section class="abs stage" aria-label="Stage" id="stage"><img id="img" src="assets/stage-dark-1042.jpg" alt=""><svg id="ov"></svg>
+    <div class="abs hud tnum">Scene at 10.42&#8239;s</div></section>
+  <aside class="abs insp" aria-label="Inspector" id="insp"></aside>
+  <div class="abs peek" role="dialog" aria-label="Record 54" id="peek"></div>
+  <section class="abs tl" aria-label="Timeline" id="tl"></section>
+  <svg class="abs" id="conn" style="left:0;top:0;pointer-events:none;z-index:3" aria-hidden="true"></svg>
+</main>
+<script src="assets/data.js"></script>
+<script src="assets/pose-1042.js"></script>
+<script src="assets/kit.js"></script>
+<script>
+const q = new URLSearchParams(location.search);
+const FW = +q.get("w") || 1440, FH = +q.get("h") || 900, I = FW >= 1366 ? 440 : 400;
+const frame = $("#frame");
+frame.style.setProperty("--W", FW + "px"); frame.style.setProperty("--H", FH + "px"); frame.style.setProperty("--I", I + "px");
+const SW = FW - I, SH = FH - 264;
+const ST = R.stage, PO = window.POSE, T1 = R.tasks.t1, NOW = PO.t;
+
+// hovering "box b on station 2" in the instruction: the same task lights up in every view
+html("#instr", `<span class="faint">Instruction&nbsp;&nbsp;</span><q>put <span class="ph hover">box b on station 2</span>, <span class="ph">cylinder c on station 3</span> and <span class="ph">block a on pickup b</span></q>`);
+
+// pipeline bar; B's per-stage summaries live in the tooltip, not on screen
+const stages = [["Set-up", "3 robots, 3 objects"], ["Instruction", "1 sentence, accepted"], ["Understanding", "3 goals"], ["Decomposition", "3 tasks"],
+  ["Bidding", "9 bids in 2 rounds"], ["Allocation", "2 signed blocks"], ["Execution", "46.16 s"], ["Check", "3 of 3 goals met"]];
+html("#prog", stages.map(([s, sum], i) => `<div class="${s === "Allocation" ? "on" : i < 5 ? "done" : ""}" title="${s}: ${sum}"><i></i><span>${s}</span></div>`).join(""));
+
+// ---- stage: the recorded scene at the playhead (poses from frames.bin.gz), cover-fit -------------
+const s = Math.max(SW / ST.width, SH / ST.height), ox = (SW - ST.width * s) / 2, oy = (SH - ST.height * s) / 2;
+Object.assign($("#img").style, { left: ox + "px", top: oy + "px", width: ST.width * s + "px", height: ST.height * s + "px" });
+$("#img").alt = `The workspace at ${S(NOW)}: R2 at station 2 with box b, R3 at station 3 with cylinder c, R1 waiting.`;
+const at = ([x, y]) => [x * s + ox, y * s + oy];
+const ov = $("#ov"); ov.setAttribute("width", SW); ov.setAttribute("height", SH);
+const P = ST.places, line = (a, b, attrs) => `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" ${attrs}/>`;
+const seg = (a, b, d) => { const L = Math.hypot(b[0]-a[0], b[1]-a[1]), ux = (b[0]-a[0])/L, uy = (b[1]-a[1])/L; return [[a[0]+ux*d, a[1]+uy*d], [b[0]-ux*d, b[1]-uy*d]]; };
+let o = `<defs>${R.robots.map((r) => `<marker id="h${r.id}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="${color(r.id)}"/></marker>`).join("")}</defs>`;
+// planned, dashed. t3 is not drawn: round 2 is allocated at 18.60 s, after the playhead
+{ const [a, b] = seg(at(P.pick_c), at(P.station_3), 20); o += line(a, b, `stroke="${color("R3")}" stroke-width="1.5" stroke-dasharray="7 6" opacity="0.3" marker-end="url(#hR3)"`); }
+{ const r0 = at(ST.robots.R2), pb = at(P.pick_b), s2 = at(P.station_2);
+  o += `<polyline points="${pts([r0, pb, s2])}" fill="none" stroke="${color("R2")}" stroke-width="1.5" stroke-dasharray="7 6" opacity="0.6"/>`; }
+// observed, solid: R2's path so far
+o += `<polyline points="${pts(PO.trail_R2.map(at))}" fill="none" stroke="${color("R2")}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+o += `<polygon points="${pts(ST.rings[T1.dst].map(at))}" fill="color-mix(in oklch, var(--ink) 8%, transparent)" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+const boxAt = at(PO.objects.box_b);
+const tgtAt = at(P[T1.dst]);
+if (Math.hypot(boxAt[0] - tgtAt[0], boxAt[1] - tgtAt[1]) > 30 * s) o += `<circle cx="${boxAt[0]}" cy="${boxAt[1]}" r="${Math.max(12, 22 * s)}" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`;   // on the target, the target ring is enough
+ov.innerHTML = o;
+
+const stage = $("#stage"), add = (h) => { stage.insertAdjacentHTML("beforeend", h); return stage.lastElementChild; };
+const keep = [];   // elements the record peek must never cover
+for (const [n, p] of Object.entries(P)) {
+  const tgt = n === T1.dst, src = n === T1.src;
+  if (tgt) { const ring = ST.rings[n].map(at), lx = Math.min(...ring.map((v) => v[0]));
+    keep.push(add(`<span class="chip on" style="left:${lx - 8}px;top:${at(p)[1]}px;transform:translate(-100%,-50%)">Target: ${placeLabel(n)}</span>`)); continue; }
+  if (n === "station_3") { const ring = ST.rings[n].map(at), rx = Math.max(...ring.map((v) => v[0]));   // R3 stands on the pad's near side
+    add(`<span class="chip dim" style="left:${rx + 8}px;top:${at(p)[1]}px;transform:translate(0,-50%)">${placeLabel(n)}</span>`); continue; }
+  const v = at(p); add(`<span class="chip ${src ? "" : "dim"}" style="left:${v[0]}px;top:${v[1] + 16}px;transform:translateX(-50%)">${placeLabel(n)}</span>`);
+}
+keep.push(add(`<span class="chip" style="left:${boxAt[0] + Math.max(14, 26 * s)}px;top:${boxAt[1]}px;transform:translate(0,-50%);color:var(--ink);font-weight:500">${objLabel("box_b")} <span class="faint" style="font-weight:400">2.5&#8239;kg</span></span>`));
+for (const r of R.robots) {
+  const v = at(PO.robot_labels[r.id]), on = r.id === "R2";
+  const el = add(`<span class="lab ${on ? "" : "dim"}" style="left:${v[0]}px;top:${v[1]}px;--c:${color(r.id)};${on ? "border-color:" + color("R2") : ""}">${shape(r.id, 10)}<b>${r.id}</b><span class="${on ? "muted" : ""}">${r.arm.split(" + ")[0]}</span>${on ? `<span style="padding-left:8px;border-left:1px solid var(--rule);font-weight:500">On t1, ${nf(2).format(NOW)} of 18.58&#8239;s</span>` : ""}</span>`);
+  if (on) keep.push(el);
+}
+
+// ---- inspector: Explain (sentences) or Expert (exact values, ruled rows) ---------------------------
+const best = round1.ranking[0], next = round1.runner_up, max = next.energy_J;
+const bid = (t, r) => round1.bids.find((b) => b.task === t && b.robot === r);
+const bar = (rank) => `<span class="b" style="width:${rank.energy_J / max * 100}%">${Object.entries(rank.assignment).map(([t, r]) => `<i style="flex:${bid(t, r).energy_J} 0 0;background:${color(r)}"></i>`).join("")}</span>`;
+const who = (id) => `${shape(id, 8)} ${id}`;
+const plan = (a) => Object.entries(a).map(([t, r]) => `${t} ${who(r)}`).join(", ");
+const j3 = (v) => `${nf(3).format(v)} J`;
+const sig = (id) => { const g = group4(commit.endorsements[id]); return `${g[0]} ${g[1]} … ${g.at(-1)}`; };
+const r1 = round1.bids.find((b) => b.robot === "R1" && b.task === "t1");
+function inspector(mode) {
+  const ex = mode === "expert";
+  return `<div class="meta"><span>Task t1</span><span class="faint">Round 1</span></div>
+  <h1>Move box b from pickup b to station 2</h1>
+  <ol class="steps">
+    <li><span class="dot"></span><h2>Awarded to ${shape("R2", 11)}<span style="color:${color("R2")}">R2</span><a class="ref" href="#">#${commit.seq}</a></h2>
+      ${ex ? "" : `<p class="body">Both front-runners start 2 tasks, so total predicted energy decides. R2's plan needs <span style="color:var(--ink)" class="tnum">${J(best.energy_J)}</span>, ${J(next.energy_J - best.energy_J)} less than the next best.</p>`}
+      <div class="mini"><span class="muted">This plan</span>${bar(best)}<span class="tnum">${J(best.energy_J)}</span><span class="faint">Next best</span>${bar(next)}<span class="tnum muted">${J(next.energy_J)}</span></div>
+      ${ex ? `<dl class="rows">
+        <dt>Criterion</dt><dd>Total predicted energy<span class="r faint">tasks tie, 2 = 2</span></dd>
+        <dt>This plan</dt><dd>${plan(best.assignment)}<span class="r tnum">${j3(best.energy_J)}</span></dd>
+        <dt>Next best</dt><dd>${plan(next.assignment)}<span class="r tnum">${j3(next.energy_J)}</span></dd>
+        <dt>Margin</dt><dd class="tnum">${j3(next.energy_J - best.energy_J)}<span class="r faint">predicted, uncalibrated</span></dd>
+        <dt>Bids</dt><dd>${who("R2")} <a class="ref" style="margin:0" href="#">#41</a> ${who("R3")} <a class="ref" style="margin:0" href="#">#45</a></dd>
+        <dt>R1 excluded</dt><dd>${r1.reason}<a class="ref" href="#">#43</a></dd></dl>`
+      : `<p class="body" style="display:flex;gap:6px;align-items:center;margin-top:10px">${shape("R1", 9)}R1 could not bid: carries 0.75&#8239;kg, needs 3.125&#8239;kg<a class="ref" href="#">#43</a></p>`}</li>
+    <li><span class="dot"></span><h2>Signed by all 3 robots<a class="ref open" href="#" id="peekref">#${commit.seq}</a></h2>
+      ${ex ? `<dl class="rows">
+        <dt>Block 0</dt><dd><span class="hx">${group4(commit.hash).map((g) => `<span>${g}</span>`).join("")}</span></dd>
+        <dt>Previous</dt><dd class="mono faint" style="font-size:12px">genesis (0000 … 0000)</dd>
+        ${["R1", "R2", "R3"].map((id) => `<dt>${who(id)}</dt><dd class="mono" style="font-size:12px">${sig(id)}<a class="ref" href="#">#${commit.endorse_seqs[id]}</a></dd>`).join("")}
+        <dt>Re-derived</dt><dd>Python, from the signed bids: matches</dd></dl>`
+      : `<p class="body">Ledger block 0, ${R.robots.map((r) => who(r.id)).join(", ")} signed. Python re-derived the award: it matches.</p>`}</li>
+    <li class="ahead"><span class="dot"></span><h2>Goal check, ahead</h2>
+      <p class="body">The evaluator reports at 18.58&#8239;s. Press <span class="kbd">→</span> to jump to the next event.</p>
+      ${ex ? `<dl class="rows"><dt>Next event</dt><dd>t1 done, ${who("R2")}, 18.58&#8239;s<a class="ref" href="#">#66</a></dd><dt>Goal atom</dt><dd class="mono" style="font-size:12px">at(box_b, station_2)</dd></dl>` : ""}</li>
+  </ol>`;
+}
+
+// ---- record peek: beside the inspector, never over what is selected ---------------------------------
+function peek(mode) {
+  const h = group4(commit.hash);
+  return `<header><b style="font-weight:600">Record 54</b><span class="faint">Ledger commit, round 1, at 0.00&#8239;s</span></header>
+  <dl><dt>Block</dt><dd>${commit.index}</dd><dt>Hash</dt><dd class="${mode === "expert" ? "wrap" : ""}">${mode === "expert" ? h.join(" ") : `${h.slice(0, 4).join(" ")} … ${h.at(-1)}`}</dd>
+  <dt>Previous</dt><dd>genesis</dd><dt>Award hash</dt><dd>${group4(commit.award_hash).slice(0, 4).join(" ")} …</dd><dt>Bids digest</dt><dd>${group4(commit.bids_digest).slice(0, 4).join(" ")} …</dd>
+  <dt>Signers</dt><dd>R1 #49, R2 #51, R3 #47</dd></dl>
+  <footer><span>‹ #53</span><span>#55 ›</span><span style="margin-left:auto">Copy</span><span>Open in records</span><span class="kbd">Esc</span></footer>`;
+}
+function placePeek() {
+  const F = frame.getBoundingClientRect(), rel = (r) => ({ l: r.left - F.left, t: r.top - F.top, r: r.right - F.left, b: r.bottom - F.top });
+  const link = rel($("#peekref").getBoundingClientRect()), pk = $("#peek"), H = pk.offsetHeight, W = 380, M = 12;
+  const avoid = [...keep, ...stage.querySelectorAll(".chip, .lab"), $(".hud")].map((e) => rel(e.getBoundingClientRect()));   // every scene label; the selected ones are in keep
+  const hit = (b) => avoid.some((a) => !(b.r + M <= a.l || b.l - M >= a.r || b.b + M <= a.t || b.t - M >= a.b));
+  const top0 = 88 + 12, top1 = 88 + SH - H - 12, want = Math.min(Math.max(link.t - 14, top0), top1);
+  let best = null;   // right-aligned to the stage edge first, then left-aligned; nearest free top to the link
+  search: for (const left of [SW - W - 14, 14]) for (let d = 0; d <= SH; d += 4) for (const t of [want - d, want + d]) {
+    if (t < top0 || t > top1) continue;
+    const b = { l: left, t, r: left + W, b: t + H };
+    if (!hit(b)) { best = b; break search; }
+  }
+  best ||= { l: SW - W - 14, t: want, r: SW - 14, b: want + H };
+  Object.assign(pk.style, { left: best.l + "px", top: best.t + "px" });
+  // connector: from the peek's right edge to the #54 link, with an elbow when they are not level
+  const dot = rel($("#peekref").closest("li").querySelector(".dot").getBoundingClientRect());
+  const y1 = (dot.t + dot.b) / 2, y0 = Math.min(Math.max(y1, best.t + 18), best.b - 18), mx = SW + 10;
+  const c = $("#conn"); c.setAttribute("width", FW); c.setAttribute("height", FH);
+  c.innerHTML = `<path d="M${best.r} ${y0} H${mx} V${y1} H${dot.l - 3}" fill="none" stroke="var(--ink)" stroke-opacity="0.55" stroke-dasharray="2 3"/>`;
+}
+function setMode(mode) {
+  html("#insp", inspector(mode)); html("#peek", peek(mode));
+  $("#m-explain").setAttribute("aria-pressed", String(mode !== "expert")); $("#m-expert").setAttribute("aria-pressed", String(mode === "expert"));
+  placePeek();
+}
+$("#m-explain").onclick = () => setMode("explain"); $("#m-expert").onclick = () => setMode("expert");
+
+// ---- timeline: same hover, playhead at the recorded time; dimmed text stays ≥ 4.5:1 -------------
+const X0 = 92, TW = SW - X0 - 28, x = (t) => X0 + (t / R.duration_s) * TW, sp = spans();
+let t = `<svg width="${SW}" height="146" viewBox="0 0 ${SW} 146">
+  <g transform="translate(20,22)"><circle r="13" cx="13" fill="var(--ink)"/><path d="M9.5 -6v12M16.5 -6v12" stroke="var(--page)" stroke-width="2.4"/></g>
+  <text x="52" y="27" font-size="16" font-weight="500" fill="var(--ink)" class="tnum">${nf(2).format(NOW)}</text><text x="100" y="27" font-size="13" fill="var(--faint)">/ 46.16 s</text>
+  <text x="${SW - 20}" y="27" font-size="12" fill="var(--faint)" text-anchor="end">2 rounds, 17 messages</text>`;
+for (const rd of R.rounds) t += `<line x1="${x(rd.t)}" y1="44" x2="${x(rd.t)}" y2="126" stroke="var(--muted)" stroke-opacity="0.4"/><text x="${x(rd.t) + (rd.t ? -6 : 6)}" y="56" font-size="12" fill="var(--muted)" text-anchor="${rd.t ? "end" : "start"}">Round ${rd.round}</text>`;
+R.robots.forEach((r, i) => { const y = 66 + i * 20, on = r.id === "R2";
+  t += `<g transform="translate(20,${y + 4})"><g opacity="${on ? 1 : 0.45}">${shape(r.id, 9)}</g><text x="14" y="9" font-size="12" font-weight="600" fill="${on ? color(r.id) : "var(--faint)"}">${r.id}</text></g>`;
+  for (const sp1 of sp.filter((v) => v.robot === r.id)) { const sel = sp1.task === "t1";
+    t += `<rect x="${x(sp1.t0)}" y="${y}" width="${x(sp1.t1) - x(sp1.t0) - 2}" height="17" rx="4" fill="${sel ? color(r.id) : `color-mix(in oklch, ${color(r.id)} 12%, var(--panel))`}" ${sel ? 'stroke="var(--ink)" stroke-width="1.5"' : ""}/>
+      <text x="${x(sp1.t0) + 8}" y="${y + 12.5}" font-size="12" font-weight="500" fill="${sel ? "var(--page)" : "var(--faint)"}">${sp1.task}<tspan dx="6" font-weight="400">${objLabel(R.tasks[sp1.task].object)} to ${placeLabel(R.tasks[sp1.task].dst)}</tspan></text>`; } });
+t += [5,10,15,20,25,30,35,40,45].map((v) => `<text x="${x(v)}" y="140" font-size="12" fill="var(--faint)" text-anchor="middle">${v} s</text>`).join("");
+t += `<line x1="${x(NOW)}" y1="40" x2="${x(NOW)}" y2="128" stroke="var(--ink)" stroke-width="2"/><circle cx="${x(NOW)}" cy="40" r="4" fill="var(--ink)"/></svg>`;
+html("#tl", t + `<div class="keys"><span><span class="kbd">Space</span>play</span><span><span class="kbd">←</span><span class="kbd">→</span>event</span><span><span class="kbd">⇧</span><span class="kbd">←</span><span class="kbd">→</span>round</span><span><span class="kbd">1</span>–<span class="kbd">8</span>stage</span><span><span class="kbd">⌘K</span>jump to anything</span><span style="margin-left:auto"><span class="kbd">?</span>all shortcuts</span></div>`);
+
+setMode(q.get("mode") === "expert" ? "expert" : "explain");
+</script>
+</body>
+</html>

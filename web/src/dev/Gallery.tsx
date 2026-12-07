@@ -1,19 +1,27 @@
 import type { ReactNode } from "react";
 import { contrast, parseOklch } from "@/design/color";
-import { AwardInspectorMock } from "./AwardInspectorMock";
+import { seconds } from "@/lib/format";
 import { data } from "./data";
-import type { Question } from "./inspector/Inspector";
+import { MissionMock } from "./mission/MissionMock";
 
 // /dev/gallery (plan §5.5): every designed state of every panel lands here as it is built. Phase 0 holds the
-// tokens and the award-inspector mock. ?frame=<theme>-<question> renders one frame alone at 0,0, for
-// screenshots at exactly 1280×720.
+// tokens and the mission view in direction C at the Allocation stage. ?frame=<id> renders one frame alone at
+// 0,0 for screenshots, e.g. ?frame=dark-1440 or ?frame=dark-1440-expert.
 
-const FRAMES: { theme: "dark" | "light"; question: Question; caption: string }[] = [
-  { theme: "dark", question: "why", caption: "Dark, “Who got it, and why?” open (the default)" },
-  { theme: "light", question: "why", caption: "Light, “Who got it, and why?” open" },
-  { theme: "dark", question: "signed", caption: "Dark, “What did the peers agree to?” open" },
-  { theme: "light", question: "outcome", caption: "Light, “Did the physical action achieve the goal?” open" },
+const FRAMES: {
+  theme: "dark" | "light";
+  width: number;
+  height: number;
+  mode: "explain" | "expert";
+  caption: string;
+}[] = [
+  { theme: "dark", width: 1440, height: 900, mode: "explain", caption: "Laptop, 1440 × 900, dark" },
+  { theme: "light", width: 1440, height: 900, mode: "explain", caption: "Laptop, 1440 × 900, light" },
+  { theme: "dark", width: 1280, height: 800, mode: "explain", caption: "Small laptop, 1280 × 800, dark" },
+  { theme: "dark", width: 1440, height: 900, mode: "expert", caption: "Laptop, 1440 × 900, dark, Expert" },
 ];
+const frameId = (f: (typeof FRAMES)[number]) =>
+  `${f.theme}-${f.width}${f.mode === "expert" ? "-expert" : ""}`;
 
 const SURFACES = ["--surface-page", "--surface-panel", "--surface-raised"] as const;
 const INKS = ["--ink", "--ink-muted", "--ink-faint"] as const;
@@ -81,36 +89,37 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
 }
 
 export function Gallery() {
-  const params = new URLSearchParams(window.location.search);
-  const only = params.get("frame");
-  if (only) {
-    const [theme, question] = only.split("-") as ["dark" | "light", Question];
-    return <AwardInspectorMock theme={theme} question={question} />;
-  }
+  const only = new URLSearchParams(window.location.search).get("frame");
+  const solo = FRAMES.find((f) => frameId(f) === only);
+  if (solo)
+    return <MissionMock theme={solo.theme} width={solo.width} height={solo.height} initialMode={solo.mode} />;
   return (
-    <main className="min-h-screen p-8">
+    <main className="min-h-dvh p-8">
       <h1 className="text-2xl font-semibold">Design gallery</h1>
-      <p className="mt-2 max-w-[80ch] text-muted">
-        The award-inspector mock at 1280×720, filled with the committed <code>{data.source.fixture}</code>{" "}
-        fixture run (“{data.source.text}”). Task {data.selected_task} is selected and the cursor is at 0.00 s.
-        Links, buttons and the timeline are inert.
+      <p className="mt-2 max-w-[72ch] text-muted text-pretty">
+        The mission view in direction C at the Allocation stage, filled with the committed{" "}
+        <code>{data.source.fixture}</code> run at the recorded playhead, {seconds(data.stage.t)}. Task{" "}
+        {data.selected_task} is selected and its linked-hover state is shown frozen: its phrase in the
+        instruction, its object, target and robot on the stage, and its span in the timeline. The record peek
+        is open on the commit. The stage is a MuJoCo render posed from the recording; Phase 2 replaces it with
+        the live three.js stage. The Explain/Expert switch and the peek work; other controls are inert.
       </p>
+      {FRAMES.map((f) => (
+        <Block key={frameId(f)} title={f.caption}>
+          <a className="text-sm text-muted underline" href={`?frame=${frameId(f)}`}>
+            Open this frame alone
+          </a>
+          <div className="mt-2 w-fit overflow-hidden rounded-[var(--radius-panel)] border border-rule">
+            <MissionMock theme={f.theme} width={f.width} height={f.height} initialMode={f.mode} />
+          </div>
+        </Block>
+      ))}
       <Block title="Tokens">
-        <div className="grid max-w-[1280px] grid-cols-2 gap-4">
+        <div className="grid max-w-[1440px] grid-cols-2 gap-4">
           <Swatches theme="dark" />
           <Swatches theme="light" />
         </div>
       </Block>
-      {FRAMES.map((f) => (
-        <Block key={`${f.theme}-${f.question}`} title={f.caption}>
-          <a className="text-sm text-muted underline" href={`?frame=${f.theme}-${f.question}`}>
-            Open this frame alone
-          </a>
-          <div className="mt-2 w-fit rounded-[var(--radius-panel)] border border-rule">
-            <AwardInspectorMock theme={f.theme} question={f.question} />
-          </div>
-        </Block>
-      ))}
     </main>
   );
 }

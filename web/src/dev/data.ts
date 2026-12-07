@@ -96,6 +96,7 @@ export interface InspectorData {
     atoms: Record<string, boolean>;
     details: Record<string, string>;
     goal_of: Record<string, string>;
+    distance_cm: Record<string, number | null>;
     seq: number;
   };
   metrics: {
@@ -109,6 +110,25 @@ export interface InspectorData {
   duration_s: number;
   verification: { python_verify: string; ledger_check: string };
   selected_task: string;
+  stage: Stage;
+}
+
+export type Pt = [number, number];
+
+/** A MuJoCo still of the recorded scene at time `t` (poses from frames.bin.gz) and the overlay anchors projected
+ *  through its camera, in image pixels. `objects`, `robots`, `robot_labels` and `trails` are at `t`; `starts` at 0. */
+export interface Stage {
+  width: number;
+  height: number;
+  t: number;
+  images: { dark: string; light: string };
+  places: Record<string, Pt>;
+  rings: Record<string, Pt[]>;
+  starts: Record<string, Pt>;
+  objects: Record<string, Pt>;
+  robots: Record<string, Pt>;
+  robot_labels: Record<string, Pt>;
+  trails: Record<string, Pt[]>;
 }
 
 export const data = raw as unknown as InspectorData;
@@ -151,3 +171,28 @@ export const startEvent = (taskId: string): TaskEvent | undefined =>
 /** "t1 → R2, t2 → R3", in task order. */
 export const assignmentPairs = (a: Assignment): [string, string][] =>
   Object.entries(a).sort(([x], [y]) => x.localeCompare(y, "en", { numeric: true }));
+
+export const placeLabel = (id: string) => data.places[id]?.label ?? id;
+export const objectLabel = (id: string) => data.objects[id]?.label ?? id;
+
+/** One span per started task, from its start event to its done/failed event (or the end of the run). */
+export const spans = () =>
+  data.events
+    .filter((e) => e.event === "start")
+    .map((s) => ({ robot: s.robot, task: s.task, t0: s.t, t1: outcomeEvent(s.task)?.t ?? data.duration_s }));
+
+/** Where a task stands at time `t`: not yet allocated, allocated and running, or finished. */
+export function taskPhase(id: string, t: number): "future" | "active" | "done" {
+  if (awardOf(id).round.t > t) return "future";
+  const end = outcomeEvent(id);
+  return end && end.t <= t ? "done" : "active";
+}
+
+/** Message counts per recorded instant, in time order (plan §5.4: equal-t bursts read as counts). */
+export const messageInstants = () =>
+  Object.entries(data.message_ticks)
+    .map(([t, byType]) => ({ t: Number(t), byType, n: Object.values(byType).reduce((a, b) => a + b, 0) }))
+    .sort((a, b) => a.t - b.t);
+
+/** "dcdb 5bc7 cbb5 …": hashes and signatures in 4-character groups. */
+export const group4 = (hex: string) => hex.match(/.{1,4}/g) ?? [];
