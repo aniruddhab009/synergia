@@ -112,6 +112,46 @@ test("flow 1: set up a session, send an instruction, watch the mission, then che
   await expect(page.getByRole("complementary", { name: "Instruction" })).toContainText(TEXT);
 });
 
+test("a live mission in 3D: when it ends and the stage moves to the recording's scene, it stays 3D", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const live = await mockLive(page, {
+    session: null,
+    onMission: () => ({ mission: 1, run_id: RUN, confirm: false }),
+  });
+  // the session's scene is the recording's (the same model), so the stage draws in 3D while live too
+  await page.route("**/api/session/scene", async (route) => {
+    const url = route.request().url().replace("/api/session/scene", `/api/runs/${RUN}/scene`);
+    await route.fulfill({ response: await route.fetch({ url }) });
+  });
+  await page.goto("/mission");
+  await page.getByRole("button", { name: /Mixed team: block, box and cylinder/ }).click();
+  await page
+    .getByRole("complementary", { name: "Team and start" })
+    .getByRole("button", { name: "Start the session" })
+    .click();
+  await expect.poll(() => live.session).not.toBeNull();
+  live.say({ kind: "session", session_epoch: epoch, status: "idle" });
+  const box = page.getByLabel("What should the robots do?");
+  await box.fill(TEXT);
+  await box.press("Enter");
+  await expect.poll(() => live.sent.at(-1)?.body).toMatchObject({ text: TEXT });
+
+  live.session = { ...live.session, busy: true, run_id: RUN };
+  live.say({ kind: "run", run_id: RUN, session_epoch: epoch });
+  stream(live, 0, 40);
+  const stage3d = page.locator('[data-stage3d="ready"]');
+  await expect(stage3d).toBeVisible({ timeout: 60_000 });
+  stream(live, 40, LAST);
+  finish(live);
+  await expect(page.getByRole("button", { name: "New instruction" })).toBeVisible();
+  // react-three-fiber forces the old canvas's context lost once it is gone: that is not a failure
+  await page.waitForTimeout(1500);
+  await expect(page.getByText(/3D unavailable/)).toHaveCount(0);
+  await expect(stage3d).toBeVisible({ timeout: 30_000 });
+});
+
 test("flow 2: a mission that asks shows what it understood; confirming reruns exactly it", async ({
   page,
 }) => {
