@@ -59,12 +59,21 @@ def _msg(**fields: Any) -> str:
     return json.dumps(fields, separators=(",", ":"))
 
 
+# A robot with a task but between skill phases (just given it, or just done with it) says so by its state: a
+# robot with a task always has words for what it is doing.
+_BETWEEN = {"idle": "about to start", "running": "starting the task", "done": "finished the task",
+            "failed": "stopped: the task failed"}
+
+
 def robots_now(doing: dict) -> dict:
     """Each robot's task and step in words, from the session's {robot: {state, task, phase}} (WsRobots)."""
     from synergia.ui.explain import phase_text
-    return {r: {"task": v.get("task") or None,
-                "doing": phase_text(v.get("phase")) or None if v.get("task") else None}
-            for r, v in sorted(doing.items())}
+
+    def words(v: dict) -> str | None:
+        if not v.get("task"):
+            return None
+        return phase_text(v.get("phase")) or _BETWEEN.get(str(v.get("state")), "working on it")
+    return {r: {"task": v.get("task") or None, "doing": words(v)} for r, v in sorted(doing.items())}
 
 
 class Client:

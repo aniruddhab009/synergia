@@ -418,3 +418,17 @@ def test_a_failing_listener_never_changes_or_stops_a_recording(tmp_path):
     n = len((d / "events.ndjson").read_text().splitlines()) - 1
     assert seen[0] == "run" and seen[-1] == "end" and seen.count("record") == n
     assert decode_frames(gzip.decompress((d / "frames.bin.gz").read_bytes()))[0].epoch == 9
+
+
+def test_a_robot_with_a_task_always_says_what_it_is_doing():
+    """Between skill phases (just given its task, or just done with it) a robot's state gives the words; one
+    without a task says nothing."""
+    from synergia.api.hub import robots_now
+    now = robots_now({"R1": {"state": "running", "task": "t1", "phase": None},
+                      "R2": {"state": "done", "task": "t2", "phase": ""},
+                      "R3": {"state": "running", "task": "t3", "phase": "close"},
+                      "R4": {"state": "idle", "task": None, "phase": None}})
+    assert now == {"R1": {"task": "t1", "doing": "starting the task"},
+                   "R2": {"task": "t2", "doing": "finished the task"},
+                   "R3": {"task": "t3", "doing": "grasping"},
+                   "R4": {"task": None, "doing": None}}
