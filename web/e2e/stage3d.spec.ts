@@ -5,6 +5,10 @@ import landmarks from "../../tests/fixtures/scene/uc2_ex2_landmarks.json" with {
 // The 3D stage (plan v2.1, Phase 2) on the committed fixture, through the real API and a real WebGL context
 // (SwiftShader in CI). The geometry check reads node matrices from the page (plan §3.3).
 
+// A first 3D open exports the scene on the server and draws in software on CI: open3d allows it 60 s,
+// so the tests here get 90 s rather than the default 30 (which cut that allowance short on CI)
+test.describe.configure({ timeout: 90_000 });
+
 const inspector = (page: Page) => page.getByRole("complementary", { name: "Inspector" });
 const stage = (page: Page) => page.getByRole("region", { name: "Stage" });
 
