@@ -125,7 +125,9 @@ test("keyboard only: choose a task, open its record, close it, and jump to the o
 });
 
 test("the mission view: peek placement, message counts, Expert, and axe", async ({ page }) => {
-  await openRun(page, "/runs/uc2_ex2_success?seq=58&t=10.42&task=t1&rec=54");
+  // in 2D: the routes and their labels are the plan's, and two axe passes over the software-rendered 3D stage
+  // took this test to 27 s of its 30
+  await openRun(page, "/runs/uc2_ex2_success?plan=2d&seq=58&t=10.42&task=t1&rec=54");
   const peek = page.getByRole("dialog", { name: "Record 54" });
   await expect(peek).toBeVisible();
   const overlaps = await page.evaluate(() => {
