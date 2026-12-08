@@ -13,7 +13,7 @@
 - The browser checks a run's stored bytes itself (signatures, hash chain, award re-derived), beside Python's verifier through `POST /api/verify`. An award can be forged in an in-memory copy, and both say where it fails.
 - Report figures (E): the task graph, an allocation, the plan from above or a 3D still, at print size with a legibility check, as SVG, PDF or PNG. A light theme for bright rooms and printed figures.
 - ⌘K / Ctrl+K opens every command and run; the runs drawer switches runs from the mission view. `--replay-only` serves runs without building a world.
-- `/compare` puts two runs side by side after an admission check: controlled only when the one declared change is the only difference. `run.json` now records `evaluator_version`.
+- `/compare` puts two runs side by side after an admission check (the recording conditions, the task graph and the goal): controlled only when the one declared change is the only difference. `run.json` now records `evaluator_version`.
 
 **Live missions** (Phase 3).
 - `/ws` streams a session's records and poses; `/api/session` and `/api/missions` start a session and send instructions, with idempotency keys, a confirmation step for instructions understood only in part, and resync after a dropped connection.
