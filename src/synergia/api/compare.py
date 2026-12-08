@@ -12,6 +12,7 @@ runs, over the tasks both runs awarded in it.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from collections import Counter
@@ -27,6 +28,7 @@ ADMISSION: list[tuple[str, str]] = [
     ("scene_hash", "Workspace"),
     ("model_hash", "Compiled model"),
     ("graph_hash", "Task graph"),
+    ("goal_hash", "Goal"),
     ("team", "Team"),
     ("shuffle_seed", "Message shuffle seed"),
     ("max_sim_s", "Mission deadline"),
@@ -63,6 +65,19 @@ def show(field: str, v: Any) -> str | None:
 
 # a team change rewrites the workspace file and the compiled model, which both include the robots
 FOLLOW_TEAM = ("scene_hash", "model_hash")
+# a new task graph comes from a new instruction, which may also set a new goal
+FOLLOW_GRAPH = ("goal_hash",)
+
+
+def goal_hash(view: dict) -> str | None:
+    """The goal the run was judged by, as a hash of its atoms in a canonical order (None: not recorded). The task
+    graph alone does not fix it: two instructions can give the same tasks and still differ in what counts as done
+    (one also asking for a place to be left empty, say), and the comparison shows goals met and success."""
+    goal = (view.get("understanding") or {}).get("goal")
+    if not goal:
+        return None
+    atoms = sorted(json.dumps([a.get("pred"), a.get("args") or []], separators=(",", ":")) for a in goal)
+    return hashlib.sha256("\n".join(atoms).encode()).hexdigest()
 
 
 def _docked(scene: dict) -> bool:
@@ -96,9 +111,12 @@ def admission(a: dict, b: dict, intervention: str | None, scene_a: dict | None =
               scene_b: dict | None = None) -> tuple[list[dict], str, list[str], str]:
     """The admission table, the kind of comparison, the fields that make it exploratory, and why in words.
     With a declared team change, the workspace and model hashes may differ only when the two workspace files
-    differ as the team change makes them (follows_team): then those differences follow from the team alone."""
+    differ as the team change makes them (follows_team): then those differences follow from the team alone. With
+    a declared change of task graph, the goal may differ with it (both come from the instruction)."""
     rows, blocking = [], []
     same_but_team = intervention == "team" and follows_team(scene_a, scene_b)
+    new_graph = intervention == "graph_hash" and None not in (a.get("graph_hash"), b.get("graph_hash")) \
+        and a.get("graph_hash") != b.get("graph_hash")
     for field, label in ADMISSION:
         va, vb = a.get(field), b.get(field)
         if va is None or vb is None:
@@ -107,7 +125,7 @@ def admission(a: dict, b: dict, intervention: str | None, scene_a: dict | None =
             status = "same"
         elif field == intervention:
             status = "intervention"
-        elif same_but_team and field in FOLLOW_TEAM:
+        elif (same_but_team and field in FOLLOW_TEAM) or (new_graph and field in FOLLOW_GRAPH):
             status = "follows"
         else:
             status = "differs"
@@ -118,9 +136,11 @@ def admission(a: dict, b: dict, intervention: str | None, scene_a: dict | None =
     if not blocking:
         if intervention:
             row = next(r for r in rows if r["field"] == intervention)
-            follows = [label[r["field"]].lower() for r in rows if r["status"] == "follows"]
-            after = (f" The {' and the '.join(follows)} differ only because they include the team."
-                     if follows else "")
+            follows = [r["field"] for r in rows if r["status"] == "follows"]
+            team = [label[f].lower() for f in follows if f in FOLLOW_TEAM]
+            after = (f" The {' and the '.join(team)} differ only because they include the team." if team else "")
+            if any(f in FOLLOW_GRAPH for f in follows):
+                after += " The goal differs with it: both come from the instruction."
             return rows, "controlled", [], (f"One declared change, {label[intervention].lower()}: "
                                              f"{row['a']} → {row['b']}. Everything else the check reads matches."
                                              + after)
@@ -193,6 +213,8 @@ def facts(run_dir: Path, view: dict) -> dict:
 def compare(dir_a: Path, dir_b: Path, intervention: str | None = None) -> dict:
     run_a, run_b = _json(dir_a / "run.json") or {}, _json(dir_b / "run.json") or {}
     view_a, view_b = run_view(dir_a), run_view(dir_b)
+    # the goal is not in run.json: it is read from the recording, as the goal view shows it
+    run_a, run_b = {**run_a, "goal_hash": goal_hash(view_a)}, {**run_b, "goal_hash": goal_hash(view_b)}
     rows, kind, blocking, reason = admission(run_a, run_b, intervention, _json(dir_a / "scene.json"),
                                              _json(dir_b / "scene.json"))
     fa, fb = facts(dir_a, view_a), facts(dir_b, view_b)

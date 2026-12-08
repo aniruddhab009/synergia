@@ -4058,7 +4058,7 @@
             }
           },
           {
-            "description": "The one field declared to differ: one of scene_hash, model_hash, graph_hash, team, shuffle_seed, max_sim_s, timestep, control_dt, catalogue_version, energy_model, evaluator_version, git_rev.",
+            "description": "The one field declared to differ: one of scene_hash, model_hash, graph_hash, goal_hash, team, shuffle_seed, max_sim_s, timestep, control_dt, catalogue_version, energy_model, evaluator_version, git_rev.",
             "in": "query",
             "name": "intervention",
             "required": false,
@@ -4071,7 +4071,7 @@
                   "type": "null"
                 }
               ],
-              "description": "The one field declared to differ: one of scene_hash, model_hash, graph_hash, team, shuffle_seed, max_sim_s, timestep, control_dt, catalogue_version, energy_model, evaluator_version, git_rev.",
+              "description": "The one field declared to differ: one of scene_hash, model_hash, graph_hash, goal_hash, team, shuffle_seed, max_sim_s, timestep, control_dt, catalogue_version, energy_model, evaluator_version, git_rev.",
               "title": "Intervention"
             }
           }

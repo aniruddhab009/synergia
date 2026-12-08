@@ -701,7 +701,7 @@ Items 5 and 10 hash canonical JSON of strings, integers and null only. That need
 Required by Workbench §3.1 and §3.6 [source].
 
 - **Admission check:**
-  - must match: `scene_hash`, `model_hash`, `graph_hash`, team, `shuffle_seed`, `max_sim_s`, `timestep`, `control_dt`, `catalogue_version`, `energy_model`, evaluator version;
+  - must match: `scene_hash`, `model_hash`, `graph_hash`, the goal (its atoms, hashed: two instructions can give the same task graph and still differ in what counts as done), team, `shuffle_seed`, `max_sim_s`, `timestep`, `control_dt`, `catalogue_version`, `energy_model`, evaluator version;
   - `git_rev` must match, unless it is the declared intervention;
   - the user names the intervention, and only it may differ.
 - If anything else differs or is missing, the view is labelled **"Exploratory comparison"** and lists the mismatched or absent fields.

@@ -38,7 +38,7 @@ test("the matched pair: a controlled comparison of its one declared change", asy
   await expect(check).not.toHaveAttribute("open", "");
   await check.locator("summary").click();
   await expect(field(page, "shuffle_seed")).toHaveAttribute("data-status", "intervention");
-  await expect(page.locator('tr[data-field][data-status="same"]')).toHaveCount(11);
+  await expect(page.locator('tr[data-field][data-status="same"]')).toHaveCount(12);
   await axe(page);
 });
 
