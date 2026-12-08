@@ -901,7 +901,7 @@ Estimates are developer-days [proposal]. With three people working in parallel a
 ### Phase 4: Verification, figures, comparison (4.5 days)
 
 - [x] Browser verification by message type over stored bytes (§9.3), `canonical-int.ts`, `/api/verify` same-bytes, the tamper demonstration, the three verdicts (Phase 4A). *Optional stretch:* `pyjson.ts` for legacy message and graph checks, shipped only if byte-exact on every fixture (not attempted: legacy messages and graphs stay "checked by Python only").
-- [ ] Figure export (§8) + the insertion test in the report template.
+- [x] Figure export (§8) + the insertion test in the report template. *(Phase 4B: "Export figure" (E) for the task graph, a round's allocation, the 2D plan and a 3D still; SVG with Plex embedded and PDF at 8.5 or 17.5 cm, PNG at 2× or 4×; a light-theme switch in every top bar. The report template is not in the repository, so the insertion test stands in for it: `web/e2e/figures.spec.ts` checks every figure as it prints (labels ≥ 7 pt, nothing clipped, robot markers, no missing glyph) and sets them into an A4 proof at final width, `web/test-results/figures/proof.pdf`.)*
 - [ ] Runs drawer, ⌘K "Open run…", `--replay-only`.
 - [ ] Run comparison (§10) on a matched fixture pair (two `shuffle_seed`s as a placeholder intervention) and a mismatched pair.
 - [ ] **Exit:**

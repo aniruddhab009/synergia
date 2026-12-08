@@ -64,6 +64,14 @@ jobs:
           git diff --exit-code -- openapi.json src/api/schema.d.ts
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm run e2e
+      # flow 8's A4 proof: every report figure at its final width, for a person to read at 100% (plan §8.3)
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: figure-proof
+          path: web/test-results/figures/
+          if-no-files-found: ignore
+          retention-days: 30
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

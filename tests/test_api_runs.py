@@ -140,6 +140,28 @@ def test_the_task_graph_is_class_based_dot(client):
     assert not re.search(r"#[0-9a-fA-F]{6}", dot)              # theme-neutral: the browser styles by class
 
 
+def test_each_round_has_a_class_based_allocation_graph(client):
+    rounds = client.get("/api/runs/uc2_ex2_success").json()["rounds"]
+    final = rounds[-1]
+    dot = final["allocation_dot"]
+    assert dot.startswith("digraph") and not re.search(r"#[0-9a-fA-F]{6}", dot)
+    # every participant is a robot node, every bid an edge, the award marked `won` on its edge and its task
+    for r in final["participants"]:
+        assert f'id="robot-{r}", class="robot {r}"' in dot
+    feasible = [b for b in final["bids"] if b["feasible"]]
+    assert dot.count('class="bid ') == len(feasible) > 0
+    for task, robot in final["assignment"].items():
+        assert f'id="bid-{robot}-{task}", class="bid {robot} {task} won"' in dot
+        assert f'class="task {task} awarded {robot}"' in dot
+    assert dot.count(" won\"") == len(final["assignment"])
+
+
+def test_a_round_without_bids_has_no_allocation_graph(client):
+    for rid in sorted(INDEX):
+        for rd in client.get(f"/api/runs/{rid}").json()["rounds"]:
+            assert (rd["allocation_dot"] is None) == (not rd["bids"]), (rid, rd["round"])
+
+
 def test_events_page_from_since_and_through_a_torn_line(client):
     page = client.get("/api/runs/uc2_ex2_success/events", params={"since": 90}).json()
     assert [r["seq"] for r in page["records"]] == list(range(91, 98))

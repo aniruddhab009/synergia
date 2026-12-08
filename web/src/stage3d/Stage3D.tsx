@@ -24,6 +24,7 @@ import { oklchToLinearSrgb, parseOklch } from "@/design/color";
 import { cn } from "@/lib/cn";
 import { kg, seconds } from "@/lib/format";
 import { usePresent, useStroke } from "@/lib/present";
+import { useTheme } from "@/lib/theme";
 import { RobotTag } from "@/mission/RobotTag";
 import { dashOf, ringAt, ringEnd } from "@/mission/rings";
 import { useMission, useMissionStore, useRun } from "@/mission/store";
@@ -31,6 +32,7 @@ import { sampleInto, trail } from "@/replay/frames";
 import type { Robot, Run } from "@/replay/run";
 import { ROOT_ROTATION, zUpToYUp } from "./convert";
 import { loadStageScene, type SceneManifest, type StageScene } from "./scene";
+import { type Capture, registerStill, twoFrames } from "./still";
 
 type V3 = [number, number, number];
 type Preset = "overview" | "top" | `follow:${string}` | "custom";
@@ -53,15 +55,25 @@ function tokenColor(style: CSSStyleDeclaration, name: string): Color {
   }
 }
 
-/** The robot tokens, then ink (the commit's ring). */
-function useTokenColors(el: HTMLElement | null, n: number): { robots: Color[]; ink: Color } {
+/** The robot tokens, then ink (the commit's ring), as they resolve under `theme`. Read from a probe that
+ *  carries the theme itself: during render the host has not yet been given the theme a still capture asks
+ *  for (React commits the attribute after), so reading the host would cache the other theme's colours. */
+function useTokenColors(el: HTMLElement | null, n: number, theme: string): { robots: Color[]; ink: Color } {
   return useMemo(() => {
-    const style = getComputedStyle(el ?? document.documentElement);
-    return {
-      robots: Array.from({ length: Math.max(n, 6) }, (_, i) => tokenColor(style, `--robot-${i + 1}`)),
-      ink: tokenColor(style, "--ink"),
-    };
-  }, [el, n]);
+    const probe = document.createElement("span");
+    probe.dataset.theme = theme;
+    probe.hidden = true;
+    (el ?? document.body).append(probe);
+    try {
+      const style = getComputedStyle(probe);
+      return {
+        robots: Array.from({ length: Math.max(n, 6) }, (_, i) => tokenColor(style, `--robot-${i + 1}`)),
+        ink: tokenColor(style, "--ink"),
+      };
+    } finally {
+      probe.remove();
+    }
+  }, [el, n, theme]);
 }
 
 // ----------------------------------------------------------------------------------------- poses
@@ -622,7 +634,7 @@ function Labels({
   });
 
   return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden">
+    <div data-labels className="pointer-events-none absolute inset-0 overflow-hidden">
       {items.map((it) => (
         <div
           key={it.id}
@@ -742,6 +754,53 @@ function Debug({ scene }: { scene: StageScene }) {
   return null;
 }
 
+/** Registers the stage's still capture for report figures (plan §8.3): the light theme, one render at the
+ *  asked pixel ratio, read back at once (the drawing buffer is not preserved), then the labels as they stand. */
+function Still({ host, setLight }: { host: HTMLElement | null; setLight(on: boolean): void }) {
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  const camera = useThree((s) => s.camera);
+  const size = useThree((s) => s.size);
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => {
+    if (!host) return;
+    const capture: Capture = async (scale, build) => {
+      setLight(true);
+      try {
+        await twoFrames();
+        invalidate();
+        await twoFrames();
+        const prev = gl.getPixelRatio();
+        let image: string;
+        gl.setPixelRatio(scale);
+        try {
+          gl.render(scene, camera);
+          image = gl.domElement.toDataURL("image/png");
+        } finally {
+          gl.setPixelRatio(prev);
+        }
+        const layer = host.querySelector("[data-labels]");
+        const labels = [...(layer?.children ?? [])].filter(
+          (e): e is HTMLElement => e instanceof HTMLElement && !e.hidden,
+        );
+        return await build({
+          image,
+          width: size.width,
+          height: size.height,
+          origin: host.getBoundingClientRect(),
+          labels,
+        });
+      } finally {
+        setLight(false);
+        invalidate();
+      }
+    };
+    registerStill(capture);
+    return () => registerStill(null);
+  }, [host, gl, scene, camera, size, invalidate, setLight]);
+  return null;
+}
+
 /** Ready once the first frame is drawn and the labels have their places (the peek is placed around them). */
 function Ready({ onReady }: { onReady(): void }) {
   const done = useRef(false);
@@ -780,8 +839,19 @@ export default function Stage3D({ width, height, manifest, onReady, onFail }: St
   const anchors = useRef<Anchors>(new Map());
   const redrawRef = useRef<() => void>(() => {});
   const redraw = useCallback(() => redrawRef.current(), []);
+  // react-three-fiber forces a canvas's context lost when it disposes it, after this stage has gone: that
+  // loss is not a failure, and reporting it would mark 3D unavailable for the stage that replaced this one
+  const gone = useRef(false);
+  useEffect(() => {
+    gone.current = false;
+    return () => {
+      gone.current = true;
+    };
+  }, []);
   const perf = useMemo(() => new URLSearchParams(window.location.search).has("perf"), []);
-  const colors = useTokenColors(host, run.view.team.length);
+  const theme = useTheme();
+  const [light, setLight] = useState(false);
+  const colors = useTokenColors(host, run.view.team.length, light ? "light" : theme);
 
   useEffect(() => {
     const ac = new AbortController();
@@ -855,7 +925,12 @@ export default function Stage3D({ width, height, manifest, onReady, onFail }: St
   ];
 
   return (
-    <div ref={setHost} className="absolute inset-0" data-stage3d={scene ? "ready" : "loading"}>
+    <div
+      ref={setHost}
+      className="absolute inset-0"
+      data-stage3d={scene ? "ready" : "loading"}
+      data-theme={light ? "light" : undefined}
+    >
       <div className="sr-only">
         <p>{describe}</p>
         <ul>
@@ -882,6 +957,7 @@ export default function Stage3D({ width, height, manifest, onReady, onFail }: St
             redrawRef.current = () => invalidate();
             gl.toneMapping = NeutralToneMapping;
             gl.domElement.addEventListener("webglcontextlost", (ev) => {
+              if (gone.current) return;
               ev.preventDefault();
               onFail("The graphics context was lost.");
             });
@@ -901,6 +977,7 @@ export default function Stage3D({ width, height, manifest, onReady, onFail }: St
           <CameraRig manifest={manifest} scene={scene} preset={preset} focusAt={focusAt} />
           <Debug scene={scene} />
           <Ready onReady={onReady} />
+          <Still host={host} setLight={setLight} />
           {perf ? <Perf onStats={setStats} /> : null}
         </Canvas>
       ) : null}

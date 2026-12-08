@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { OutcomeMark, recordingNote } from "@/components/OutcomeMark";
 import { PresentToggle } from "@/components/PresentToggle";
 import { robotColor } from "@/components/RobotMark";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { cn } from "@/lib/cn";
 import { seconds } from "@/lib/format";
 import { STAGES, type StageName } from "@/replay/log";
@@ -129,6 +130,7 @@ export function AppBar() {
       )}
       <Instruction />
       <ModeSwitch />
+      <ThemeToggle />
       <PresentToggle />
       <span className="flex flex-col items-end leading-tight">
         <OutcomeMark kind={outcome.kind} title={outcome.title} className="text-sm" />

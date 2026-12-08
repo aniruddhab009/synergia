@@ -69,19 +69,20 @@ test("exit: from a committed task, the deciding criterion and the outcome eviden
 });
 
 test("forward play, backward seek and a reload give the same inspector at the same seq", async ({ page }) => {
+  // in 2D: this is the inspector's state, and the software-rendered 3D stage only slows a loaded runner down
   const text = () => inspector(page).textContent();
-  await openRun(page, "/runs/uc2_ex2_success?seq=54&t=0&task=t1");
+  await openRun(page, "/runs/uc2_ex2_success?plan=2d&seq=54&t=0&task=t1");
   const reload = await text();
 
   // forward from the start, event by event
-  await openRun(page, "/runs/uc2_ex2_success?seq=0&t=0&task=t1");
+  await openRun(page, "/runs/uc2_ex2_success?plan=2d&seq=0&t=0&task=t1");
   await expect(inspector(page).getByRole("heading", { name: "Allocation, ahead" })).toBeVisible();
   for (let i = 0; i < 10 && !page.url().includes("seq=54&"); i++) await page.keyboard.press("ArrowRight");
   await expect(page).toHaveURL(/seq=54&/);
   expect(await text()).toBe(reload);
 
   // backward from the end
-  await openRun(page, "/runs/uc2_ex2_success?task=t1");
+  await openRun(page, "/runs/uc2_ex2_success?plan=2d&task=t1");
   for (let i = 0; i < 20 && !page.url().includes("seq=54&"); i++) await page.keyboard.press("ArrowLeft");
   await expect(page).toHaveURL(/seq=54&/);
   expect(await text()).toBe(reload);
@@ -124,7 +125,9 @@ test("keyboard only: choose a task, open its record, close it, and jump to the o
 });
 
 test("the mission view: peek placement, message counts, Expert, and axe", async ({ page }) => {
-  await openRun(page, "/runs/uc2_ex2_success?seq=58&t=10.42&task=t1&rec=54");
+  // in 2D: the routes and their labels are the plan's, and two axe passes over the software-rendered 3D stage
+  // took this test to 27 s of its 30
+  await openRun(page, "/runs/uc2_ex2_success?plan=2d&seq=58&t=10.42&task=t1&rec=54");
   const peek = page.getByRole("dialog", { name: "Record 54" });
   await expect(peek).toBeVisible();
   const overlaps = await page.evaluate(() => {

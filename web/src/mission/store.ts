@@ -45,6 +45,8 @@ export interface MissionState {
   follow: boolean;
   /** the stage takes the inspector's room as well (F, for a projector: §5.3) */
   stageOnly: boolean;
+  /** the Export figure dialog is open (E: plan §8.3) */
+  exporting: boolean;
   ringMode: RingMode;
   /** broadcast rings in flight on the stage (transient: nothing of them stays at rest) */
   rings: Ring[];
@@ -65,6 +67,7 @@ export interface MissionState {
   setDim(d: PlanDim): void;
   setScene3d(s: Scene3D): void;
   setStageOnly(on: boolean): void;
+  setExporting(on: boolean): void;
   setRingMode(m: RingMode): void;
   setCopy(e?: AwardEdit): void;
   /** advance by `dt` seconds of mission time during play */
@@ -91,6 +94,8 @@ export function createMission(first: Run, initial: ViewState, live = false): Sto
   const t = clampT(initial.t ?? (initial.seq !== undefined ? run.log.timeOf(seq) : run.duration));
   const task = initial.task && run.task(initial.task) ? initial.task : undefined;
 
+  let resumeAfterExport: "play" | "follow" | undefined;
+
   return createStore<MissionState>()((set, get) => ({
     t,
     seq,
@@ -108,6 +113,7 @@ export function createMission(first: Run, initial: ViewState, live = false): Sto
     live,
     follow: live,
     stageOnly: false,
+    exporting: false,
     ringMode: "bidding",
     rings: [],
     copy: undefined,
@@ -165,6 +171,22 @@ export function createMission(first: Run, initial: ViewState, live = false): Sto
     },
     setScene3d(scene3d) {
       set({ scene3d });
+    },
+    setExporting(exporting) {
+      const s = get();
+      if (exporting === s.exporting) return;
+      if (exporting) {
+        // the figure is built at one instant: hold the playhead still while the dialog is open (a moving
+        // playhead would rebuild it every frame), and pick up where it was on closing
+        resumeAfterExport = s.follow ? "follow" : s.playing ? "play" : undefined;
+        set({ exporting, playing: false, follow: false, stamp: s.stamp + 1 });
+        return;
+      }
+      set({ exporting });
+      const resume = resumeAfterExport;
+      resumeAfterExport = undefined;
+      if (resume === "follow") get().followLive();
+      else if (resume === "play") get().play();
     },
     setStageOnly(stageOnly) {
       set({ stageOnly });
