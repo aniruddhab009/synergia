@@ -3,6 +3,7 @@ import { OutcomeMark, recordingNote } from "@/components/OutcomeMark";
 import { PresentToggle } from "@/components/PresentToggle";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { seconds } from "@/lib/format";
+import { PaletteButton } from "@/palette/PaletteHost";
 import { ApiFailure, type RunSummary, useRuns } from "@/replay/load";
 import { linkClick } from "@/router";
 
@@ -24,7 +25,8 @@ export function TopBar({ children }: { children?: ReactNode }) {
           Live mission
         </a>
       )}
-      <ThemeToggle className={children ? "ml-auto" : undefined} />
+      <PaletteButton className={children ? "ml-auto" : undefined} />
+      <ThemeToggle />
       <PresentToggle />
     </header>
   );

@@ -47,6 +47,8 @@ export interface MissionState {
   stageOnly: boolean;
   /** the Export figure dialog is open (E: plan §8.3) */
   exporting: boolean;
+  /** the runs drawer is open (plan §6.4) */
+  runsDrawer: boolean;
   ringMode: RingMode;
   /** broadcast rings in flight on the stage (transient: nothing of them stays at rest) */
   rings: Ring[];
@@ -68,6 +70,7 @@ export interface MissionState {
   setScene3d(s: Scene3D): void;
   setStageOnly(on: boolean): void;
   setExporting(on: boolean): void;
+  setRunsDrawer(on: boolean): void;
   setRingMode(m: RingMode): void;
   setCopy(e?: AwardEdit): void;
   /** advance by `dt` seconds of mission time during play */
@@ -114,6 +117,7 @@ export function createMission(first: Run, initial: ViewState, live = false): Sto
     follow: live,
     stageOnly: false,
     exporting: false,
+    runsDrawer: false,
     ringMode: "bidding",
     rings: [],
     copy: undefined,
@@ -187,6 +191,9 @@ export function createMission(first: Run, initial: ViewState, live = false): Sto
       resumeAfterExport = undefined;
       if (resume === "follow") get().followLive();
       else if (resume === "play") get().play();
+    },
+    setRunsDrawer(runsDrawer) {
+      set({ runsDrawer });
     },
     setStageOnly(stageOnly) {
       set({ stageOnly });

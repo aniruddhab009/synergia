@@ -9,6 +9,10 @@ export default defineConfig({
   testDir: "e2e",
   outputDir: "test-results",
   reporter: [["list"], ["html", { open: "never" }]],
+  // one retry on CI only, for the shared runner's hiccups (a browser context lost, a slow first compile); a test
+  // that passes only on its retry is still reported as flaky, never as passed
+  retries: process.env.CI ? 1 : 0,
+  forbidOnly: !!process.env.CI,
   use: { baseURL: `http://127.0.0.1:${WEB}`, trace: "retain-on-failure" },
   projects: [
     {

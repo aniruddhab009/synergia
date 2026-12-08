@@ -332,3 +332,19 @@ test("the goal and robots views: what was understood, and what each robot is doi
   await expect(card("R1")).toContainText("60.3 J");
   await expect(log.getByText(/R2 finishes t1/)).toBeVisible();
 });
+
+test("goal phrases the top bar's ellipsis cuts are text, not hidden buttons under the bar's controls", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openRun(page, "/runs/uc2_ex2_success?plan=2d");
+  const bar = page.getByRole("banner");
+  await expect(bar.locator("[data-clipped]").first()).toBeAttached();
+  const line = await bar.locator("p[title]").boundingBox();
+  if (!line) throw new Error("no instruction line");
+  for (const b of await bar.locator("button[data-task]").all()) {
+    const r = await b.boundingBox();
+    expect((r?.x ?? 0) + (r?.width ?? 0)).toBeLessThanOrEqual(line.x + line.width);
+  }
+  await axe(page);
+});

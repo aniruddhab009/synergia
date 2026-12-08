@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { usePresent } from "@/lib/present";
+import { modalOpen } from "@/palette/commands";
 import { STAGES } from "@/replay/log";
 import type { Run } from "@/replay/run";
 import { formatView, parseView } from "@/replay/url";
@@ -9,6 +10,7 @@ import { AppBar, Pipeline } from "./AppBar";
 import { BidsView } from "./BidsView";
 import { Kbd } from "./bits";
 import { CheckView } from "./CheckView";
+import { useMissionCommands } from "./commands";
 import { GoalView } from "./GoalView";
 import { Inspector } from "./Inspector";
 import { MessagesView } from "./MessagesView";
@@ -50,7 +52,8 @@ function useShortcuts(run: Run, onHelp: (open?: boolean) => void, helpOpen: bool
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
       const s: MissionState = store.getState();
-      if (s.exporting) return; // the figure dialog is modal: its own keys only
+      // a modal (the palette, the figure dialog, the runs drawer, this list) has the keys: its own only
+      if (s.exporting || modalOpen()) return;
       if (e.key === "Escape") {
         if (helpOpen) onHelp(false);
         else if (s.rec !== undefined) s.openRecord(undefined);
@@ -159,9 +162,9 @@ function useUrlSync(enabled: boolean) {
 function ShortcutHelp({ onClose }: { onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
+    // opened once; unmounting removes it (a close() in a cleanup would fire onClose under StrictMode)
     const d = ref.current;
-    d?.showModal();
-    return () => d?.close();
+    if (d && !d.open) d.showModal();
   }, []);
   const rows: [React.ReactNode, string][] = [
     [<Kbd key="s">Space</Kbd>, "Play or pause"],
@@ -237,6 +240,7 @@ function Frame() {
   const [help, setHelp] = useState(false);
   const onHelp = useCallback((open = true) => setHelp(open), []);
   useShortcuts(run, onHelp, help);
+  useMissionCommands(run, onHelp);
   usePlayLoop();
   useRingEmitter();
   useUrlSync(!live);

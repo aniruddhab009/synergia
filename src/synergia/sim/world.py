@@ -14,13 +14,19 @@ CONTROL_HZ = 50
 CLEAR = 0.9               # minimum distance (m) between robot base centres along a planned drive
 
 
+def compile_model(scene: Scene, cat: Catalogue, adapters: dict) -> mujoco.MjModel:
+    """The scene and every robot's model, compiled: geometry only. Nothing is bound or stepped, so a replay can
+    draw a run's 3D scene without building a world (``synergia serve --replay-only``)."""
+    spec = build_scene_spec(scene, cat)
+    for name in sorted(adapters):
+        adapters[name].build(spec, name, scene.robots[name].pos)
+    return spec.compile()
+
+
 class World:
     def __init__(self, scene: Scene, cat: Catalogue, adapters: dict):
         self.scene, self.cat, self.adapters = scene, cat, adapters
-        spec = build_scene_spec(scene, cat)
-        for name in sorted(adapters):
-            adapters[name].build(spec, name, scene.robots[name].pos)
-        self.model = spec.compile()
+        self.model = compile_model(scene, cat, adapters)
         self.data = mujoco.MjData(self.model)
         mujoco.mj_forward(self.model, self.data)
         self.substeps = max(1, round(1.0 / (CONTROL_HZ * self.model.opt.timestep)))

@@ -385,10 +385,13 @@ export function Setup({
   current,
   onStarted,
   onBack,
+  replayOnly = false,
 }: {
   current: SessionInfo | null;
   onStarted(s: SessionInfo): void;
   onBack?: () => void;
+  /** the server was started with --replay-only: no session can start here, and the page says so first */
+  replayOnly?: boolean;
 }) {
   const qc = useQueryClient();
   const { ws, robots, objects } = useCatalogue();
@@ -582,6 +585,22 @@ export function Setup({
           Set-up
         </span>
       </TopBar>
+      {replayOnly ? (
+        <p className="border-b border-hair bg-panel px-8 py-2.5 text-sm text-muted">
+          <span className="font-medium text-ink">This server only replays recorded runs</span> (
+          <code className="font-mono text-xs text-ink">--replay-only</code>): look through the set-up freely,
+          but no session can start here.{" "}
+          <a
+            href="/runs"
+            onClick={linkClick}
+            className="text-ink underline decoration-rule underline-offset-2"
+          >
+            Open the recorded runs
+          </a>
+          , or restart with <code className="font-mono text-xs text-ink">synergia serve</code> for live
+          missions.
+        </p>
+      ) : null}
       <main className="mx-auto grid max-w-[1400px] grid-cols-[minmax(0,1fr)_400px] gap-10 px-8 py-8">
         <div className="min-w-0">
           <section aria-labelledby="ws-title">

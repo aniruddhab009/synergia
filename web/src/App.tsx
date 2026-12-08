@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { MissionPage } from "./live/MissionPage";
+import { PaletteHost } from "./palette/PaletteHost";
 import { navigate, useLocation } from "./router";
 import { RunPage } from "./runs/RunPage";
 import { RunsPage } from "./runs/RunsPage";
@@ -34,6 +35,7 @@ export function App() {
   return (
     <QueryClientProvider client={client}>
       <Routes />
+      <PaletteHost />
     </QueryClientProvider>
   );
 }

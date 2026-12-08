@@ -77,21 +77,21 @@ def rebuild(path: Path):
         raise SceneUnavailable("This run did not save its workspace, so its 3D model cannot be rebuilt.")
     try:
         from synergia.catalogue import load_catalogue
-        from synergia.pipeline import build_world
+        from synergia.pipeline import build_model
         from synergia.scene.model import scene_from_dict
         cat = load_catalogue()
-        world = build_world(scene_from_dict(raw, cat), cat)
+        scene = scene_from_dict(raw, cat)
+        model = build_model(scene, cat)                    # geometry only: no world is built, nothing steps
     except Exception as ex:  # noqa: BLE001 - any failure to compile means the same thing to the reader
         raise SceneUnavailable(f"The robots' models could not be loaded on this machine ({type(ex).__name__}).") from ex
     from synergia.runs.recorder import dynamic_bodies
-    model = world.model
     recorded = read_json(path / MANIFEST)
     if recorded is not None:
         names = [model.body(b).name for b in dynamic_bodies(model)]
         if names != recorded.get("bodies"):
             raise SceneUnavailable("This workspace no longer rebuilds to the bodies the run recorded, so its 3D "
                                    "model would be wrong.")
-    return model, sorted(world.scene.robots)
+    return model, sorted(scene.robots)
 
 
 def scene_for_run(root: Path, path: Path, model_hash: str) -> dict:

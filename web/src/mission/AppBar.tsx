@@ -1,14 +1,43 @@
-import type { ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { OutcomeMark, recordingNote } from "@/components/OutcomeMark";
 import { PresentToggle } from "@/components/PresentToggle";
 import { robotColor } from "@/components/RobotMark";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { cn } from "@/lib/cn";
 import { seconds } from "@/lib/format";
+import { PaletteButton } from "@/palette/PaletteHost";
 import { STAGES, type StageName } from "@/replay/log";
 import type { Run } from "@/replay/run";
 import { linkClick } from "@/router";
+import { RunsDrawer } from "@/runs/RunsDrawer";
 import { type Mode, useLive, useMission, useRun } from "./store";
+
+const ELLIPSIS_PX = 16;
+
+/** The tasks whose phrases the line's ellipsis cuts: those are plain text, not buttons, so that nothing hidden
+ *  can be pressed or reached with Tab (they would sit invisibly under the bar's controls). */
+function useClipped(text: string) {
+  const line = useRef<HTMLParagraphElement>(null);
+  const [clipped, setClipped] = useState<ReadonlySet<string>>(() => new Set());
+  useLayoutEffect(() => {
+    void text;
+    const p = line.current;
+    if (!p) return;
+    const measure = () => {
+      const edge = p.getBoundingClientRect().right - ELLIPSIS_PX;
+      const out = new Set<string>();
+      for (const el of p.querySelectorAll<HTMLElement>("[data-task]"))
+        if (el.getBoundingClientRect().right > edge && el.dataset.task) out.add(el.dataset.task);
+      setClipped((prev) => (prev.size === out.size && [...out].every((t) => prev.has(t)) ? prev : out));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(p);
+    return () => ro.disconnect();
+  }, [text]);
+  return { line, clipped };
+}
 
 /** The instruction with each goal phrase linked to its task: pressing a phrase selects the task, which then
  *  lights up on the stage, in the timeline and in the inspector. */
@@ -18,6 +47,7 @@ function Instruction() {
   const select = useMission((s) => s.select);
   const derived = useMission((s) => s.derived);
   const text = run.view.text;
+  const { line, clipped } = useClipped(text);
   const phrases = (run.view.understanding?.goal ?? [])
     .map((g) => ({ sentence: g.sentence, task: run.tasks().find((t) => t.object === g.args[0])?.id }))
     .filter((p): p is { sentence: string; task: string } => !!p.task && !!p.sentence)
@@ -32,6 +62,15 @@ function Instruction() {
     const on = p.task === focus;
     const robot = derived.tasks[p.task]?.robot;
     const color = robot ? robotColor(run.n(robot)) : "var(--ink)";
+    if (clipped.has(p.task)) {
+      parts.push(
+        <span key={p.task} data-task={p.task} data-clipped className="px-0.5 py-px">
+          {p.sentence}
+        </span>,
+      );
+      i = p.at + p.sentence.length;
+      continue;
+    }
     parts.push(
       <button
         key={p.task}
@@ -58,7 +97,7 @@ function Instruction() {
   }
   parts.push(text.slice(i));
   return (
-    <p className="min-w-0 flex-1 truncate text-base text-muted" title={text}>
+    <p ref={line} className="min-w-0 flex-1 truncate text-base text-muted" title={text}>
       <span className="text-faint">Instruction&nbsp;&nbsp;</span>
       {text ? <q className="text-ink">{parts}</q> : <span className="text-faint">none recorded</span>}
     </p>
@@ -93,6 +132,8 @@ export function AppBar() {
   const run = useRun();
   const live = useLive();
   const copy = useMission((s) => s.copy);
+  const drawer = useMission((s) => s.runsDrawer);
+  const setDrawer = useMission((s) => s.setRunsDrawer);
   // live, the recording is incomplete because it is still being written: not an interruption to report
   const note = live && !live.ended ? null : recordingNote(run.view.recording.state);
   const outcome = live && !live.ended ? { kind: "unknown" as const, title: "In progress" } : run.view.outcome;
@@ -106,10 +147,20 @@ export function AppBar() {
           {live ? "Mission" : "Runs"}
         </a>
         <span aria-hidden="true">&nbsp;&nbsp;/&nbsp;&nbsp;</span>
-        <span aria-current="page" className="text-muted">
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          aria-current="page"
+          aria-label={`${run.id}, switch run`}
+          onClick={() => setDrawer(true)}
+          title="Switch to another recorded run"
+          className="flex items-center gap-1 rounded px-1 text-muted hover:bg-raised hover:text-ink"
+        >
           {run.id}
-        </span>
+          <ChevronDown size={13} aria-hidden="true" />
+        </button>
       </nav>
+      {drawer ? <RunsDrawer current={live ? undefined : run.id} onClose={() => setDrawer(false)} /> : null}
       {/* the mode is always visible (§5.3): a recording replayed, or the live session */}
       {live ? (
         live.badge
@@ -129,10 +180,14 @@ export function AppBar() {
         </span>
       )}
       <Instruction />
-      <ModeSwitch />
-      <ThemeToggle />
-      <PresentToggle />
-      <span className="flex flex-col items-end leading-tight">
+      {/* the controls keep their size; only the instruction gives way when the bar is short of room */}
+      <div className="flex shrink-0 items-center gap-[18px]">
+        <ModeSwitch />
+        <PaletteButton compact />
+        <ThemeToggle />
+        <PresentToggle />
+      </div>
+      <span className="flex shrink-0 flex-col items-end leading-tight">
         <OutcomeMark kind={outcome.kind} title={outcome.title} className="text-sm" />
         {note ? <span className="text-2xs text-faint">{note}</span> : null}
       </span>
