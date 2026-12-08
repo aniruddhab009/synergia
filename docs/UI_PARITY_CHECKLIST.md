@@ -28,4 +28,4 @@ UI revamp plan v2.1, Phase 5. Each item of the plan's checklist (§13, Phase 5),
 ## Owner-only gates (not done here)
 
 - **The fresh-Windows gate** (plan §12): on a Windows laptop that never had Synergia, unzip the offline release from CI, install the Python packages once, run `synergia ui --replay-only`, open a demo run with the network off, then `synergia ui` and a live mission with the keyword parser and no API key.
-- **The comprehension check** (plan §11.5): see [COMPREHENSION_CHECK.md](COMPREHENSION_CHECK.md).
+- **The comprehension check** (plan §11.5): waived by the owner on 8 Dec 2026 (the owner and colleagues review instead); the protocol is in [COMPREHENSION_CHECK.md](COMPREHENSION_CHECK.md).
