@@ -110,22 +110,28 @@ for (const id of Object.keys(index).sort()) {
 test("a burst's rings go out in seq order from each sender, and leave nothing behind", async ({ page }) => {
   await page.goto("/runs/uc2_ex2_success?plan=2d&seq=0&t=0");
   await expect(inspector(page)).toBeVisible();
-  // watch before pressing Play: on a slow machine the first rings could come and go before a late watcher
+  // watch before pressing Play, and see every ring that is added however briefly it lives: a slow machine draws
+  // few frames, and a ring can come and go between two of them; and wait for the burst's end, not a fixed time
   const watching = page.evaluate(
     () =>
       new Promise<string[]>((done) => {
         const order: string[] = [];
-        const ids = new Set<Element>();
-        const t0 = performance.now();
-        (function frame() {
-          for (const c of document.querySelectorAll("[data-ring]"))
-            if (!ids.has(c)) {
-              ids.add(c);
-              order.push(c.getAttribute("data-ring") as string);
-            }
-          if (performance.now() - t0 < 3000) requestAnimationFrame(frame);
-          else done(order);
-        })();
+        const take = (n: Node) => {
+          if (!(n instanceof Element)) return;
+          for (const c of [n, ...n.querySelectorAll("[data-ring]")])
+            if (c.hasAttribute("data-ring")) order.push(c.getAttribute("data-ring") as string);
+        };
+        // until the round's COMMIT has gone out (the burst's last ring), however long the machine takes
+        const stop = () => {
+          mo.disconnect();
+          done(order);
+        };
+        const mo = new MutationObserver((list) => {
+          for (const m of list) for (const n of m.addedNodes) take(n);
+          if (order.includes("COMMIT")) stop();
+        });
+        mo.observe(document.body, { childList: true, subtree: true });
+        setTimeout(stop, 15_000);
       }),
   );
   await page.getByRole("button", { name: "Play" }).click();
