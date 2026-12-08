@@ -839,6 +839,15 @@ export default function Stage3D({ width, height, manifest, onReady, onFail }: St
   const anchors = useRef<Anchors>(new Map());
   const redrawRef = useRef<() => void>(() => {});
   const redraw = useCallback(() => redrawRef.current(), []);
+  // react-three-fiber forces a canvas's context lost when it disposes it, after this stage has gone: that
+  // loss is not a failure, and reporting it would mark 3D unavailable for the stage that replaced this one
+  const gone = useRef(false);
+  useEffect(() => {
+    gone.current = false;
+    return () => {
+      gone.current = true;
+    };
+  }, []);
   const perf = useMemo(() => new URLSearchParams(window.location.search).has("perf"), []);
   const theme = useTheme();
   const [light, setLight] = useState(false);
@@ -948,6 +957,7 @@ export default function Stage3D({ width, height, manifest, onReady, onFail }: St
             redrawRef.current = () => invalidate();
             gl.toneMapping = NeutralToneMapping;
             gl.domElement.addEventListener("webglcontextlost", (ev) => {
+              if (gone.current) return;
               ev.preventDefault();
               onFail("The graphics context was lost.");
             });
