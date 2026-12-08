@@ -4,6 +4,27 @@
  */
 
 export interface paths {
+    "/api/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compare Runs
+         * @description Controlled when only the declared intervention differs; a repeat when nothing does; otherwise
+         *     exploratory, with the fields that stop it from being controlled. Two runs illustrate, they are not evidence.
+         */
+        get: operations["compare_runs_api_compare_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -470,6 +491,32 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * AdmissionField
+         * @description One field of the admission check, as each run recorded it.
+         */
+        AdmissionField: {
+            /**
+             * A
+             * @description Run A's value as printed; null when not recorded.
+             */
+            a: string | null;
+            /** B */
+            b: string | null;
+            /**
+             * Field
+             * @description The run.json key.
+             */
+            field: string;
+            /** Label */
+            label: string;
+            /**
+             * Status
+             * @description `intervention`: the declared change, and it differs. `follows`: differs only because of a declared team change (the workspace file and the compiled model include the robots).
+             * @enum {string}
+             */
+            status: "same" | "differs" | "absent" | "intervention" | "follows";
+        };
+        /**
          * ApiError
          * @description Every non-2xx response, in plain words (plan §3.2).
          */
@@ -499,6 +546,27 @@ export interface components {
              * @enum {string}
              */
             status: "pass" | "fail" | "unavailable";
+        };
+        /**
+         * AwardDifference
+         * @description The first task both runs awarded in the same round, to different robots.
+         */
+        AwardDifference: {
+            /** A Robot */
+            a_robot: string;
+            /**
+             * A Seq
+             * @description The commit record in run A (null for a legacy run).
+             */
+            a_seq: number | null;
+            /** B Robot */
+            b_robot: string;
+            /** B Seq */
+            b_seq: number | null;
+            /** Round */
+            round: number;
+            /** Task */
+            task: string;
         };
         /** Bid */
         Bid: {
@@ -587,6 +655,107 @@ export interface components {
             seq: number | null;
             /** T */
             t: number | null;
+        };
+        /**
+         * ComparedRun
+         * @description What the comparison table shows for one run.
+         */
+        ComparedRun: {
+            /**
+             * Goal Atoms
+             * @description Goal atoms the evaluator checked; null without a verdict.
+             */
+            goal_atoms: number | null;
+            /** Goal Atoms Met */
+            goal_atoms_met: number | null;
+            /** Id */
+            id: string;
+            /**
+             * Measured Work J
+             * @description Measured motor work, summed over the robots.
+             */
+            measured_work_J: number | null;
+            /** Measured Work By Robot */
+            measured_work_by_robot: {
+                [key: string]: number;
+            } | null;
+            /**
+             * Message Bytes
+             * @description Signed bytes by type (the message cost); null when the run did not record payload_hex.
+             */
+            message_bytes: {
+                [key: string]: number;
+            } | null;
+            /**
+             * Messages
+             * @description Messages by type; null when messages.jsonl is missing.
+             */
+            messages: {
+                [key: string]: number;
+            } | null;
+            outcome: components["schemas"]["Outcome"];
+            /**
+             * Predicted Energy J
+             * @description The allocator's model, uncalibrated.
+             */
+            predicted_energy_J: number | null;
+            /**
+             * Recording
+             * @enum {string}
+             */
+            recording: "complete" | "incomplete" | "legacy";
+            /** Rounds */
+            rounds: number | null;
+            /**
+             * Sim Time S
+             * @description Simulated mission time. Compared only when both succeeded.
+             */
+            sim_time_s: number | null;
+            /** Text */
+            text: string;
+        };
+        /** Comparison */
+        Comparison: {
+            a: components["schemas"]["ComparedRun"];
+            /** Admission */
+            admission: components["schemas"]["AdmissionField"][];
+            /**
+             * Awards Compared
+             * @description (round, task) pairs both runs awarded, compared in order.
+             */
+            awards_compared: number;
+            b: components["schemas"]["ComparedRun"];
+            /**
+             * Both Succeeded
+             * @description Completion times are compared only when true.
+             */
+            both_succeeded: boolean;
+            first_award_difference: components["schemas"]["AwardDifference"] | null;
+            /**
+             * Intervention
+             * @description The declared intervention: the one field allowed to differ.
+             */
+            intervention: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "controlled" | "repeat" | "exploratory";
+            /**
+             * Mismatched
+             * @description The fields that make the comparison exploratory.
+             */
+            mismatched: string[];
+            /**
+             * Note
+             * @description Always '2 runs: illustration, not evidence'.
+             */
+            note: string;
+            /**
+             * Reason
+             * @description Why it is this kind, in plain words.
+             */
+            reason: string;
         };
         /** Deciding */
         Deciding: {
@@ -1994,6 +2163,51 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    compare_runs_api_compare_get: {
+        parameters: {
+            query: {
+                /** @description Run A's ID. */
+                a: string;
+                /** @description Run B's ID. */
+                b: string;
+                /** @description The one field declared to differ: one of scene_hash, model_hash, graph_hash, goal_hash, team, shuffle_seed, max_sim_s, timestep, control_dt, catalogue_version, energy_model, evaluator_version, git_rev. */
+                intervention?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Comparison"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     health_api_health_get: {
         parameters: {
             query?: never;

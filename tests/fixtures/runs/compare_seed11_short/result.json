@@ -1,0 +1,82 @@
+{
+  "assignment": {
+    "t1": "R2",
+    "t2": "R3",
+    "t3": "R1"
+  },
+  "cause": "success",
+  "edges": [
+    [
+      "t1",
+      "t3"
+    ]
+  ],
+  "failed": {},
+  "goal": {
+    "goal": [
+      {
+        "args": [
+          "block_a",
+          "pick_b"
+        ],
+        "pred": "at"
+      },
+      {
+        "args": [
+          "box_b",
+          "station_2"
+        ],
+        "pred": "at"
+      },
+      {
+        "args": [
+          "cyl_c",
+          "station_3"
+        ],
+        "pred": "at"
+      }
+    ],
+    "unparsed": []
+  },
+  "ledger_check": "2 blocks, chain intact, all signatures and fields valid and awards re-derived from the signed bids",
+  "ledgers_identical": true,
+  "message": "goal reached in 46.2 s simulated",
+  "messages": 17,
+  "metrics": {
+    "compile_plan_s": 0.003,
+    "measured_energy_J": {
+      "R1": 60.3,
+      "R2": 55.06,
+      "R3": 16.38
+    },
+    "messages": 17,
+    "predicted_energy_J": 141.46,
+    "rounds": 2,
+    "sim_time_s": 46.16
+  },
+  "plan": [
+    "transfer_to_slot(box_b, pick_b, station_2)",
+    "transfer_to_slot(cyl_c, pick_c, station_3)",
+    "transfer_to_slot(block_a, pick_a, pick_b)"
+  ],
+  "status": "SUCCESS",
+  "tasks": {
+    "t1": "transfer_to_slot(box_b, pick_b, station_2)",
+    "t2": "transfer_to_slot(cyl_c, pick_c, station_3)",
+    "t3": "transfer_to_slot(block_a, pick_a, pick_b)"
+  },
+  "unassignable": {},
+  "verdict": {
+    "atoms": {
+      "at(block_a, pick_b)": true,
+      "at(box_b, station_2)": true,
+      "at(cyl_c, station_3)": true
+    },
+    "details": {
+      "at(block_a, pick_b)": "3.9 cm from pick_b centre, z=0.045, held=False",
+      "at(box_b, station_2)": "1.5 cm from station_2 centre, z=0.065, held=False",
+      "at(cyl_c, station_3)": "1.7 cm from station_3 centre, z=0.065, held=False"
+    },
+    "success": true
+  }
+}

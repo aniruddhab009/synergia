@@ -36,6 +36,9 @@ EXPECTED = {
     "legacy_success": ("success", "Goal reached"),
     "legacy_no_robot": ("infeasible", "No robot in this team can do it"),
     "legacy_rejected_instruction": ("rejected", "Rejected: cause not recorded"),
+    "compare_seed3": ("success", "Goal reached"),
+    "compare_seed11": ("success", "Goal reached"),
+    "compare_seed11_short": ("success", "Goal reached"),
 }
 
 

@@ -682,3 +682,60 @@ class SceneManifest(BaseModel):
     objects: list[SceneObjectBody]
     cameras: list[CameraPreset]
     stats: SceneStats
+
+
+# ---------------------------------------------------------------------------------- run comparison (§10)
+AdmissionStatus = Literal["same", "differs", "absent", "intervention", "follows"]
+
+
+class AdmissionField(BaseModel):
+    """One field of the admission check, as each run recorded it."""
+    field: str = Field(description="The run.json key.")
+    label: str
+    a: str | None = Field(description="Run A's value as printed; null when not recorded.")
+    b: str | None
+    status: AdmissionStatus = Field(
+        description="`intervention`: the declared change, and it differs. `follows`: differs only because of a "
+                    "declared team change (the workspace file and the compiled model include the robots).")
+
+
+class ComparedRun(BaseModel):
+    """What the comparison table shows for one run."""
+    id: str
+    text: str
+    outcome: Outcome
+    recording: Literal["complete", "incomplete", "legacy"]
+    goal_atoms: int | None = Field(description="Goal atoms the evaluator checked; null without a verdict.")
+    goal_atoms_met: int | None
+    rounds: int | None
+    messages: dict[str, int] | None = Field(description="Messages by type; null when messages.jsonl is missing.")
+    message_bytes: dict[str, int] | None = Field(
+        description="Signed bytes by type (the message cost); null when the run did not record payload_hex.")
+    sim_time_s: float | None = Field(description="Simulated mission time. Compared only when both succeeded.")
+    predicted_energy_J: float | None = Field(description="The allocator's model, uncalibrated.")
+    measured_work_J: float | None = Field(description="Measured motor work, summed over the robots.")
+    measured_work_by_robot: dict[str, float] | None
+
+
+class AwardDifference(BaseModel):
+    """The first task both runs awarded in the same round, to different robots."""
+    round: int
+    task: str
+    a_robot: str
+    b_robot: str
+    a_seq: int | None = Field(description="The commit record in run A (null for a legacy run).")
+    b_seq: int | None
+
+
+class Comparison(BaseModel):
+    a: ComparedRun
+    b: ComparedRun
+    intervention: str | None = Field(description="The declared intervention: the one field allowed to differ.")
+    kind: Literal["controlled", "repeat", "exploratory"]
+    admission: list[AdmissionField]
+    mismatched: list[str] = Field(description="The fields that make the comparison exploratory.")
+    reason: str = Field(description="Why it is this kind, in plain words.")
+    both_succeeded: bool = Field(description="Completion times are compared only when true.")
+    first_award_difference: AwardDifference | None
+    awards_compared: int = Field(description="(round, task) pairs both runs awarded, compared in order.")
+    note: str = Field(description="Always '2 runs: illustration, not evidence'.")

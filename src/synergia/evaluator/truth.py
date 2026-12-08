@@ -10,6 +10,8 @@ from synergia.contracts import Goal
 from synergia.scene import Scene
 from synergia.scene.builder import PAD_TOP
 
+# Raised whenever a change could turn a verdict: a run comparison admits two runs only when it matches (§10).
+EVALUATOR_VERSION = 1
 REST_TOL = 0.03           # an object counts as resting if its centre is within 3 cm of rest height
 
 

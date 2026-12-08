@@ -47,6 +47,14 @@ export function PaletteHost() {
       run: () => navigate("/runs"),
     },
     {
+      id: "page-compare",
+      group: "Pages",
+      label: "Compare two runs",
+      hint: "the admission check, then side by side",
+      keywords: ["compare", "diff", "versus", "intervention", "baseline"],
+      run: () => navigate("/compare"),
+    },
+    {
       id: "page-mission",
       group: "Pages",
       label: "Live mission",

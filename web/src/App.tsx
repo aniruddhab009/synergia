@@ -7,6 +7,7 @@ import { RunPage } from "./runs/RunPage";
 import { RunsPage } from "./runs/RunsPage";
 
 // the design gallery is a development page: kept out of the main bundle
+const ComparePage = lazy(() => import("./compare/ComparePage").then((m) => ({ default: m.ComparePage })));
 const Gallery = lazy(() => import("./dev/Gallery").then((m) => ({ default: m.Gallery })));
 
 function Routes() {
@@ -16,6 +17,12 @@ function Routes() {
     if (path === "/") navigate("/mission", { replace: true });
   }, [path]);
   if (path === "/mission") return <MissionPage />;
+  if (path === "/compare")
+    return (
+      <Suspense fallback={null}>
+        <ComparePage search={search} />
+      </Suspense>
+    );
   if (path === "/dev/gallery")
     return (
       <Suspense fallback={null}>

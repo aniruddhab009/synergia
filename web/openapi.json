@@ -1,6 +1,64 @@
 {
   "components": {
     "schemas": {
+      "AdmissionField": {
+        "description": "One field of the admission check, as each run recorded it.",
+        "properties": {
+          "a": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Run A's value as printed; null when not recorded.",
+            "title": "A"
+          },
+          "b": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "B"
+          },
+          "field": {
+            "description": "The run.json key.",
+            "title": "Field",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "status": {
+            "description": "`intervention`: the declared change, and it differs. `follows`: differs only because of a declared team change (the workspace file and the compiled model include the robots).",
+            "enum": [
+              "same",
+              "differs",
+              "absent",
+              "intervention",
+              "follows"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "label",
+          "a",
+          "b",
+          "status"
+        ],
+        "title": "AdmissionField",
+        "type": "object"
+      },
       "ApiError": {
         "description": "Every non-2xx response, in plain words (plan \u00a73.2).",
         "properties": {
@@ -74,6 +132,60 @@
           "line"
         ],
         "title": "AwardCheck",
+        "type": "object"
+      },
+      "AwardDifference": {
+        "description": "The first task both runs awarded in the same round, to different robots.",
+        "properties": {
+          "a_robot": {
+            "title": "A Robot",
+            "type": "string"
+          },
+          "a_seq": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The commit record in run A (null for a legacy run).",
+            "title": "A Seq"
+          },
+          "b_robot": {
+            "title": "B Robot",
+            "type": "string"
+          },
+          "b_seq": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "B Seq"
+          },
+          "round": {
+            "title": "Round",
+            "type": "integer"
+          },
+          "task": {
+            "title": "Task",
+            "type": "string"
+          }
+        },
+        "required": [
+          "round",
+          "task",
+          "a_robot",
+          "b_robot",
+          "a_seq",
+          "b_seq"
+        ],
+        "title": "AwardDifference",
         "type": "object"
       },
       "Bid": {
@@ -352,6 +464,253 @@
           "of"
         ],
         "title": "Commit",
+        "type": "object"
+      },
+      "ComparedRun": {
+        "description": "What the comparison table shows for one run.",
+        "properties": {
+          "goal_atoms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Goal atoms the evaluator checked; null without a verdict.",
+            "title": "Goal Atoms"
+          },
+          "goal_atoms_met": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goal Atoms Met"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "measured_work_J": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Measured motor work, summed over the robots.",
+            "title": "Measured Work J"
+          },
+          "measured_work_by_robot": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Measured Work By Robot"
+          },
+          "message_bytes": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Signed bytes by type (the message cost); null when the run did not record payload_hex.",
+            "title": "Message Bytes"
+          },
+          "messages": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Messages by type; null when messages.jsonl is missing.",
+            "title": "Messages"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/Outcome"
+          },
+          "predicted_energy_J": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The allocator's model, uncalibrated.",
+            "title": "Predicted Energy J"
+          },
+          "recording": {
+            "enum": [
+              "complete",
+              "incomplete",
+              "legacy"
+            ],
+            "title": "Recording",
+            "type": "string"
+          },
+          "rounds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rounds"
+          },
+          "sim_time_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Simulated mission time. Compared only when both succeeded.",
+            "title": "Sim Time S"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "outcome",
+          "recording",
+          "goal_atoms",
+          "goal_atoms_met",
+          "rounds",
+          "messages",
+          "message_bytes",
+          "sim_time_s",
+          "predicted_energy_J",
+          "measured_work_J",
+          "measured_work_by_robot"
+        ],
+        "title": "ComparedRun",
+        "type": "object"
+      },
+      "Comparison": {
+        "properties": {
+          "a": {
+            "$ref": "#/components/schemas/ComparedRun"
+          },
+          "admission": {
+            "items": {
+              "$ref": "#/components/schemas/AdmissionField"
+            },
+            "title": "Admission",
+            "type": "array"
+          },
+          "awards_compared": {
+            "description": "(round, task) pairs both runs awarded, compared in order.",
+            "title": "Awards Compared",
+            "type": "integer"
+          },
+          "b": {
+            "$ref": "#/components/schemas/ComparedRun"
+          },
+          "both_succeeded": {
+            "description": "Completion times are compared only when true.",
+            "title": "Both Succeeded",
+            "type": "boolean"
+          },
+          "first_award_difference": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AwardDifference"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "intervention": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The declared intervention: the one field allowed to differ.",
+            "title": "Intervention"
+          },
+          "kind": {
+            "enum": [
+              "controlled",
+              "repeat",
+              "exploratory"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "mismatched": {
+            "description": "The fields that make the comparison exploratory.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Mismatched",
+            "type": "array"
+          },
+          "note": {
+            "description": "Always '2 runs: illustration, not evidence'.",
+            "title": "Note",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why it is this kind, in plain words.",
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "a",
+          "b",
+          "intervention",
+          "kind",
+          "admission",
+          "mismatched",
+          "reason",
+          "both_succeeded",
+          "first_award_difference",
+          "awards_compared",
+          "note"
+        ],
+        "title": "Comparison",
         "type": "object"
       },
       "Deciding": {
@@ -3671,6 +4030,90 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/compare": {
+      "get": {
+        "description": "Controlled when only the declared intervention differs; a repeat when nothing does; otherwise\nexploratory, with the fields that stop it from being controlled. Two runs illustrate, they are not evidence.",
+        "operationId": "compare_runs_api_compare_get",
+        "parameters": [
+          {
+            "description": "Run A's ID.",
+            "in": "query",
+            "name": "a",
+            "required": true,
+            "schema": {
+              "description": "Run A's ID.",
+              "title": "A",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Run B's ID.",
+            "in": "query",
+            "name": "b",
+            "required": true,
+            "schema": {
+              "description": "Run B's ID.",
+              "title": "B",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The one field declared to differ: one of scene_hash, model_hash, graph_hash, goal_hash, team, shuffle_seed, max_sim_s, timestep, control_dt, catalogue_version, energy_model, evaluator_version, git_rev.",
+            "in": "query",
+            "name": "intervention",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The one field declared to differ: one of scene_hash, model_hash, graph_hash, goal_hash, team, shuffle_seed, max_sim_s, timestep, control_dt, catalogue_version, energy_model, evaluator_version, git_rev.",
+              "title": "Intervention"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Comparison"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Compare Runs",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
     "/api/health": {
       "get": {
         "description": "The server is up; which versions it runs.",

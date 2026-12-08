@@ -142,8 +142,13 @@ MAX_TEAM = 6
 
 def team_layout(scene: Scene, n: int) -> list[tuple[float, float]]:
     """Dock positions for n robots: one row in front of the work area, spread across its width."""
-    xs = [p.pos[0] for p in scene.places.values()]
-    y = round(min(p.pos[1] for p in scene.places.values()) - DOCK_CLEARANCE, 3)
+    return dock_row([p.pos for p in scene.places.values()], n)
+
+
+def dock_row(place_positions: list, n: int) -> list[tuple[float, float]]:
+    """team_layout from the places' (x, y) alone, so a recorded workspace file can be checked against it."""
+    xs = [p[0] for p in place_positions]
+    y = round(min(p[1] for p in place_positions) - DOCK_CLEARANCE, 3)
     lo, hi = min(xs), max(xs)
     if n == 1:
         return [(round((lo + hi) / 2, 3), y)]

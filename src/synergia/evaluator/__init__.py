@@ -1,3 +1,3 @@
-from .truth import Verdict, evaluate
+from .truth import EVALUATOR_VERSION, Verdict, evaluate
 
-__all__ = ["Verdict", "evaluate"]
+__all__ = ["EVALUATOR_VERSION", "Verdict", "evaluate"]
