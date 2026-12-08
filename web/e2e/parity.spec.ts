@@ -80,7 +80,8 @@ test("objects the mission could not use are named in the goal view, with why", a
 });
 
 test("the inspector is resized from the keyboard or by dragging, and keeps its width", async ({ page }) => {
-  await page.goto("/runs/uc2_ex2_success");
+  // in 2D: each width redraws the stage, and the software-rendered 3D one took this test to 23 s of its 30
+  await page.goto("/runs/uc2_ex2_success?plan=2d");
   const split = page.getByRole("separator", { name: "Resize the inspector" });
   const inspector = page.getByRole("complementary", { name: "Inspector" });
   await expect(split).toHaveAttribute("aria-valuenow", "440");
@@ -90,7 +91,7 @@ test("the inspector is resized from the keyboard or by dragging, and keeps its w
   await expect(split).toHaveAttribute("aria-valuenow", "520");
   expect(Math.round((await inspector.boundingBox())?.width ?? 0)).toBe(520);
   // the arrows resize; they do not also step the replay
-  await expect(page).toHaveURL(/\/runs\/uc2_ex2_success$/);
+  await expect(page).toHaveURL(/\/runs\/uc2_ex2_success\?plan=2d$/);
   await page.keyboard.press("End");
   await expect(split).toHaveAttribute("aria-valuenow", "320");
 
