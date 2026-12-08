@@ -1,0 +1,390 @@
+{
+  "session": {
+    "bodies": [
+      "block_a",
+      "box_b",
+      "cyl_c",
+      "R1/base_link",
+      "R1/arm/base_link",
+      "R1/arm/shoulder_link",
+      "R1/arm/upper_arm_link",
+      "R1/arm/upper_forearm_link",
+      "R1/arm/lower_forearm_link",
+      "R1/arm/wrist_link",
+      "R1/arm/gripper_link",
+      "R1/arm/gripper_prop_link",
+      "R1/arm/left_finger_link",
+      "R1/arm/right_finger_link",
+      "R2/base_link",
+      "R2/arm/base",
+      "R2/arm/shoulder_link",
+      "R2/arm/upper_arm_link",
+      "R2/arm/forearm_link",
+      "R2/arm/wrist_1_link",
+      "R2/arm/wrist_2_link",
+      "R2/arm/wrist_3_link",
+      "R2/arm/grip/base_mount",
+      "R2/arm/grip/base",
+      "R2/arm/grip/right_driver",
+      "R2/arm/grip/right_coupler",
+      "R2/arm/grip/right_spring_link",
+      "R2/arm/grip/right_follower",
+      "R2/arm/grip/right_pad",
+      "R2/arm/grip/right_silicone_pad",
+      "R2/arm/grip/left_driver",
+      "R2/arm/grip/left_coupler",
+      "R2/arm/grip/left_spring_link",
+      "R2/arm/grip/left_follower",
+      "R2/arm/grip/left_pad",
+      "R2/arm/grip/left_silicone_pad",
+      "R3/base_link",
+      "R3/arm/base_link",
+      "R3/arm/shoulder_link",
+      "R3/arm/half_arm_1_link",
+      "R3/arm/half_arm_2_link",
+      "R3/arm/forearm_link",
+      "R3/arm/spherical_wrist_1_link",
+      "R3/arm/spherical_wrist_2_link",
+      "R3/arm/bracelet_link",
+      "R3/arm/grip/base_mount",
+      "R3/arm/grip/base",
+      "R3/arm/grip/right_driver",
+      "R3/arm/grip/right_coupler",
+      "R3/arm/grip/right_spring_link",
+      "R3/arm/grip/right_follower",
+      "R3/arm/grip/right_pad",
+      "R3/arm/grip/right_silicone_pad",
+      "R3/arm/grip/left_driver",
+      "R3/arm/grip/left_coupler",
+      "R3/arm/grip/left_spring_link",
+      "R3/arm/grip/left_follower",
+      "R3/arm/grip/left_pad",
+      "R3/arm/grip/left_silicone_pad"
+    ],
+    "busy": false,
+    "error": null,
+    "history": [
+      {
+        "confirm": [],
+        "message": "goal reached in 20.3 s simulated",
+        "model": null,
+        "no": 1,
+        "provider": null,
+        "run_id": null,
+        "status": "SUCCESS",
+        "text": "put box b on station 3"
+      }
+    ],
+    "last_seq": 0,
+    "model_hash": "a3b36faf90d254a987a9b156317ac98e1ecc5f015b0a70cc8c064a4d92023f17",
+    "rate_hz": 50.0,
+    "run_id": null,
+    "scene": "uc2_ex2",
+    "session_epoch": 516141019,
+    "sim_time": 26.5,
+    "speed": 1.0,
+    "stage_pause_s": 0.0,
+    "status": "idle",
+    "suggestions": [
+      {
+        "source": "workspace",
+        "text": "move block a to station 1, box b to station 2 and cylinder c to station 3",
+        "title": "Deliver all three objects to the stations"
+      },
+      {
+        "source": "workspace",
+        "text": "put block a on pickup a, box b on pickup b and cylinder c on pickup c",
+        "title": "Return all three objects"
+      }
+    ],
+    "team": {
+      "R1": {
+        "arm": "ViperX 300 S",
+        "grippers": ["parallel"],
+        "mass_kg": 66.0,
+        "model": "Trossen ViperX 300 S (TidyBot base)",
+        "now": [-1.6, -0.7],
+        "payload_kg": 0.75,
+        "profile": "vx300s",
+        "role": "Light pick-and-place robot",
+        "speed_mps": 0.5,
+        "start": [-1.6, -0.7],
+        "summary": "small, light items such as blocks and fruit; two-finger gripper"
+      },
+      "R2": {
+        "arm": "UR5e + 2F-85",
+        "grippers": ["adaptive"],
+        "mass_kg": 81.0,
+        "model": "Universal Robots UR5e + Robotiq 2F-85 (TidyBot base)",
+        "now": [0.002, -0.696],
+        "payload_kg": 5.0,
+        "profile": "ur5e",
+        "role": "Medium-duty handling robot",
+        "speed_mps": 0.45,
+        "start": [0.0, -0.7],
+        "summary": "any shape, heavier parcels and boxes; adaptive gripper"
+      },
+      "R3": {
+        "arm": "Kinova Gen3 + 2F-85",
+        "grippers": ["adaptive"],
+        "mass_kg": 69.0,
+        "model": "Kinova Gen3 + Robotiq 2F-85 (TidyBot base)",
+        "now": [1.6, -0.7],
+        "payload_kg": 4.0,
+        "profile": "gen3",
+        "role": "Adaptive-grip handling robot",
+        "speed_mps": 0.5,
+        "start": [1.6, -0.7],
+        "summary": "almost any shape: cans, bottles, boxes, blocks; adaptive gripper"
+      }
+    },
+    "title": "Mixed team: block, box and cylinder",
+    "workspace": "uc2_ex2"
+  },
+  "view": {
+    "dag_dot": null,
+    "duration_s": null,
+    "edges": [],
+    "failed": {},
+    "id": "session",
+    "ledger": null,
+    "message": "",
+    "message_ticks": {},
+    "messages": null,
+    "metrics": null,
+    "objects": {
+      "block_a": {
+        "id": "block_a",
+        "kind": "block",
+        "label": "block a",
+        "mass_kg": 0.4,
+        "shape": "box",
+        "size": [0.025, 0.025, 0.025],
+        "start": "pick_a"
+      },
+      "box_b": {
+        "id": "box_b",
+        "kind": "box",
+        "label": "box b",
+        "mass_kg": 2.5,
+        "shape": "box",
+        "size": [0.035, 0.035, 0.045],
+        "start": "station_3"
+      },
+      "cyl_c": {
+        "id": "cyl_c",
+        "kind": "cylinder",
+        "label": "cylinder c",
+        "mass_kg": 1.0,
+        "shape": "cylinder",
+        "size": [0.025, 0.045],
+        "start": "pick_c"
+      }
+    },
+    "outcome": {
+      "cause": null,
+      "kind": "unknown",
+      "nothing_moved": true,
+      "reason": "",
+      "title": "No mission yet"
+    },
+    "places": {
+      "pick_a": {
+        "id": "pick_a",
+        "kind": "slot",
+        "label": "pickup a",
+        "radius": 0.12,
+        "x": -1.6,
+        "y": 0.8
+      },
+      "pick_b": {
+        "id": "pick_b",
+        "kind": "slot",
+        "label": "pickup b",
+        "radius": 0.12,
+        "x": 0.0,
+        "y": 0.8
+      },
+      "pick_c": {
+        "id": "pick_c",
+        "kind": "slot",
+        "label": "pickup c",
+        "radius": 0.12,
+        "x": 1.6,
+        "y": 0.8
+      },
+      "station_1": {
+        "id": "station_1",
+        "kind": "slot",
+        "label": "station 1",
+        "radius": 0.12,
+        "x": -1.6,
+        "y": 2.3
+      },
+      "station_2": {
+        "id": "station_2",
+        "kind": "slot",
+        "label": "station 2",
+        "radius": 0.12,
+        "x": 0.0,
+        "y": 2.3
+      },
+      "station_3": {
+        "id": "station_3",
+        "kind": "slot",
+        "label": "station 3",
+        "radius": 0.12,
+        "x": 1.6,
+        "y": 2.3
+      }
+    },
+    "recording": {
+      "has_events": false,
+      "has_frames": true,
+      "has_result": false,
+      "last_seq": 0,
+      "state": "incomplete"
+    },
+    "robots": ["R1", "R2", "R3"],
+    "rounds": [],
+    "scene": "uc2_ex2",
+    "status": null,
+    "task_events": [],
+    "tasks": {},
+    "team": [
+      {
+        "arm": "ViperX 300 S",
+        "grippers": ["parallel"],
+        "id": "R1",
+        "mass_kg": 66.0,
+        "n": 1,
+        "payload_kg": 0.75,
+        "profile": "vx300s",
+        "role": "Light pick-and-place robot",
+        "speed_mps": 0.5,
+        "start": [-1.6, -0.7]
+      },
+      {
+        "arm": "UR5e + 2F-85",
+        "grippers": ["adaptive"],
+        "id": "R2",
+        "mass_kg": 81.0,
+        "n": 2,
+        "payload_kg": 5.0,
+        "profile": "ur5e",
+        "role": "Medium-duty handling robot",
+        "speed_mps": 0.45,
+        "start": [0.0, -0.7]
+      },
+      {
+        "arm": "Kinova Gen3 + 2F-85",
+        "grippers": ["adaptive"],
+        "id": "R3",
+        "mass_kg": 69.0,
+        "n": 3,
+        "payload_kg": 4.0,
+        "profile": "gen3",
+        "role": "Adaptive-grip handling robot",
+        "speed_mps": 0.5,
+        "start": [1.6, -0.7]
+      }
+    ],
+    "text": "",
+    "unassignable": {},
+    "unavailable_objects": [],
+    "understanding": null,
+    "verdict": null,
+    "waves": [],
+    "workspace_title": "uc2_ex2"
+  },
+  "workspace": {
+    "library_name": "uc2_ex2",
+    "team": ["vx300s", "ur5e", "gen3"],
+    "workspace": {
+      "category": "Demo scenarios",
+      "description": "UC2 Ex2: heterogeneous team (ViperX 300 S, UR5e, Kinova Gen3); block, box, cylinder.",
+      "name": "uc2_ex2",
+      "objects": {
+        "block_a": {
+          "aliases": ["block a", "block"],
+          "at": "pick_a",
+          "kind": "block",
+          "mass": 0.4
+        },
+        "box_b": {
+          "aliases": ["box b", "box"],
+          "at": "pick_b",
+          "kind": "box",
+          "mass": 2.5
+        },
+        "cyl_c": {
+          "aliases": ["cylinder c", "cylinder"],
+          "at": "pick_c",
+          "kind": "cylinder",
+          "mass": 1.0
+        }
+      },
+      "places": {
+        "pick_a": {
+          "aliases": ["pickup a"],
+          "kind": "slot",
+          "pos": [-1.6, 0.8]
+        },
+        "pick_b": {
+          "aliases": ["pickup b"],
+          "kind": "slot",
+          "pos": [0.0, 0.8]
+        },
+        "pick_c": {
+          "aliases": ["pickup c"],
+          "kind": "slot",
+          "pos": [1.6, 0.8]
+        },
+        "station_1": {
+          "aliases": ["station 1", "s1"],
+          "kind": "slot",
+          "pos": [-1.6, 2.3]
+        },
+        "station_2": {
+          "aliases": ["station 2", "s2"],
+          "kind": "slot",
+          "pos": [0.0, 2.3]
+        },
+        "station_3": {
+          "aliases": ["station 3", "s3"],
+          "kind": "slot",
+          "pos": [1.6, 2.3]
+        }
+      },
+      "robots": {
+        "R1": {
+          "pos": [-1.6, -0.7],
+          "profile": "vx300s"
+        },
+        "R2": {
+          "pos": [0.0, -0.7],
+          "profile": "ur5e"
+        },
+        "R3": {
+          "pos": [1.6, -0.7],
+          "profile": "gen3"
+        }
+      },
+      "tasks": [
+        {
+          "text": "move block a to station 1, box b to station 2 and cylinder c to station 3",
+          "title": "Deliver all three objects to the stations"
+        },
+        {
+          "text": "put block a on pickup a, box b on pickup b and cylinder c on pickup c",
+          "title": "Return all three objects"
+        },
+        {
+          "text": "put box b on station 3",
+          "title": "Only the heavy box"
+        }
+      ],
+      "title": "Mixed team: block, box and cylinder"
+    }
+  }
+}

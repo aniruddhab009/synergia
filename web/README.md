@@ -1,6 +1,6 @@
-# SYNERGIA web interface (in progress)
+# SYNERGIA web interface
 
-The React + TypeScript front end from `docs/UI_REVAMP_PLAN.md`. `synergia ui` (Streamlit) is still the interface to use until Phase 5.
+The React + TypeScript front end from `docs/UI_REVAMP_PLAN.md`, opened by `synergia ui` since 0.6.0 (`synergia ui --legacy` keeps the Streamlit dashboard for this release).
 
 ## Set up
 
@@ -48,6 +48,13 @@ pnpm --dir web dev
 Then open http://127.0.0.1:5173/runs. `pnpm e2e` starts both by itself; set `SYNERGIA_PY` to the Python that has Synergia installed if it is not `python`.
 
 **Replay only:** `synergia serve --replay-only` serves every recorded run (replay, 3D, verification, figures, comparison) with no simulator: no session starts and no MuJoCo world is built; a run's 3D scene is compiled for its geometry only and never stepped. Starting a live session or a mission answers 409 `replay_only`, and the set-up page says so before anyone fills it in. `tests/test_api_replay_only.py` holds this: every endpoint is called with world building and `mj_step` made to fail.
+
+## End-to-end tests
+
+`pnpm e2e` runs Playwright against the replay-only API on `tests/fixtures/runs`; a live simulation never runs (plan §11.4).
+
+- **The live session** is scripted in `e2e/liveMock.ts`: the session's routes answer as the server does, and the test drives the socket (hello, run, events, resync, end). The mission's records are a committed fixture run's. `e2e/flows.spec.ts` holds flows 1 (set-up → mission → check), 2 (confirmation) and 7 (reconnect and resync).
+- **Every screen** (`e2e/screens.spec.ts`): fifteen screens and overlays, dark and light, each scanned with axe; seven of them are compared with a screenshot baseline in `e2e/__screenshots__/<platform>/`. A platform with no baselines yet writes them to `test-results/screens/<platform>/` instead (CI uploads them as the `screens` artifact) for a person to look at and commit. `--update-snapshots` rewrites them after a deliberate change.
 
 ## Comparing runs
 

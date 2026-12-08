@@ -18,6 +18,7 @@ import { PlanStage } from "./PlanStage";
 import { PEEK_W, placePeek, RecordPeek } from "./RecordPeek";
 import { RobotsView } from "./RobotsView";
 import { useRingEmitter } from "./rings";
+import { INSPECTOR, Splitter, storedInspectorWidth } from "./Splitter";
 import { BAR, StageBar, VIEWS } from "./StageBar";
 import {
   createMission,
@@ -250,6 +251,18 @@ function Frame() {
   const peekEl = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 960, h: 560 });
   const [place, setPlace] = useState<{ box: Box; path: string | null } | null>(null);
+  // the inspector's width, when the reader chose one (the splitter); otherwise the layout's own
+  const [inspector, setInspector] = useState<number | null>(storedInspectorWidth);
+  const [total, setTotal] = useState(1440);
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => {
+      if (e) setTotal(Math.floor(e.contentRect.width));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   useLayoutEffect(() => {
     const el = stageCell.current;
@@ -309,16 +322,19 @@ function Frame() {
 
   const TL = timelineHeight(run.view.team.length, present);
   // projector mode gives the inspector room for its larger type; F gives the stage the inspector's room
+  const chosen = inspector !== null ? Math.min(inspector, Math.max(INSPECTOR.min, total - 640)) : null;
   const cols = stageOnly
     ? "minmax(0,1fr) 0px"
-    : present
-      ? "minmax(0,1fr) clamp(440px, 28vw, 560px)"
-      : undefined;
+    : chosen !== null
+      ? `minmax(0,1fr) ${chosen}px`
+      : present
+        ? "minmax(0,1fr) clamp(440px, 28vw, 560px)"
+        : undefined;
   return (
     <div
       ref={root}
       data-mode={mode}
-      className="relative grid h-screen min-h-[800px] min-w-[1280px] grid-cols-[minmax(0,1fr)_400px] overflow-hidden bg-page font-sans text-ink min-[1366px]:grid-cols-[minmax(0,1fr)_440px]"
+      className="relative grid h-screen min-h-[720px] min-w-[1280px] grid-cols-[minmax(0,1fr)_400px] overflow-hidden bg-page font-sans text-ink min-[1366px]:grid-cols-[minmax(0,1fr)_440px]"
       style={{
         gridTemplateRows: `48px 40px minmax(0,1fr) ${TL}px`,
         gridTemplateColumns: cols,
@@ -355,6 +371,14 @@ function Frame() {
         {live?.banner}
       </section>
       {stageOnly ? null : <Inspector onScroll={layout} />}
+      {stageOnly ? null : (
+        <Splitter
+          at={chosen !== null ? total - chosen : size.w}
+          width={chosen ?? total - size.w}
+          total={total}
+          onWidth={setInspector}
+        />
+      )}
       <Timeline width={size.w} className={stageOnly ? "col-span-2" : undefined} />
 
       {rec != null && run.record(rec) ? (

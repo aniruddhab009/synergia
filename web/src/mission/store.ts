@@ -255,6 +255,13 @@ export interface LiveSlots {
   banner?: ReactNode;
   /** in the top bar, after the outcome: "New instruction" once the run has ended */
   actions?: ReactNode;
+  /** in the top bar, before the view controls: the session's speed and pause, changeable mid-mission */
+  pacing?: ReactNode;
+  /** what each robot is doing now, in words, while the page follows the session (not kept in recordings) */
+  robots?: {
+    subscribe(onChange: () => void): () => void;
+    get(): Record<string, { task: string | null; doing: string | null }> | null;
+  };
 }
 
 export const LiveContext = createContext<LiveSlots | null>(null);

@@ -10,3 +10,4 @@ MUJOCO_LOG.TXT
 src/synergia/api/static/
 .venv311/
 .cache/
+/release/

@@ -18,7 +18,7 @@ export type Dict = Record<string, unknown>;
 /** What the draft starts from: a library workspace, or a file the user imported (kept until another import). */
 export type Source =
   | { kind: "library"; name: string }
-  | { kind: "imported"; workspace: Dict; title: string; own: Record<string, number> };
+  | { kind: "imported"; id?: string; workspace: Dict; title: string; own: Record<string, number> };
 
 /** The places, objects and robots a plan draws: a card's outline, or a draft. */
 export interface Layout {
@@ -30,6 +30,14 @@ export interface Layout {
 
 export const MAX_TEAM = 6;
 export const MAX_EACH = 3;
+
+/** Simulation speeds and demo pauses offered at set-up and while the session runs. */
+export const SPEEDS = [0.5, 1, 2, 4] as const;
+export const PAUSES = [0, 1, 2, 4] as const;
+
+/** The offered values, with the current one too when the session was started with another (the CLI, say). */
+export const choices = (offered: readonly number[], current: number) =>
+  offered.includes(current) ? [...offered] : [...offered, current].sort((a, b) => a - b);
 
 export const counts = (robots: readonly { profile: string }[] | undefined): Record<string, number> => {
   const out: Record<string, number> = {};

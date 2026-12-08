@@ -89,3 +89,22 @@ def why_winner(rank: list[dict]) -> str:
     if nxt["time_s"] > best["time_s"]:
         return "Same tasks and energy; it is faster in total."
     return "Tied on tasks, energy and time; the fixed robot-name order breaks the tie."
+
+
+# a robot's skill phases in plain words (the Streamlit dashboard and the web app's live robots)
+PHASES = {"reserve_src": "waiting for the pick-up spot", "drive_src": "driving to the object",
+          "arm_above_src": "reaching over the object", "arm_at_src": "lowering the gripper", "close": "grasping",
+          "release_src": "leaving the pick-up spot", "reserve_dst": "waiting for the drop-off spot",
+          "drive_dst": "carrying it to the destination", "arm_above_dst": "reaching over the destination",
+          "arm_at_dst": "lowering the object", "open": "letting go", "arm_home": "folding the arm",
+          "backoff": "backing away", "release_dst": "finishing up",
+          "approach": "driving to the object", "descend": "lowering", "lift": "lifting", "carry": "carrying",
+          "place": "placing", "retreat": "backing away"}
+
+
+def phase_text(phase: str | None) -> str:
+    """A robot's internal skill phase in plain words."""
+    if not phase:
+        return ""
+    key = phase.replace(" ", "_")
+    return PHASES.get(key, phase.replace("_", " "))

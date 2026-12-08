@@ -149,3 +149,29 @@ test("a burst's rings go out in seq order from each sender, and leave nothing be
   ]);
   await expect(page.locator("[data-ring]")).toHaveCount(0);
 });
+
+test("projector at 1280×720: the playhead time is not cut, and no robot's tag covers a place's label", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/runs/uc2_ex2_success?plan=2d&view=plan&seq=60");
+  await page.getByRole("button", { name: /^Projector/ }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-present", "");
+  const time = page.getByLabel("Playhead time, in seconds");
+  await expect(time).toHaveValue("13.36");
+  expect(await time.evaluate((e: HTMLInputElement) => e.scrollWidth <= e.clientWidth)).toBe(true);
+
+  // R2 stands just under station 2 here: its tag goes below its marker, clear of the station's label
+  const boxes = async (sel: string) =>
+    Promise.all((await page.locator(sel).all()).map(async (l) => (await l.boundingBox()) ?? undefined));
+  const tags = await boxes("[data-tag]");
+  const labels = await boxes("[data-place-label]");
+  expect(tags.length).toBe(3);
+  for (const a of tags)
+    for (const b of labels) {
+      if (!a || !b) continue;
+      const w = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
+      const h = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+      expect(w > 0 && h > 0).toBe(false);
+    }
+});

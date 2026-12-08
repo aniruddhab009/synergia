@@ -16,6 +16,7 @@ import { TopBar, Unreachable } from "@/runs/RunsPage";
 import { Composer } from "./Composer";
 import { LiveBadge, StreamBanner } from "./chrome";
 import { RenderClock } from "./clock";
+import { Pacing } from "./Pacing";
 import { Setup } from "./Setup";
 import { LiveSource, type SessionInfo } from "./source";
 import { useLiveRun } from "./useLiveRun";
@@ -148,6 +149,7 @@ function LiveIdle({
         </nav>
         <LiveBadge source={source} />
         <p className="min-w-0 flex-1 truncate text-base text-ink">{session.title}</p>
+        <Pacing source={source} />
         <a href="/runs" onClick={linkClick} className="text-sm text-muted hover:text-ink">
           Recorded runs
         </a>
@@ -193,6 +195,11 @@ function LiveRun({ source, runId, onNew }: { source: LiveSource; runId: string; 
       clock,
       ended,
       badge: <LiveBadge source={source} />,
+      pacing: <Pacing source={source} />,
+      robots: {
+        subscribe: (onChange: () => void) => source.store.subscribe(onChange),
+        get: () => source.store.getState().robots,
+      },
       banner: <StreamBanner source={source} running={!ended} />,
       actions: ended ? (
         <button

@@ -5,7 +5,7 @@ import { expect, type Page, test } from "@playwright/test";
 // real, and starting a session is refused in plain words (a live simulation never runs in e2e, §11.4). The
 // live run itself is covered by the API's live tests and the LiveSource unit tests.
 
-test("/ opens the set-up when no session runs; the team is edited and a start is refused plainly", async ({
+test("/ opens the set-up when no session runs; the team is edited; a replay-only server offers no start", async ({
   page,
 }) => {
   await page.goto("/");
@@ -32,8 +32,9 @@ test("/ opens the set-up when no session runs; the team is edited and a start is
     [],
   );
 
-  await aside.getByRole("button", { name: "Start the session" }).click();
-  await expect(aside.getByRole("alert")).toContainText("only replays recorded runs");
+  // this server only replays: the start is not offered, and the page says why and what to do
+  await expect(aside.getByRole("button", { name: "Start the session" })).toBeDisabled();
+  await expect(aside).toContainText("Restart the server with synergia ui to start a session here.");
 });
 
 async function axe(page: Page) {
@@ -119,6 +120,11 @@ test("set-up: who can move each object follows the team, and objects are added f
 test("set-up: an imported file is checked field by field, then arranged and started like any workspace", async ({
   page,
 }) => {
+  // the page is told this server runs sessions, so the start is offered (the API under test only replays)
+  await page.route("**/api/health", async (route) => {
+    const res = await route.fetch();
+    await route.fulfill({ response: res, json: { ...(await res.json()), replay_only: false } });
+  });
   await page.goto("/mission");
   const file = page.locator("input[type=file]");
   await file.setInputFiles({
@@ -153,8 +159,10 @@ test("set-up: an imported file is checked field by field, then arranged and star
   await arrange.getByRole("button", { name: "mug, on shelf" }).click();
   await arrange.getByRole("button", { name: "Move mug to bin" }).click();
   await expect(arrange.getByRole("combobox", { name: "Where mug starts" })).toHaveValue("bin");
+  // what an instruction may call it, as the file says
+  await expect(arrange.locator("[data-aliases]")).toHaveText("Say “mug”");
 
-  // the edited workspace goes to the server whole; this one only replays, and says so
+  // the edited workspace goes to the server whole; the server only replays, and its refusal is shown
   const aside = page.getByRole("complementary", { name: "Team and start" });
   await expect(aside).toContainText("Starts the workspace as arranged here");
   const sent = page.waitForRequest((r) => r.url().endsWith("/api/session") && r.method() === "POST");
@@ -163,6 +171,11 @@ test("set-up: an imported file is checked field by field, then arranged and star
   expect(body.workspace.objects.mug.at).toBe("bin");
   expect(body.workspace.category).toBe("Imported");
   await expect(aside.getByRole("alert")).toContainText("only replays recorded runs");
+
+  // the import stays with the tab: a reload still has it on its shelf
+  await page.reload();
+  await page.getByRole("button", { name: "Imported 1" }).click();
+  await expect(page.getByRole("button", { name: /My bench/ })).toBeVisible();
 });
 
 test("the runs list links to the live mission", async ({ page }) => {

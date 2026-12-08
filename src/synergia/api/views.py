@@ -14,6 +14,7 @@ from __future__ import annotations
 import functools
 import html
 import json
+import math
 import re
 from pathlib import Path
 from typing import Any
@@ -348,6 +349,7 @@ def run_view(run_dir: Path) -> dict:
     tasks: dict[str, dict] = {}
     edges: list[dict] = []
     dag = None
+    graph_tasks = {t["id"]: t for t in graph["tasks"]} if graph and graph.get("tasks") else None
     if graph and graph.get("tasks") is not None:
         for t in graph["tasks"]:
             o, s, d = objects.get(t["object"], {}), places.get(t["src"], {}), places.get(t["dst"], {})
@@ -372,6 +374,7 @@ def run_view(run_dir: Path) -> dict:
             rounds.append({"round": n, "participants": block.get("participants") or rec["data"].get("participants") or [],
                            "assignment": block.get("award") or rec["data"].get("award") or {},
                            "bids": bid_sets.get(n, [])})
+    energy = run.get("energy_model") if isinstance(run.get("energy_model"), dict) else None
     out_rounds = []
     for rd in rounds:
         n = rd.get("round")
@@ -401,7 +404,9 @@ def run_view(run_dir: Path) -> dict:
                       "energy_J": b["energy_mJ"] / 1000 if b.get("feasible") else None,
                       "time_s": b["time_ms"] / 1000 if b.get("feasible") else None,
                       "reason": b.get("reason"), "plain_reason": plain_reason(b["reason"]) if b.get("reason") else None,
-                      "seq": msg_seq.get(("BID_SET", n, b["robot"]))} for b in bids],
+                      "seq": msg_seq.get(("BID_SET", n, b["robot"])),
+                      "cost": bid_cost(b, (graph_tasks or {}).get(b["task"]), team.get(b["robot"]), raw_places,
+                                       energy)} for b in bids],
             "ranking": [strip(a) for a in ranking] if ranking is not None else None,
             "ranking_unavailable": ranking is None,
             "runner_up": strip(runner) if runner else None,
@@ -455,7 +460,29 @@ def run_view(run_dir: Path) -> dict:
         "ledger": None if not ledger else {"check": ledger.get("check") or result.get("ledger_check") or "",
                                             "blocks": len(ledger.get("blocks") or []),
                                             "identical_on_all_robots": ledger.get("identical_on_all_robots")},
+        "unavailable_objects": [{"object": o, "label": objects.get(o, {}).get("label", o), "why": str(why)}
+                                for o, why in sorted((run.get("unavailable_objects") or {}).items())],
     }
+
+
+def bid_cost(bid: dict, task: dict | None, robot: dict | None, places: dict, energy: dict | None) -> dict | None:
+    """A feasible bid's energy, rebuilt from the recorded task, robot, places and energy model as the robot's
+    model computes it (agents.bidder): shown only when it gives the recorded number, so the arithmetic on
+    screen is never a guess at what the robot did."""
+    try:
+        if not (bid.get("feasible") and bid.get("at") and task and robot and energy):
+            return None
+        model = {**energy, **((energy.get("profiles") or {}).get(robot.get("profile")) or {})}
+        (ax, ay), (sx, sy), (dx, dy) = bid["at"], places[task["src"]]["pos"], places[task["dst"]]["pos"]
+        drive, carry = math.hypot(ax - sx, ay - sy), math.hypot(sx - dx, sy - dy)
+        m_r, m_o = float(robot["mass_kg"]), float(task["mass_kg"])
+        e = model["c_r"] * (m_r * drive + (m_r + m_o) * carry) + model["manip_J"]
+        if abs(e - bid["energy_mJ"] / 1000) > 0.002:
+            return None
+        return {"drive_m": round(drive, 3), "carry_m": round(carry, 3), "robot_kg": m_r, "object_kg": m_o,
+                "c_r": model["c_r"], "manip_J": model["manip_J"], "energy_J": bid["energy_mJ"] / 1000}
+    except (KeyError, TypeError, ValueError):
+        return None
 
 
 # ---------------------------------------------------------------------------------- verification (plan §9.3)

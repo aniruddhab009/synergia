@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { RobotShape, robotColor, SHAPES } from "@/components/RobotMark";
 import { cn } from "@/lib/cn";
 import { joules, seconds } from "@/lib/format";
@@ -23,7 +23,10 @@ type Row =
 const num = (v: unknown) => (typeof v === "number" ? v : null);
 const list = (v: unknown) => (Array.isArray(v) ? v.map(String) : []);
 
-function summary(m: Message): ReactNode {
+/** "t1 → R2, t2 → R3" for each committed award's hash: what an ENDORSE agrees to. */
+type Plans = ReadonlyMap<string, string>;
+
+function summary(m: Message, plans: Plans): ReactNode {
   const b = m.body;
   switch (m.type) {
     case "REQUEST":
@@ -42,9 +45,14 @@ function summary(m: Message): ReactNode {
     }
     case "ENDORSE": {
       const h = String(b.award_hash ?? "");
+      const plan = plans.get(h);
       return (
         <>
-          Endorses award <span className="font-mono text-xs">{`${h.slice(0, 4)} ${h.slice(4, 8)}`}</span>
+          Endorses {plan ? `${plan} ` : null}
+          <span className="text-muted">
+            ({plan ? "award " : ""}
+            <span className="font-mono text-xs">{`${h.slice(0, 4)} ${h.slice(4, 8)}`}</span>)
+          </span>
         </>
       );
     }
@@ -69,6 +77,24 @@ export function MessagesView({ width }: { width: number }) {
   const run = useRun();
   const d = useMission((s) => s.derived);
   const focus = useMission((s) => s.task);
+  const plans = useMemo<Plans>(
+    () =>
+      new Map(
+        run.view.rounds.flatMap((r) =>
+          r.commit?.award_hash
+            ? [
+                [
+                  r.commit.award_hash,
+                  assignmentPairs(r.assignment ?? {})
+                    .map(([t, x]) => `${t} → ${x}`)
+                    .join(", "),
+                ],
+              ]
+            : [],
+        ),
+      ),
+    [run],
+  );
   const seekSeq = useMission((s) => s.seekSeq);
   const pause = useMission((s) => s.pause);
   const auto = useDefaultRound();
@@ -277,7 +303,7 @@ export function MessagesView({ width }: { width: number }) {
                   </button>
                   <span className={cn("min-w-0 truncate", later ? "text-muted" : "text-ink")}>
                     <span className="sr-only">{m.sender}: </span>
-                    {later ? "ahead" : summary(m)}
+                    {later ? "ahead" : summary(m, plans)}
                   </span>
                   <Ref seq={m.seq} className="ml-auto" />
                 </span>
@@ -285,7 +311,48 @@ export function MessagesView({ width }: { width: number }) {
             );
           })}
         </ol>
+        <HowTheyTalk />
       </ViewBody>
     </div>
+  );
+}
+
+/** How a round works (Streamlit's "How do the robots communicate and decide?"): folded under the messages,
+ *  open to anyone who wants the mechanism behind the lanes above. */
+function HowTheyTalk() {
+  return (
+    <details data-how className="mt-5 max-w-[72ch] border-t border-hair pt-3 text-sm text-muted">
+      <summary className="cursor-pointer text-ink">How the robots talk and decide</summary>
+      <p className="mt-2">
+        Each robot is its own agent, with its own signing key, its own copy of the task graph and its own
+        ledger. No central computer hands out work: robots only broadcast signed messages that every robot
+        hears. A round has four steps:
+      </p>
+      <ol className="mt-2 list-decimal space-y-1 pl-5">
+        <li>
+          <span className="font-medium text-ink">Request.</span> The idle robot with the lowest name says
+          which robots are free and which tasks are ready.
+        </li>
+        <li>
+          <span className="font-medium text-ink">Bid.</span> Every free robot checks each ready task against
+          its own lift capacity and grippers. If it can do it, it predicts the energy and time from where it
+          stands; if not, it says why.
+        </li>
+        <li>
+          <span className="font-medium text-ink">Endorse.</span> With all the bids in, each robot works out
+          the best assignment by itself and signs its fingerprint.
+        </li>
+        <li>
+          <span className="font-medium text-ink">Commit.</span> When every robot signed the same fingerprint,
+          each writes the award into its own ledger and the winners start. Different fingerprints would mean
+          disagreement: nothing starts and the round is tried again.
+        </li>
+      </ol>
+      <p className="mt-2">
+        The best assignment starts the most tasks now, then uses the least predicted energy in total, then the
+        least time, then robot-name order. It is an exact search over every combination, not first come, first
+        served.
+      </p>
+    </details>
   );
 }

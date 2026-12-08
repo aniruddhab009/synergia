@@ -61,6 +61,7 @@ class LiveSession:
         """workspace: a name in configs/scenes, or a workspace dict (edited or imported in the dashboard).
         listener, epoch: the live view's (module docstring); runs_root: where run directories go."""
         self.listener, self.epoch, self.runs_root = listener, epoch, runs_root
+        self._doing: dict | None = None             # each robot's state, task and phase, as last sent
         self.cat = load_catalogue()
         self.scene = make_scene(workspace, self.cat, team)
         self.world = build_world(self.scene, self.cat)
@@ -242,6 +243,11 @@ class LiveSession:
         with self._lock:
             self._live["robots"], self._live["objects"] = robots, objects
             self._live["sim_time"] = round(w.time, 2)
+        # the live view: what each robot is doing, whenever any of it changes (a few times per task)
+        doing = {r: {"state": v["state"], "task": v["task"], "phase": v["phase"]} for r, v in robots.items()}
+        if doing != self._doing:
+            self._doing = doing
+            self._emit("robots", doing)
 
     # ------------------------------------------------------------------ one mission
     def _mission(self, text: str, provider: str | None, model: str | None, confirm: bool = False,

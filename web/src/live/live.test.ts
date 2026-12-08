@@ -247,6 +247,19 @@ describe("LiveSource", () => {
     expect(s.state.downSince).not.toBeNull();
     s.stop();
   });
+
+  it("keeps what each robot is doing, as last said, and forgets it with the session", () => {
+    const { s, text } = connected();
+    expect(s.state.robots).toBeNull();
+    const robots = { R1: { task: "t2", doing: "lowering the gripper" }, R2: { task: null, doing: null } };
+    text({ kind: "robots", robots });
+    expect(s.state.robots).toEqual(robots);
+    text({ kind: "robots", robots: { ...robots, R1: { task: "t2", doing: "grasping" } } });
+    expect(s.state.robots?.R1?.doing).toBe("grasping");
+    text({ kind: "session", session_epoch: 9, status: "starting" });
+    expect(s.state.robots).toBeNull();
+    s.stop();
+  });
 });
 
 // The client half of the overflow exit check (plan §13 Phase 3): the server proves a forced overflow resyncs to

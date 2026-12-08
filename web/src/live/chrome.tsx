@@ -63,7 +63,7 @@ export function StreamBanner({ source, running }: { source: LiveSource; running:
       >
         <WifiOff size={15} aria-hidden="true" className="text-muted" />
         <span>
-          Connection lost {ago(now - downSince)} ago. Reconnecting…
+          Connection lost <span aria-hidden="true">{ago(now - downSince)} ago</span>. Reconnecting…
           <span className="ml-2 text-muted">The stage holds the last pose it received.</span>
         </span>
       </div>
@@ -75,7 +75,8 @@ export function StreamBanner({ source, running }: { source: LiveSource; running:
         role="status"
         className="absolute bottom-4 left-1/2 z-[2] -translate-x-1/2 rounded-[8px] border border-rule bg-raised px-3 py-1.5 text-xs text-muted"
       >
-        Nothing new from the simulation for {ago(now - last)}: the robots wait while a step is decided.
+        Nothing new from the simulation <span aria-hidden="true">for {ago(now - last)}</span>: the robots wait
+        while a step is decided.
       </div>
     );
   }

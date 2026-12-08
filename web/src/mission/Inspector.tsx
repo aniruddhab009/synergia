@@ -3,6 +3,7 @@ import { OutcomeMark } from "@/components/OutcomeMark";
 import { RobotShape, robotColor } from "@/components/RobotMark";
 import { cn } from "@/lib/cn";
 import { joules, seconds } from "@/lib/format";
+import { gripperWords } from "@/live/setupDraft";
 import type { Derived } from "@/replay/log";
 import {
   assignmentPairs,
@@ -326,7 +327,15 @@ function Signed({ taskId, mode, d }: { taskId: string; mode: Mode; d: Derived })
       </Step>
     );
   const genesis = /^0+$/.test(c.prev ?? "");
-  const verified = run.verification?.verdict === "verified";
+  // two of the check's three verdicts, each from its own field: the signatures, and the award re-derived
+  const records = run.verification?.records;
+  const awardCheck = run.verification?.award;
+  const rederived =
+    awardCheck === "recomputed"
+      ? "Python re-derived the award from the signed bids: it matches."
+      : awardCheck === "differs"
+        ? "Python re-derived the award from the signed bids: it differs."
+        : null;
   const sig = (id: string) => {
     const g = group4(c.endorsements[id] ?? "");
     return g.length ? `${g[0]} ${g[1]} … ${g.at(-1)}` : "not recorded";
@@ -337,6 +346,7 @@ function Signed({ taskId, mode, d }: { taskId: string; mode: Mode; d: Derived })
       title={
         <>
           Signed by {c.same === c.of ? "all" : c.same} {c.of} robots
+          {records === "not_verified" ? ", but the signatures do not check out" : null}
           <Ref seq={c.seq} className="ml-auto" />
         </>
       }
@@ -376,7 +386,14 @@ function Signed({ taskId, mode, d }: { taskId: string; mode: Mode; d: Derived })
                   </>,
                 ] as [ReactNode, ReactNode],
             ),
-            ["Re-derived", verified ? "Python, from the signed bids: matches" : "Not re-derived"],
+            [
+              "Re-derived",
+              awardCheck === "recomputed"
+                ? "Python, from the signed bids: matches"
+                : awardCheck === "differs"
+                  ? "Python, from the signed bids: differs"
+                  : "Not re-derived",
+            ],
           ]}
         />
       ) : (
@@ -388,12 +405,8 @@ function Signed({ taskId, mode, d }: { taskId: string; mode: Mode; d: Derived })
               <Who id={id} plain />
             </span>
           ))}{" "}
-          signed.{" "}
-          {verified
-            ? "Python re-derived the award: it matches."
-            : run.verification?.verdict === "not_verified"
-              ? "Python could not verify this ledger."
-              : null}
+          signed. {records === "not_verified" ? "Python could not verify these signatures. " : null}
+          {rederived}
         </Body>
       )}
     </Step>
@@ -533,6 +546,29 @@ function OutcomeStep({ taskId, mode, d }: { taskId: string; mode: Mode; d: Deriv
   );
 }
 
+/** What the task asks of a robot, from the task graph (Streamlit's subtask table): the object's weight, the
+ *  lift it needs with the safety factor, the grippers that fit, and the tasks it waits for. */
+function TaskFacts({ taskId }: { taskId: string }) {
+  const run = useRun();
+  const t = run.task(taskId);
+  if (!t) return null;
+  const after = run.view.edges.filter((e) => e.b === taskId).map((e) => e.a);
+  const facts = [
+    t.mass_kg != null ? `weighs ${kgFmt(t.mass_kg)}` : null,
+    t.required_payload_kg != null ? `needs a robot that lifts ${kgFmt(t.required_payload_kg)}` : null,
+    t.grippers.length
+      ? `gripper: ${t.grippers.map((g) => gripperWords([g]).replace(/ gripper$/, "")).join(" or ")}`
+      : null,
+    after.length ? `after ${after.join(", ")}` : null,
+  ].filter(Boolean);
+  if (!facts.length) return null;
+  return (
+    <p data-task-facts className="mt-1 text-sm text-muted">
+      {facts.join(" · ")}
+    </p>
+  );
+}
+
 /** With no task selected: what happened, and the tasks to choose from. */
 function Overview({ d }: { d: Derived }) {
   const run = useRun();
@@ -555,7 +591,7 @@ function Overview({ d }: { d: Derived }) {
   const asText = (x: unknown) => (typeof x === "string" ? x : JSON.stringify(x));
   return (
     <>
-      <p className="text-sm text-muted">Run</p>
+      <p className="text-sm text-muted">How this run ended</p>
       <h2 className="mt-1.5 text-lg leading-[1.2] font-semibold">
         <OutcomeMark kind={o.kind} title={o.title} size={17} />
       </h2>
@@ -622,6 +658,13 @@ function Overview({ d }: { d: Derived }) {
         <section aria-label="Ledger" className="mt-6 text-sm">
           <h3 className="font-medium text-muted">Ledger</h3>
           <p className="mt-1 text-muted">{v.ledger.check}</p>
+          {v.ledger.identical_on_all_robots != null ? (
+            <p data-ledger-copies className="mt-1 text-muted">
+              {v.ledger.identical_on_all_robots
+                ? "Every robot holds an identical copy of it."
+                : "The robots' copies of it are not identical."}
+            </p>
+          ) : null}
           {run.verification ? (
             <p className="mt-1 text-muted">
               {run.verification.verdict === "verified"
@@ -676,6 +719,7 @@ export function Inspector({ onScroll }: { onScroll?: UIEventHandler<HTMLElement>
             </button>
           </p>
           <h2 className="mt-1.5 text-lg leading-[1.2] font-semibold">{t.title}</h2>
+          <TaskFacts taskId={t.id} />
           <ol className="mt-5">
             <Award taskId={t.id} mode={mode} d={d} />
             <Signed taskId={t.id} mode={mode} d={d} />

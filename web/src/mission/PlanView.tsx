@@ -1,4 +1,4 @@
-import { useId, useMemo } from "react";
+import { type RefObject, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { RobotShape, robotColor } from "@/components/RobotMark";
 import { cn } from "@/lib/cn";
 import { kg, seconds } from "@/lib/format";
@@ -18,6 +18,46 @@ const PAD_M = 0.55;
 const FOOT_M = 0.2;
 /** A place label moves beside its pad when a robot stands this close (metres). */
 const NEAR_M = 0.5;
+
+/** A robot's tag sits this far from its marker's edge (px), above it or, when that would cover a place's label,
+ *  below it. */
+const TAG_GAP = 6;
+
+type Box = { l: number; r: number; t: number; b: number };
+const cover = (a: Box, b: Box) =>
+  Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l)) * Math.max(0, Math.min(a.b, b.b) - Math.max(a.t, b.t));
+
+/** The robots whose tags go below their markers: those whose tag, above, would cover more of the places'
+ *  labels than below (larger type in projector mode makes this common). Decided from each tag's measured size
+ *  and the two positions it could take, never from where it is now, so it cannot flip back and forth. */
+function useTagsBelow(
+  host: RefObject<HTMLDivElement | null>,
+  tags: { id: string; x: number; y: number }[],
+  foot: number,
+) {
+  const [below, setBelow] = useState<ReadonlySet<string>>(() => new Set());
+  useLayoutEffect(() => {
+    const el = host.current;
+    if (!el) return;
+    const base = el.getBoundingClientRect();
+    const labels = [...el.querySelectorAll<HTMLElement>("[data-place-label]")].map((n) => {
+      const r = n.getBoundingClientRect();
+      return { l: r.left - base.left, r: r.right - base.left, t: r.top - base.top, b: r.bottom - base.top };
+    });
+    const next = new Set<string>();
+    for (const { id, x, y } of tags) {
+      const tag = el.querySelector<HTMLElement>(`[data-tag="${id}"]`);
+      if (!tag) continue;
+      const { width: w, height: h } = tag.getBoundingClientRect();
+      const up = { l: x - w / 2, r: x + w / 2, t: y - foot - TAG_GAP - h, b: y - foot - TAG_GAP };
+      const down = { l: x - w / 2, r: x + w / 2, t: y + foot + TAG_GAP, b: y + foot + TAG_GAP + h };
+      const sum = (a: Box) => labels.reduce((n, l) => n + cover(a, l), 0);
+      if (sum(up) > sum(down)) next.add(id);
+    }
+    setBelow((prev) => (prev.size === next.size && [...next].every((t) => prev.has(t)) ? prev : next));
+  });
+  return below;
+}
 
 /** Labels over the scene sit on an opaque backing (plan §5.2). Quieted ones fade their graphics, never their
  *  text: text stays at ink-faint, which keeps 4.5:1 on every backing (C4). */
@@ -108,6 +148,16 @@ export function PlanView({ width, height }: { width: number; height: number }) {
   };
   const quiet = (kind: keyof typeof related, id: string) => !!focus && !related[kind].has(id);
   const robots = v.team.map((r) => ({ r, p: robotAt(r.id) }));
+  const host = useRef<HTMLDivElement>(null);
+  const below = useTagsBelow(
+    host,
+    robots.flatMap(({ r, p }) => {
+      if (!p) return [];
+      const [x, y] = at(p.x, p.y);
+      return [{ id: r.id, x, y }];
+    }),
+    FOOT_M * s,
+  );
   const near = (x: number, y: number) => robots.some(({ p }) => p && Math.hypot(p.x - x, p.y - y) < NEAR_M);
   const marker = (id: string) => `head-${uid}-${id}`;
   const taskOf = (robot: string) =>
@@ -166,7 +216,7 @@ export function PlanView({ width, height }: { width: number; height: number }) {
   ].join(" ");
 
   return (
-    <div className="relative overflow-hidden bg-page" style={{ width, height }}>
+    <div ref={host} className="relative overflow-hidden bg-page" style={{ width, height }}>
       <p className="sr-only">{describe}</p>
       <svg aria-hidden="true" width={width} height={height} className="absolute inset-0">
         <defs>
@@ -384,6 +434,7 @@ export function PlanView({ width, height }: { width: number; height: number }) {
             <span
               key={p.id}
               data-avoid
+              data-place-label
               data-linked
               className={cn(
                 chip,
@@ -400,6 +451,7 @@ export function PlanView({ width, height }: { width: number; height: number }) {
           <span
             key={p.id}
             data-avoid
+            data-place-label
             className={cn(chip, "-translate-y-1/2 bg-page", tone)}
             style={{ left: x + h + 8, top: y }}
           >
@@ -409,6 +461,7 @@ export function PlanView({ width, height }: { width: number; height: number }) {
           <span
             key={p.id}
             data-avoid
+            data-place-label
             className={cn(chip, "-translate-x-1/2 bg-page", tone)}
             style={{ left: x, top: y + h + 4 }}
           >
@@ -455,8 +508,11 @@ export function PlanView({ width, height }: { width: number; height: number }) {
             focus={focus}
             progress={active && end ? { now, end: end.t ?? 0 } : undefined}
             onSelect={select}
-            className="absolute -translate-x-1/2 -translate-y-full"
-            style={{ left: x, top: y - FOOT_M * s - 6 }}
+            className={cn("absolute -translate-x-1/2", !below.has(r.id) && "-translate-y-full")}
+            style={{
+              left: x,
+              top: below.has(r.id) ? y + FOOT_M * s + TAG_GAP : y - FOOT_M * s - TAG_GAP,
+            }}
           />
         );
       })}

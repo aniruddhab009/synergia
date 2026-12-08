@@ -16,7 +16,7 @@ from starlette.exceptions import HTTPException
 from synergia.runs.recorder import _world_model_hash
 
 from .. import views
-from ..schemas import ApiError, RunView, SceneManifest, SessionInfo, SessionPatch, SessionStart
+from ..schemas import ApiError, RunView, SceneManifest, SessionInfo, SessionPatch, SessionStart, SessionWorkspace
 from .scene import cache_dir, scene_for_model
 
 router = APIRouter(prefix="/api/session", tags=["live"])
@@ -149,6 +149,17 @@ def _workspace_dict(workspace: str | dict) -> dict | None:
         return load_workspace(workspace) | {"_library_name": workspace}
     except (OSError, ValueError):
         return None
+
+
+@router.get("/workspace", response_model=SessionWorkspace, responses=ERRORS)
+async def session_workspace(request: Request) -> dict:
+    """The workspace the live session started from, as the set-up sent it (an edited or imported one too),
+    with the session's team: "Change set-up" starts from it rather than from a library workspace."""
+    s = current(request)
+    raw = request.app.state.session_workspace or {}
+    return {"workspace": {k: v for k, v in raw.items() if k != "_library_name"} or None,
+            "library_name": raw.get("_library_name"),
+            "team": [v.get("profile", "") for _, v in sorted((s.snapshot()["team"] or {}).items())]}
 
 
 @router.get("/view", response_model=RunView, responses=ERRORS)

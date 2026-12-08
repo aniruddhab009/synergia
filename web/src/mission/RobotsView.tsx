@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from "react";
 import { RobotShape, robotColor } from "@/components/RobotMark";
 import { cn } from "@/lib/cn";
 import { joules, kg, seconds } from "@/lib/format";
@@ -5,7 +6,7 @@ import type { LogRecord } from "@/replay/log";
 import { assignmentPairs, PHASE_WORDS, type Robot, type Run } from "@/replay/run";
 import { Ref, Who } from "./bits";
 import { ViewBody } from "./StageBar";
-import { useMission, useRun } from "./store";
+import { useLive, useMission, useRun } from "./store";
 
 // The execution (plan §7.7): a card per robot with what it is doing at the cursor, its tasks and its energy,
 // then the run's event log, latest first. Nothing past the cursor is shown, only how many records are ahead.
@@ -86,6 +87,19 @@ function eventEntry(
   return { seq: e.seq, t: e.t, robot: e.robot || undefined, task: e.task || undefined, text };
 }
 
+const noRobots = () => () => {};
+const noneNow = () => null;
+
+/** What the robot is doing now, in words, from the live session; only while the page follows the session and
+ *  only for the task the records say it is on (a scrubbed-back page shows the recorded moment, not now). */
+function useDoingNow(robot: string, active: string | undefined): string | null {
+  const live = useLive();
+  const follow = useMission((s) => s.follow);
+  const now = useSyncExternalStore(live?.robots?.subscribe ?? noRobots, live?.robots?.get ?? noneNow);
+  const r = now?.[robot];
+  return follow && active && r?.task === active ? r.doing : null;
+}
+
 function Card({ robot }: { robot: Robot }) {
   const run = useRun();
   const d = useMission((s) => s.derived);
@@ -100,6 +114,7 @@ function Card({ robot }: { robot: Robot }) {
   const finished = mine.filter(([, s]) => s.phase === "done").length;
   const task = active ? run.task(active) : undefined;
   const since = active ? run.startEvent(active)?.t : undefined;
+  const doing = useDoingNow(robot.id, active);
   const now = task
     ? `Moving ${run.objectLabel(task.object)} from ${run.placeLabel(task.src)} to ${run.placeLabel(task.dst)}`
     : waiting.length
@@ -152,6 +167,11 @@ function Card({ robot }: { robot: Robot }) {
         <span>
           {now}
           {since != null ? <span className="text-muted">, since {seconds(since)}</span> : null}
+          {doing ? (
+            <span data-doing className="block text-xs text-muted">
+              Now: {doing}
+            </span>
+          ) : null}
         </span>
       </p>
 

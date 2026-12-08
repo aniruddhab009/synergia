@@ -383,6 +383,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/session/workspace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Session Workspace
+         * @description The workspace the live session started from, as the set-up sent it (an edited or imported one too),
+         *     with the session's team: "Change set-up" starts from it rather than from a library workspace.
+         */
+        get: operations["session_workspace_api_session_workspace_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/verify": {
         parameters: {
             query?: never;
@@ -570,6 +591,8 @@ export interface components {
         };
         /** Bid */
         Bid: {
+            /** @description The energy's arithmetic; null when it cannot be rebuilt from the recorded files exactly. */
+            cost?: components["schemas"]["BidCost"] | null;
             /**
              * Energy J
              * @description Predicted, uncalibrated.
@@ -595,6 +618,39 @@ export interface components {
             task: string;
             /** Time S */
             time_s: number | null;
+        };
+        /**
+         * BidCost
+         * @description Where a feasible bid's energy comes from: E = c_r × (m_robot × drive + (m_robot + m_object) × carry)
+         *     + E_manip, from where the robot stood when it bid. Given only when it reproduces the recorded bid.
+         */
+        BidCost: {
+            /**
+             * C R
+             * @description Rolling resistance, J/(kg·m), from the run's recorded energy model.
+             */
+            c_r: number;
+            /**
+             * Carry M
+             * @description From the pick-up place to the drop-off place.
+             */
+            carry_m: number;
+            /**
+             * Drive M
+             * @description From where the robot stood to the pick-up place.
+             */
+            drive_m: number;
+            /** Energy J */
+            energy_J: number;
+            /**
+             * Manip J
+             * @description Grasp and place, J.
+             */
+            manip_J: number;
+            /** Object Kg */
+            object_kg: number;
+            /** Robot Kg */
+            robot_kg: number;
         };
         /**
          * CameraPreset
@@ -798,6 +854,11 @@ export interface components {
         };
         /** DraftObject */
         DraftObject: {
+            /**
+             * Aliases
+             * @description What an instruction may call it.
+             */
+            aliases?: string[];
             /** At */
             at: string;
             /** Id */
@@ -1253,6 +1314,19 @@ export interface components {
             /** Start */
             start: number[];
         };
+        /** RobotNow */
+        RobotNow: {
+            /**
+             * Doing
+             * @description Its step in words ('lowering the gripper'); null without a task.
+             */
+            doing: string | null;
+            /**
+             * Task
+             * @description The task the robot is on; null when it has none.
+             */
+            task: string | null;
+        };
         /**
          * RobotProfileInfo
          * @description A robot that can join a team (configs/catalogue).
@@ -1436,6 +1510,11 @@ export interface components {
             unassignable: {
                 [key: string]: string;
             };
+            /**
+             * Unavailable Objects
+             * @description Objects in the workspace that this mission could not use, and why.
+             */
+            unavailable_objects?: components["schemas"]["UnavailableObject"][];
             understanding: components["schemas"]["Understanding"] | null;
             verdict: components["schemas"]["Verdict"] | null;
             /** Waves */
@@ -1698,6 +1777,26 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** SessionWorkspace */
+        SessionWorkspace: {
+            /**
+             * Library Name
+             * @description The library workspace it came from; null for an edited or imported one.
+             */
+            library_name: string | null;
+            /**
+             * Team
+             * @description The session's robots' profiles, in robot order.
+             */
+            team: string[];
+            /**
+             * Workspace
+             * @description As the session was started with it; null if unknown.
+             */
+            workspace: {
+                [key: string]: unknown;
+            } | null;
+        };
         /** Suggestion */
         Suggestion: {
             /**
@@ -1747,6 +1846,15 @@ export interface components {
             t: number | null;
             /** Task */
             task: string | null;
+        };
+        /** UnavailableObject */
+        UnavailableObject: {
+            /** Label */
+            label: string;
+            /** Object */
+            object: string;
+            /** Why */
+            why: string;
         };
         /** Understanding */
         Understanding: {
@@ -2075,7 +2183,7 @@ export interface components {
             /** Protocol */
             protocol: number;
             /** Server */
-            server: (components["schemas"]["WsHello"] | components["schemas"]["WsSession"] | components["schemas"]["WsRun"] | components["schemas"]["WsEvent"] | components["schemas"]["WsBacklog"] | components["schemas"]["WsResync"] | components["schemas"]["WsEnd"] | components["schemas"]["WsStatus"] | components["schemas"]["WsEcho"] | components["schemas"]["WsError"])[];
+            server: (components["schemas"]["WsHello"] | components["schemas"]["WsSession"] | components["schemas"]["WsRun"] | components["schemas"]["WsEvent"] | components["schemas"]["WsBacklog"] | components["schemas"]["WsResync"] | components["schemas"]["WsEnd"] | components["schemas"]["WsStatus"] | components["schemas"]["WsRobots"] | components["schemas"]["WsEcho"] | components["schemas"]["WsError"])[];
         };
         /**
          * WsResync
@@ -2093,6 +2201,22 @@ export interface components {
             run_id: string;
             /** Since */
             since: number;
+        };
+        /**
+         * WsRobots
+         * @description What each robot of the live session is doing, sent when any of it changes (and to each new client).
+         *     Live only: a recording does not keep the robots' steps.
+         */
+        WsRobots: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "robots";
+            /** Robots */
+            robots: {
+                [key: string]: components["schemas"]["RobotNow"];
+            };
         };
         /**
          * WsRun
@@ -3050,6 +3174,62 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RunView"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    session_workspace_api_session_workspace_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionWorkspace"];
                 };
             };
             /** @description Not Found */

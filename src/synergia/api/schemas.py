@@ -144,6 +144,7 @@ class DraftObject(BaseModel):
     at: str
     movers: list[str] = Field(description="The team's robots (profiles) that can carry it.")
     refusals: dict[str, str] = Field(description="Why each of the team's other profiles cannot.")
+    aliases: list[str] = Field(default_factory=list, description="What an instruction may call it.")
 
 
 class WorkspaceDraft(BaseModel):
@@ -194,6 +195,13 @@ class ProviderInfo(BaseModel):
     name: str
     model: str
     ready: bool = Field(description="Its key is set and a model is chosen: it can understand instructions.")
+
+
+class SessionWorkspace(BaseModel):
+    workspace: dict[str, Any] | None = Field(description="As the session was started with it; null if unknown.")
+    library_name: str | None = Field(description="The library workspace it came from; null for an edited or "
+                                                 "imported one.")
+    team: list[str] = Field(description="The session's robots' profiles, in robot order.")
 
 
 class SessionInfo(BaseModel):
@@ -301,6 +309,18 @@ class WsStatus(BaseModel):
     error: str | None
 
 
+class RobotNow(BaseModel):
+    task: str | None = Field(description="The task the robot is on; null when it has none.")
+    doing: str | None = Field(description="Its step in words ('lowering the gripper'); null without a task.")
+
+
+class WsRobots(BaseModel):
+    """What each robot of the live session is doing, sent when any of it changes (and to each new client).
+    Live only: a recording does not keep the robots' steps."""
+    kind: Literal["robots"]
+    robots: dict[str, RobotNow]
+
+
 class WsEcho(BaseModel):
     """The answer to `ping`, sent ahead of queued events."""
     kind: Literal["echo"]
@@ -329,7 +349,7 @@ class WsPing(BaseModel):
 
 
 WsServerMessage = Annotated[Union[WsHello, WsSession, WsRun, WsEvent, WsBacklog, WsResync, WsEnd, WsStatus,
-                                  WsEcho, WsError], Field(discriminator="kind")]
+                                  WsRobots, WsEcho, WsError], Field(discriminator="kind")]
 WsClientMessage = Annotated[Union[WsSince, WsPing], Field(discriminator="kind")]
 
 
@@ -444,6 +464,18 @@ class Edge(BaseModel):
     reason: str = Field(description="Why a must finish before b, in words.")
 
 
+class BidCost(BaseModel):
+    """Where a feasible bid's energy comes from: E = c_r × (m_robot × drive + (m_robot + m_object) × carry)
+    + E_manip, from where the robot stood when it bid. Given only when it reproduces the recorded bid."""
+    drive_m: float = Field(description="From where the robot stood to the pick-up place.")
+    carry_m: float = Field(description="From the pick-up place to the drop-off place.")
+    robot_kg: float
+    object_kg: float
+    c_r: float = Field(description="Rolling resistance, J/(kg·m), from the run's recorded energy model.")
+    manip_J: float = Field(description="Grasp and place, J.")
+    energy_J: float
+
+
 class Bid(BaseModel):
     robot: str
     task: str
@@ -453,6 +485,8 @@ class Bid(BaseModel):
     reason: str | None = Field(description="The robot's logged reason when it could not bid.")
     plain_reason: str | None
     seq: int | None = Field(description="The BID_SET record; null for a legacy run.")
+    cost: BidCost | None = Field(None, description="The energy's arithmetic; null when it cannot be rebuilt "
+                                                   "from the recorded files exactly.")
 
 
 class Ranked(BaseModel):
@@ -525,6 +559,12 @@ class LedgerSummary(BaseModel):
     identical_on_all_robots: bool | None
 
 
+class UnavailableObject(BaseModel):
+    object: str
+    label: str
+    why: str
+
+
 class RunView(RunSummary):
     """Everything the replay shows that does not depend on the cursor. The browser derives the rest from the
     event log at the cursor seq (§6.2)."""
@@ -545,6 +585,8 @@ class RunView(RunSummary):
     verdict: Verdict | None
     metrics: dict[str, Any] | None
     ledger: LedgerSummary | None
+    unavailable_objects: list[UnavailableObject] = Field(
+        default_factory=list, description="Objects in the workspace that this mission could not use, and why.")
 
 
 class EventRecord(BaseModel):

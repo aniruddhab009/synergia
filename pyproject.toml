@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "synergia"
-version = "0.5.0"
+version = "0.6.0"
 description = "Natural-language goals to decentralized multi-robot allocation and MuJoCo execution"
 requires-python = ">=3.11"
 dependencies = [
@@ -33,6 +33,10 @@ synergia = "synergia.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+# the web build, copied in by scripts/build_release.py (UI revamp plan §12); absent in a plain checkout
+"synergia.api" = ["static/*", "static/**/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

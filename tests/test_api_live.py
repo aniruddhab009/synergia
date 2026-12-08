@@ -140,13 +140,37 @@ def test_a_replaced_sessions_late_messages_are_ignored_and_echo_jumps_the_queue(
     assert status == {"kind": "status", "status": "running", "error": None}
 
 
+def test_what_each_robot_is_doing_reaches_every_client_and_each_new_one_in_words():
+    hub = EventHub()
+    hub.begin_session(3)
+    c = hub.connect()
+    _drain(c)
+    hub.put(3, "robots", {"R2": {"state": "busy", "task": "t1", "phase": "arm_at_src"},
+                          "R1": {"state": "idle", "task": None, "phase": ""}})
+    sent = _drain(c)
+    assert sent == [{"kind": "robots", "robots": {"R1": {"task": None, "doing": None},
+                                                  "R2": {"task": "t1", "doing": "lowering the gripper"}}}]
+    late = hub.connect()
+    assert [m["kind"] for m in _drain(late)] == ["hello", "robots"]
+    hub.end_session()
+    assert [m["kind"] for m in _drain(hub.connect())] == ["hello"]
+
+
 # ------------------------------------------------------------------------------------ /ws, no physics
+ROBOTS: list[dict] = []          # every "robots" message _recv passed over, latest last
+
+
 def _recv(ws) -> dict:
-    """The next JSON message, skipping pose frames."""
+    """The next JSON message, skipping pose frames and "robots" messages (both latest-state side channels;
+    the robots ones are kept in ROBOTS)."""
     while True:
         m = ws.receive()
         if m.get("text") is not None:
-            return json.loads(m["text"])
+            msg = json.loads(m["text"])
+            if msg.get("kind") == "robots":
+                ROBOTS.append(msg["robots"])
+                continue
+            return msg
         if m["type"] == "websocket.close":
             return {"kind": "_closed", "code": m.get("code")}
 
@@ -202,6 +226,22 @@ def test_routes_refuse_in_plain_words(tmp_path):
         assert r.status_code == 409 and r.json()["code"] == "replay_only"
 
 
+@pytest.mark.sim
+def test_change_set_up_starts_from_the_sessions_own_workspace_and_team(tmp_path):
+    from synergia.library import load_workspace
+    with TestClient(create_app(api_only=True, runs_dir=tmp_path, live_realtime=False)) as c:
+        assert c.get("/api/session/workspace").status_code == 404
+        assert c.post("/api/session", json={"workspace": UC2, "team": ["panda", "ur5e"]}).status_code == 201
+        w = c.get("/api/session/workspace").json()
+        assert w["library_name"] == UC2 and w["team"] == ["panda", "ur5e"] and "_library_name" not in w["workspace"]
+        mine = load_workspace(UC2) | {"title": "My own copy"}
+        assert c.post("/api/session", json={"workspace": mine}).status_code == 201
+        w = c.get("/api/session/workspace").json()
+        assert w["library_name"] is None and w["workspace"]["title"] == "My own copy"
+        assert c.get("/api/session").json()["workspace"] is None
+        assert c.delete("/api/session").status_code == 204
+
+
 # ------------------------------------------------------------------------------------ live, with physics
 def _until_end(ws, run_id: str, records: list[dict], frames: list[bytes], c=None, resyncs=None) -> dict:
     """Collect run_id's records until it has ended; a resync reads the missing ones from disk (through c)."""
@@ -211,7 +251,9 @@ def _until_end(ws, run_id: str, records: list[dict], frames: list[bytes], c=None
             frames.append(m["bytes"])
             continue
         msg = json.loads(m["text"])
-        if msg["kind"] == "event" and msg["run_id"] == run_id:
+        if msg["kind"] == "robots":
+            ROBOTS.append(msg["robots"])
+        elif msg["kind"] == "event" and msg["run_id"] == run_id:
             records.append(msg["record"])
         elif msg["kind"] == "backlog" and msg["run_id"] == run_id:
             records.extend(msg["records"])
@@ -303,6 +345,11 @@ def test_a_session_runs_missions_live_exactly_as_they_are_recorded(tmp_path):
             assert end["complete"] and end["last_seq"] == len(disk)
         assert runs[2][1][-1]["data"]["cause"] == "success"
 
+        # what each robot was doing came over the socket in words, as it changed: steps of each robot's task
+        doing = {(r, v["task"], v["doing"]) for msg in ROBOTS for r, v in msg.items() if v["task"]}
+        assert {"lowering the gripper", "grasping", "letting go"} <= {d for _, _, d in doing}, doing
+        assert all(d for _, _, d in doing)                 # a robot with a task always says what it is doing
+
         decoded = [f for b in frames for f in decode_frames(b)]
         assert decoded and all(f.epoch == epoch and len(f.poses) == len(bodies) for f in decoded)
         assert any(math.isnan(f.t_sim) for f in decoded) and any(not math.isnan(f.t_sim) for f in decoded)
@@ -371,3 +418,17 @@ def test_a_failing_listener_never_changes_or_stops_a_recording(tmp_path):
     n = len((d / "events.ndjson").read_text().splitlines()) - 1
     assert seen[0] == "run" and seen[-1] == "end" and seen.count("record") == n
     assert decode_frames(gzip.decompress((d / "frames.bin.gz").read_bytes()))[0].epoch == 9
+
+
+def test_a_robot_with_a_task_always_says_what_it_is_doing():
+    """Between skill phases (just given its task, or just done with it) a robot's state gives the words; one
+    without a task says nothing."""
+    from synergia.api.hub import robots_now
+    now = robots_now({"R1": {"state": "running", "task": "t1", "phase": None},
+                      "R2": {"state": "done", "task": "t2", "phase": ""},
+                      "R3": {"state": "running", "task": "t3", "phase": "close"},
+                      "R4": {"state": "idle", "task": None, "phase": None}})
+    assert now == {"R1": {"task": "t1", "doing": "starting the task"},
+                   "R2": {"task": "t2", "doing": "finished the task"},
+                   "R3": {"task": "t3", "doing": "grasping"},
+                   "R4": {"task": None, "doing": None}}

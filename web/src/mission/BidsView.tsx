@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
+import type { components } from "@/api/schema";
 import { RobotShape, robotColor } from "@/components/RobotMark";
 import { cn } from "@/lib/cn";
 import { joules, seconds } from "@/lib/format";
-import { assignmentPairs, reached } from "@/replay/run";
+import { assignmentPairs, type Run, reached } from "@/replay/run";
 import { Ref, Who } from "./bits";
 import { RoundPicker, useDefaultRound, ViewBody } from "./StageBar";
 import { useMission, useRun } from "./store";
+
+type Bid = components["schemas"]["Bid"];
 
 // The bid matrix (plan §7.5): what each robot bid on each task of a round, as predicted by its own model.
 // A robot that could not bid shows its logged reason, never a blank. Bids past the cursor are ahead and show
@@ -18,6 +21,100 @@ const pairs = (a: Record<string, string>) =>
     .map(([t, r]) => `${t} → ${r}`)
     .join(", ");
 const j3 = (v: number) => `${new Intl.NumberFormat("en-GB", { minimumFractionDigits: 3 }).format(v)} J`;
+const m2 = (v: number) =>
+  `${new Intl.NumberFormat("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v)} m`;
+const g = (v: number) => new Intl.NumberFormat("en-GB", { maximumFractionDigits: 3 }).format(v);
+
+type Cost = NonNullable<Bid["cost"]>;
+type Round = Run["view"]["rounds"][number];
+
+/** A bid's energy as the robot's model computes it, with its own numbers in. */
+const formula = (c: Cost) =>
+  `${g(c.c_r)} × (${g(c.robot_kg)} kg × ${m2(c.drive_m)} + ${g(c.robot_kg + c.object_kg)} kg × ${m2(c.carry_m)}) + ${g(c.manip_J)} J = ${j3(c.energy_J)}`;
+
+/** Expert: where the numbers come from (Streamlit's "who is able, what it would cost"), stated once for the
+ *  round, with one bid's arithmetic in full. Only bids whose arithmetic reproduces the recorded energy have it. */
+function Arithmetic({ bids }: { bids: Bid[] }) {
+  const worked = bids.find((b) => b.cost);
+  const c = worked?.cost;
+  if (!worked || !c) return null;
+  return (
+    <section aria-label="Where the bids come from" className="mt-4 max-w-[76ch] text-sm text-muted">
+      <h3 className="text-xs font-semibold text-ink">Where the bids come from</h3>
+      <p className="mt-1">
+        A robot bids only if it can lift the task's required weight and one of its grippers fits the object.
+        Its predicted energy is c<sub>r</sub> × (robot mass × drive + (robot + object mass) × carry) + grasp
+        and place, from where it stood when it bid; c<sub>r</sub> = {g(c.c_r)} J/(kg·m) is rolling resistance,
+        and grasp and place is {g(c.manip_J)} J. For {worked.robot} on {worked.task}:{" "}
+        <span className="text-ink tnum">{formula(c)}</span>.
+      </p>
+    </section>
+  );
+}
+
+/** Expert: every whole-round assignment the robots ranked (the best six), as each robot ranks them: most
+ *  tasks started, then least total energy, then least total time, then robot order. */
+function Ranking({ round: r, committed }: { round: Round; committed: boolean }) {
+  if (r.ranking_unavailable)
+    return (
+      <p className="mt-4 text-sm text-muted">
+        Too many possible assignments to list (more than 200,000); the robots still rank them all.
+      </p>
+    );
+  if (!r.ranking?.length) return null;
+  return (
+    <table
+      aria-label={`Every assignment of round ${r.round}, ranked`}
+      className="mt-4 w-full max-w-[76ch] border-collapse text-sm"
+    >
+      <caption className="pb-1 text-left text-xs font-semibold text-ink">
+        Every assignment, ranked: most tasks started, then least total energy
+        {r.ranking.length >= 6 ? " (the best six)" : ""}
+      </caption>
+      <thead>
+        <tr className="text-xs text-faint">
+          <th scope="col" className="py-1 pr-3 text-left font-normal">
+            Rank
+          </th>
+          <th scope="col" className="py-1 pr-3 text-left font-normal">
+            Assignment
+          </th>
+          <th scope="col" className="py-1 pr-3 text-right font-normal">
+            Tasks started
+          </th>
+          <th scope="col" className="py-1 pr-3 text-right font-normal">
+            Total energy
+          </th>
+          <th scope="col" className="py-1 pr-3 text-right font-normal">
+            Total time
+          </th>
+          <th scope="col" className="py-1 text-left font-normal">
+            <span className="sr-only">Committed</span>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {r.ranking.map((a, i) => {
+          const chosen = committed && pairs(a.assignment) === pairs(r.assignment);
+          return (
+            <tr
+              key={pairs(a.assignment) || "none"}
+              data-chosen={chosen || undefined}
+              className="border-t border-hair"
+            >
+              <td className="py-1 pr-3 tnum">{i + 1}</td>
+              <td className="py-1 pr-3">{pairs(a.assignment) || "(none)"}</td>
+              <td className="py-1 pr-3 text-right tnum">{a.tasks}</td>
+              <td className="py-1 pr-3 text-right tnum">{j3(a.energy_J)}</td>
+              <td className="py-1 pr-3 text-right tnum">{seconds(a.time_s)}</td>
+              <td className="py-1 text-xs font-medium text-ink">{chosen ? "committed" : ""}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
 
 export function BidsView() {
   const run = useRun();
@@ -157,6 +254,11 @@ export function BidsView() {
                               <span className="text-xs text-muted tnum">
                                 {bid.time_s != null ? seconds(bid.time_s) : "time not recorded"}
                               </span>
+                              {mode === "expert" && bid.cost ? (
+                                <span className="text-xs text-muted tnum" title={formula(bid.cost)}>
+                                  drive {m2(bid.cost.drive_m)} · carry {m2(bid.cost.carry_m)}
+                                </span>
+                              ) : null}
                             </>
                           ) : (
                             <>
@@ -169,10 +271,8 @@ export function BidsView() {
                             </>
                           )}
                           {won ? (
-                            <span
-                              className="absolute top-1.5 right-2 flex items-center gap-1 text-xs font-medium"
-                              style={{ color: robotColor(n) }}
-                            >
+                            // the word in ink: on the winner's tinted cell a robot hue can fall below 4.5:1
+                            <span className="absolute top-1.5 right-2 flex items-center gap-1 text-xs font-medium text-ink">
                               <RobotShape n={n} size={8} />
                               awarded
                             </span>
@@ -189,6 +289,8 @@ export function BidsView() {
             })}
           </tbody>
         </table>
+        {mode === "expert" && allIn ? <Arithmetic bids={r.bids} /> : null}
+        {mode === "expert" && allIn ? <Ranking round={r} committed={committed} /> : null}
         {committed && !r.award_matches_top ? (
           <p className="mt-4 max-w-[68ch] rounded-md border border-fail px-2 py-1 text-sm text-ink">
             The committed award ({pairs(r.assignment)}) is not the robots' top-ranked plan

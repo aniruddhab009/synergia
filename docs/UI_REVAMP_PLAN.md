@@ -911,7 +911,7 @@ Estimates are developer-days [proposal]. With three people working in parallel a
 
 ### Phase 5: Parity, release, switch-over (3.5 days)
 
-- [ ] **Parity checklist** vs Streamlit:
+- [x] **Parity checklist** vs Streamlit: *(every item mapped to the web interface and its test in [`docs/UI_PARITY_CHECKLIST.md`](UI_PARITY_CHECKLIST.md))*
   - workspace pick and import;
   - object add/move/remove;
   - team choice;
@@ -921,11 +921,12 @@ Estimates are developer-days [proposal]. With three people working in parallel a
   - mission history, past runs;
   - stage pause, speed;
   - ledger, messages, narration.
-- [ ] Packaging (§12); the fresh-Windows gate.
-- [ ] Playwright suite complete (§11.4); the axe and manual passes; the design-critique, accessibility-review and ux-copy passes with their fixes.
-- [ ] The comprehension check (§11.5).
-- [ ] `synergia ui` → the new UI; `synergia ui --legacy` keeps Streamlit for one release. README (install, screenshots), CHANGELOG 0.6.0.
-- [ ] **Exit:** the parity checklist is complete, the fresh-Windows gate passes, and the comprehension go criterion is met.
+- [x] Packaging (§12). *(`scripts/build_release.py`; CI builds `synergia-<version>-offline.zip` on `main`; `web/e2e/offline.spec.ts` fails on any request that leaves the machine.)*
+- [ ] The fresh-Windows gate. *(Owner: the steps are in `docs/UI_PARITY_CHECKLIST.md`, "Owner-only gates".)*
+- [x] Playwright suite complete (§11.4); the axe and manual passes; the design-critique, accessibility-review and ux-copy passes with their fixes. *(Flows 1, 2 and 7 on a scripted live session in `web/e2e/flows.spec.ts`; axe on fifteen screens and overlays in both themes and fourteen baselines in `web/e2e/screens.spec.ts`; the keyboard, projector and greyscale passes and the three review passes, with what they found and fixed, are in the Phase 5 pull request.)*
+- [x] ~~The comprehension check (§11.5).~~ *Waived by the owner on 8 Dec 2026 for lack of time: the owner and colleagues review the interface instead. The protocol stays in [`docs/COMPREHENSION_CHECK.md`](COMPREHENSION_CHECK.md) for later.*
+- [x] `synergia ui` → the new UI; `synergia ui --legacy` keeps Streamlit for one release. README (install, screenshots), CHANGELOG 0.6.0. *(`tests/test_cli_ui.py`)*
+- [ ] **Exit:** the parity checklist is complete, the fresh-Windows gate passes, and the owner's review accepts it (in place of the comprehension go criterion, waived on 8 Dec 2026).
 
 ### Phase 6: Gated polish and video (4 days)
 
