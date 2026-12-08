@@ -118,7 +118,8 @@ test("in a mission: views, stages, tasks and rounds by name; single keys wait wh
 test("the runs drawer: from the run ID, every run filtered by typing, the open one marked; Esc keeps the task", async ({
   page,
 }) => {
-  await page.goto("/runs/uc2_ex2_success?seq=58&t=10.42&task=t1");
+  // in 2D: on a loaded runner the drawer's list was still waiting behind the 3D stage's loading after 5 s
+  await page.goto("/runs/uc2_ex2_success?plan=2d&seq=58&t=10.42&task=t1");
   await expect(inspector(page)).toBeVisible();
   await page.getByRole("button", { name: /uc2_ex2_success, switch run/ }).click();
   const drawer = page.getByRole("dialog", { name: "Recorded runs" });
