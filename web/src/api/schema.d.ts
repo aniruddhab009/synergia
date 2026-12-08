@@ -2294,7 +2294,7 @@ export interface operations {
                 a: string;
                 /** @description Run B's ID. */
                 b: string;
-                /** @description The one field declared to differ: one of scene_hash, model_hash, graph_hash, team, shuffle_seed, max_sim_s, timestep, control_dt, catalogue_version, energy_model, evaluator_version, git_rev. */
+                /** @description The one field declared to differ: one of scene_hash, model_hash, graph_hash, goal_hash, team, shuffle_seed, max_sim_s, timestep, control_dt, catalogue_version, energy_model, evaluator_version, git_rev. */
                 intervention?: string | null;
             };
             header?: never;

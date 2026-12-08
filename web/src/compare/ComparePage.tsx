@@ -25,6 +25,7 @@ const FIELDS: [string, string][] = [
   ["scene_hash", "Workspace"],
   ["model_hash", "Compiled model"],
   ["graph_hash", "Task graph"],
+  ["goal_hash", "Goal"],
   ["team", "Team"],
   ["shuffle_seed", "Message shuffle seed"],
   ["max_sim_s", "Mission deadline"],
@@ -42,7 +43,7 @@ const KIND: Record<Comparison["kind"], { title: string; tone: string }> = {
   exploratory: { title: "Exploratory comparison", tone: "border-infeasible" },
 };
 
-const HASHES = new Set(["scene_hash", "model_hash", "graph_hash", "git_rev"]);
+const HASHES = new Set(["scene_hash", "model_hash", "graph_hash", "goal_hash", "git_rev"]);
 
 export function hrefFor(a?: string, b?: string, intervention?: string) {
   const q = new URLSearchParams();

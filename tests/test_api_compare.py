@@ -194,3 +194,42 @@ def test_bad_requests_are_refused_plainly(client):
     r = client.get("/api/compare?a=compare_seed3&b=compare_seed3")
     assert r.status_code == 422 and r.json()["message"] == "Choose two different runs to compare."
     assert client.get("/api/compare?a=nope&b=compare_seed3").status_code == 404
+
+
+def _set_goal(run: Path, atoms: list[dict]) -> None:
+    """Rewrite the goal wherever the recording keeps it: the understood record, result.json and goal.json."""
+    lines = []
+    for line in (run / "events.ndjson").read_text().splitlines():
+        rec = json.loads(line)
+        if rec.get("kind") == "understood":
+            rec["data"]["goal"]["goal"] = atoms
+        lines.append(json.dumps(rec, separators=(",", ":"), sort_keys=True))
+    (run / "events.ndjson").write_text("\n".join(lines) + "\n")
+    _edit(run / "result.json", lambda r: r.update(goal={"goal": atoms, "unparsed": []}))
+    _edit(run / "goal.json", lambda g: g.update(goal=atoms))
+
+
+def test_the_same_task_graph_under_a_different_goal_is_not_a_repeat(tmp_path):
+    a = _copy(tmp_path, "compare_seed3", "a")
+    b = _copy(tmp_path, "compare_seed3", "b")
+    goal = json.loads((a / "goal.json").read_text())["goal"]
+    # the same tasks, judged by a different criterion: box b counted done only on station 1
+    _set_goal(b, [g if g["args"][0] != "box_b" else {**g, "args": ["box_b", "station_1"]} for g in goal])
+    c = TestClient(create_app(api_only=True, runs_dir=tmp_path, replay_only=True))
+    cmp = c.get("/api/compare?a=a&b=b").json()
+    assert cmp["kind"] == "exploratory" and cmp["mismatched"] == ["goal_hash"]
+    assert status(cmp, "graph_hash") == "same" and cmp["reason"] == "No intervention declared. Goal differs."
+    # a goal change can be the declared one
+    cmp = c.get("/api/compare?a=a&b=b&intervention=goal_hash").json()
+    assert cmp["kind"] == "controlled" and status(cmp, "goal_hash") == "intervention"
+    # declaring a task graph change that did not happen does not let the goal follow it
+    cmp = c.get("/api/compare?a=a&b=b&intervention=graph_hash").json()
+    assert cmp["kind"] == "exploratory" and cmp["mismatched"] == ["graph_hash", "goal_hash"]
+    # a new instruction: the task graph changed, and the goal differs with it
+    _edit(b / "run.json", lambda r: r.update(graph_hash="3" * 64))
+    cmp = c.get("/api/compare?a=a&b=b&intervention=graph_hash").json()
+    assert cmp["kind"] == "controlled", cmp["reason"]
+    assert status(cmp, "goal_hash") == "follows" and "The goal differs with it" in cmp["reason"]
+    # the goal is read the same way however it is ordered
+    _set_goal(b, list(reversed(goal)))
+    assert status(c.get("/api/compare?a=a&b=b&intervention=graph_hash").json(), "goal_hash") == "same"
