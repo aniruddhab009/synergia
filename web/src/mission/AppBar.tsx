@@ -1,5 +1,5 @@
 import { ChevronDown } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { OutcomeMark, recordingNote } from "@/components/OutcomeMark";
 import { PresentToggle } from "@/components/PresentToggle";
 import { robotColor } from "@/components/RobotMark";
@@ -13,6 +13,32 @@ import { linkClick } from "@/router";
 import { RunsDrawer } from "@/runs/RunsDrawer";
 import { type Mode, useLive, useMission, useRun } from "./store";
 
+const ELLIPSIS_PX = 16;
+
+/** The tasks whose phrases the line's ellipsis cuts: those are plain text, not buttons, so that nothing hidden
+ *  can be pressed or reached with Tab (they would sit invisibly under the bar's controls). */
+function useClipped(text: string) {
+  const line = useRef<HTMLParagraphElement>(null);
+  const [clipped, setClipped] = useState<ReadonlySet<string>>(() => new Set());
+  useLayoutEffect(() => {
+    void text;
+    const p = line.current;
+    if (!p) return;
+    const measure = () => {
+      const edge = p.getBoundingClientRect().right - ELLIPSIS_PX;
+      const out = new Set<string>();
+      for (const el of p.querySelectorAll<HTMLElement>("[data-task]"))
+        if (el.getBoundingClientRect().right > edge && el.dataset.task) out.add(el.dataset.task);
+      setClipped((prev) => (prev.size === out.size && [...out].every((t) => prev.has(t)) ? prev : out));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(p);
+    return () => ro.disconnect();
+  }, [text]);
+  return { line, clipped };
+}
+
 /** The instruction with each goal phrase linked to its task: pressing a phrase selects the task, which then
  *  lights up on the stage, in the timeline and in the inspector. */
 function Instruction() {
@@ -21,6 +47,7 @@ function Instruction() {
   const select = useMission((s) => s.select);
   const derived = useMission((s) => s.derived);
   const text = run.view.text;
+  const { line, clipped } = useClipped(text);
   const phrases = (run.view.understanding?.goal ?? [])
     .map((g) => ({ sentence: g.sentence, task: run.tasks().find((t) => t.object === g.args[0])?.id }))
     .filter((p): p is { sentence: string; task: string } => !!p.task && !!p.sentence)
@@ -35,6 +62,15 @@ function Instruction() {
     const on = p.task === focus;
     const robot = derived.tasks[p.task]?.robot;
     const color = robot ? robotColor(run.n(robot)) : "var(--ink)";
+    if (clipped.has(p.task)) {
+      parts.push(
+        <span key={p.task} data-task={p.task} data-clipped className="px-0.5 py-px">
+          {p.sentence}
+        </span>,
+      );
+      i = p.at + p.sentence.length;
+      continue;
+    }
     parts.push(
       <button
         key={p.task}
@@ -61,7 +97,7 @@ function Instruction() {
   }
   parts.push(text.slice(i));
   return (
-    <p className="min-w-0 flex-1 truncate text-base text-muted" title={text}>
+    <p ref={line} className="min-w-0 flex-1 truncate text-base text-muted" title={text}>
       <span className="text-faint">Instruction&nbsp;&nbsp;</span>
       {text ? <q className="text-ink">{parts}</q> : <span className="text-faint">none recorded</span>}
     </p>
